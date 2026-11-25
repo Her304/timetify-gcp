@@ -7,12 +7,12 @@ import EventDetailsModal from "@/components/events/EventDetailsModal";
 import ConflictSheet from "@/components/events/ConflictSheet";
 import { courseColorMap, tint } from "@/utils/course-colors";
 import {
-  addDays, isoDate, mondayOf, monthGridDays, monthYear, parseIsoDate, startOfDay,
+  addDays, isoDate, mondayOf, monthGridDays, monthYear, parseIsoDate, sameDay, startOfDay,
   weekDays, weekRangeLabel, weekdayLong,
 } from "./dates";
 import { buildIndex, nextClass, termOn, thisWeek, toCourseModalEntry, untilLabel } from "./schedule-model";
 import { useMyCourses, useScheduleData } from "./useScheduleData";
-import { Legend, MonthPicker, PrevNext, SectionHead, ViewSwitch } from "./week-ui";
+import { Legend, MonthPicker, PrevNext, SectionHead, TodayButton, ViewSwitch } from "./week-ui";
 import WeekGrid from "./WeekGrid";
 import MonthView from "./MonthView";
 import { DayAgenda, NextClassHero, WeekStrip } from "./DayView";
@@ -148,6 +148,12 @@ export default function WeekScreen({
     <ViewSwitch view={view} onChange={(v) => go({ view: v })} translucent={!wide && view === "day"} className={wide ? "w-[220px] !h-12 !p-1" : "flex-1 min-w-0"} />
   );
   const picker = <MonthPicker date={date} onPick={(d) => go({ date: d })} onToday={() => go({ date: today })} />;
+  // Is today inside what's on screen?
+  const showsToday =
+    view === "day" ? sameDay(date, today)
+    : view === "week" ? sameDay(mondayOf(date), mondayOf(today))
+    : date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
+  const goToday = () => go({ date: today });
 
   const legendColor = Object.values(colors)[0];
 
@@ -157,7 +163,7 @@ export default function WeekScreen({
     return (
       <div className="flex flex-col pb-28">
         <header
-          className="relative overflow-hidden flex flex-col gap-3.5 pt-3.5 pb-[22px]"
+          className="relative z-20 flex flex-col gap-3.5 pt-3.5 pb-[22px]"
           style={{
             borderRadius: "0 0 50% 50% / 0 0 30px 30px",
             ...(tinted ? { background: `linear-gradient(180deg, ${tint(heroTint, 0.45)} 0%, ${tint(heroTint, 0.72)} 100%)` } : {}),
@@ -172,11 +178,15 @@ export default function WeekScreen({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex flex-col gap-0.5">
                 {eyebrow && <span className="font-mono text-[11px] tracking-[0.06em] uppercase text-ink-60">{eyebrow}</span>}
-                <h1 className="t-display m-0 text-[28px] leading-[1.05] truncate">{title}</h1>
+                <h1 className={`t-display m-0 leading-[1.05] truncate ${showsToday ? "text-[28px]" : "text-2xl"}`}>{title}</h1>
               </div>
               {/* Month on a phone navigates from the month picker, as designed,
                   so the term title has room. */}
-              {view !== "month" && <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />}
+              <div className="flex gap-2 shrink-0">
+                {/* Phones only have room for Today once you've moved away from it. */}
+                {!showsToday && <TodayButton onClick={goToday} />}
+                {view !== "month" && <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />}
+              </div>
             </div>
           </div>
           {view === "day" && (
@@ -222,6 +232,7 @@ export default function WeekScreen({
         <div className="flex flex-wrap items-center gap-2.5">
           {picker}
           {switcher}
+          <TodayButton onClick={goToday} current={showsToday} />
           <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />
         </div>
       </div>

@@ -3,7 +3,7 @@
 // data-tour anchor OnboardingTour spotlights (see ONBOARDING_STEPS in App.jsx).
 
 export const NAV_ITEMS = [
-  { key: "week", href: "/", label: "Week", icon: "week", tour: "schedule" },
+  { key: "week", href: "/", label: "Schedule", icon: "week", tour: "schedule" },
   { key: "classes", href: "/class", label: "Classes", icon: "classes", tour: "classes" },
   { key: "feed", href: "/feed", label: "Feed", icon: "feed", tour: "feed" },
   { key: "profile", href: "/profile", label: "Profile", icon: "profile", tour: "profile" },

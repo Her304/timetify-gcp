@@ -23,6 +23,21 @@ export const PrevNext = ({ unit, onPrev, onNext }) => (
   </div>
 );
 
+// "Today" — jump back to the current day/week/month. `current` = already
+// showing it (kept visible on desktop, but quiet).
+export const TodayButton = ({ onClick, current = false }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={current ? "Today (showing now)" : "Go to today"}
+    className={`h-11 px-4 rounded-full shadow-float inline-flex items-center text-[15px] font-semibold shrink-0 transition-colors ${
+      current ? "bg-white/70 text-ink-60" : "bg-white text-ink hover:bg-paper"
+    }`}
+  >
+    Today
+  </button>
+);
+
 const VIEWS = [
   { key: "day", short: "D", long: "Day" },
   { key: "week", short: "W", long: "Week" },
