@@ -1,125 +1,76 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
-import { T, FF, Icon, ProfileAvatar } from "@/components/shared/brand";
+import { T, Icon } from "@/components/shared/brand";
 import { NavIcon } from "./nav-icons";
+import { NAV_ITEMS, activeNavKey } from "./nav-items";
 import AddMenu from "./AddMenu";
 
-// iOS-26-style "liquid glass": a translucent frosted material that lets the
-// page bleed through, edged with a bright hairline and lifted on a soft shadow.
-// Shared so the main pill and the standalone "+" pod read as the same material.
-const GLASS = {
-  background: "rgba(252,250,245,0.60)",
-  backdropFilter: "blur(22px) saturate(180%)",
-  WebkitBackdropFilter: "blur(22px) saturate(180%)",
-  border: "1px solid rgba(255,255,255,0.55)",
-  boxShadow:
-    "0 4px 14px rgba(31,26,34,0.10), inset 0 1px 0 rgba(255,255,255,0.65)",
-};
-
-// Feed / schedule tab: icon + label always visible. Active tab lifts onto a
-// coral "lens" capsule (white content); inactive is muted ink on the glass.
-// NavIcon inherits `currentColor` so we flip it via the wrapper's color.
-const TabBtn = ({ active, href, icon, label, badgeDot, tourId }) => (
+// One tab: icon over an 11px label. Active = sand chip with bold ink;
+// inactive = muted ink. Tabs share the pill's width so four fit beside the
+// "+" button down to a 320px screen.
+const TabBtn = ({ item, active, badgeDot }) => (
   <a
-    href={href}
-    aria-label={label}
-    data-tour={tourId}
-    className="relative flex items-center justify-center gap-1.5 rounded-full transition-all duration-200"
-    style={{
-      height: 40,
-      padding: "0 14px",
-      background: active ? T.coral : "transparent",
-      color: active ? "#fff" : T.ink60,
-      boxShadow: active ? "inset 0 1px 0 rgba(255,255,255,0.30)" : "none",
-    }}
+    href={item.href}
+    data-tour={item.tour}
+    aria-current={active ? "page" : undefined}
+    className={`relative flex-1 min-w-0 max-w-[76px] h-[54px] rounded-full flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${
+      active ? "bg-chip text-ink font-bold" : "text-ink-60 font-medium"
+    }`}
   >
-    <NavIcon name={icon} size={20} />
-    <span style={{ fontFamily: FF.sans, fontSize: 13, fontWeight: 600, letterSpacing: -0.2 }}>
-      {label}
-    </span>
+    <NavIcon name={item.icon} size={22} active={active} />
+    <span className="truncate max-w-full">{item.label}</span>
     {badgeDot && (
-      <span
-        className="absolute top-1 right-2 w-2.5 h-2.5 rounded-full"
-        style={{ background: T.coral, border: `2px solid ${T.paper}` }}
-      />
+      <>
+        <span
+          aria-hidden="true"
+          className="absolute top-2 right-[calc(50%-17px)] w-2.5 h-2.5 rounded-full"
+          style={{ background: T.cobalt, boxShadow: "0 0 0 2px #fff" }}
+        />
+        <span className="sr-only">, unread messages</span>
+      </>
     )}
   </a>
 );
 
-// Profile avatar sits at the end of the pill. Coral ring when /profile is active,
-// mirroring the coral fill the other active tabs use.
-const AvatarTab = ({ active, currentUser }) => {
-  const letter = (currentUser?.username?.[0] || currentUser?.email?.[0] || "u").toLowerCase();
-  return (
-    <a
-      href="/profile"
-      aria-label="profile"
-      data-tour="profile"
-      className="flex items-center justify-center px-1"
-      style={{ height: 40 }}
-    >
-      <ProfileAvatar
-        profilePictureUrl={currentUser?.profile_picture_url}
-        name={letter}
-        bg={T.lilac}
-        fg={T.ink}
-        size={40}
-        ring={active ? T.coral : undefined}
-      />
-    </a>
-  );
-};
-
-// Standalone "+" pod to the right of the pill — the primary action, a coral
-// disc floating on the same glass shadow so it reads as its own liquid element.
-const AddTab = ({ onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-label="add"
-    data-tour="add"
-    className="flex items-center justify-center rounded-full shrink-0 pointer-events-auto transition-transform active:scale-95"
-    style={{
-      width: 52,
-      height: 52,
-      background: T.coral,
-      boxShadow:
-        "0 4px 14px rgba(237,106,74,0.22), inset 0 1px 0 rgba(255,255,255,0.35)",
-    }}
-  >
-    <Icon name="plus" size={24} color="#fff" />
-  </button>
-);
-
-export const MobileBottomNav = ({ currentUser, unreadChatCount = 0, onAddClass, onAddEvent }) => {
+export const MobileBottomNav = ({ unreadChatCount = 0, onAddClass, onAddEvent }) => {
   const location = useLocation();
-  const path = location.pathname;
-
-  const isSchedule = path === "/";
-  const isFeed = path === "/feed";
-  const isProfile = path === "/profile";
-
+  const activeKey = activeNavKey(location.pathname);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
 
   return (
     <>
-      <div className="md:hidden fixed bottom-4 left-0 right-0 z-40 flex justify-between items-center px-4 pointer-events-none">
-        <div
-          className="flex items-center gap-1 pointer-events-auto rounded-full"
-          style={{ padding: 6, ...GLASS }}
+      {/* Fade the page out under the floating nav so content never reads
+          through it. Scrollable pages that show this nav add pb-24. */}
+      <div
+        aria-hidden="true"
+        className="md:hidden fixed left-0 right-0 bottom-0 h-[130px] z-30 pointer-events-none"
+        style={{ background: `linear-gradient(180deg, rgba(255,251,243,0) 0%, ${T.cream} 70%)` }}
+      />
+      <div className="md:hidden fixed bottom-5 left-0 right-0 z-40 flex items-center justify-between gap-3 px-4 pointer-events-none">
+        <nav
+          aria-label="Main"
+          className="flex-1 max-w-[324px] flex gap-1 p-1.5 rounded-full pointer-events-auto shadow-float border border-[#EAE3D5]"
+          style={{ background: "rgba(255,255,255,0.94)" }}
         >
-          <TabBtn
-            active={isFeed}
-            href="/feed"
-            icon="feed"
-            label="feed"
-            badgeDot={unreadChatCount > 0 && !isFeed}
-            tourId="feed"
-          />
-          <TabBtn active={isSchedule} href="/" icon="schedule" label="schedule" tourId="schedule" />
-          <AvatarTab active={isProfile} currentUser={currentUser} />
-        </div>
-        <AddTab onClick={() => setAddMenuOpen(true)} />
+          {NAV_ITEMS.map((item) => (
+            <TabBtn
+              key={item.key}
+              item={item}
+              active={activeKey === item.key}
+              badgeDot={item.key === "feed" && activeKey !== "feed" && unreadChatCount > 0}
+            />
+          ))}
+        </nav>
+        <button
+          type="button"
+          onClick={() => setAddMenuOpen(true)}
+          aria-label="Add a course or event"
+          aria-haspopup="dialog"
+          data-tour="add"
+          className="w-[62px] h-[62px] rounded-full bg-cobalt text-white flex items-center justify-center shrink-0 pointer-events-auto shadow-fab transition-transform active:scale-95"
+        >
+          <Icon name="plus" size={28} color="currentColor" stroke={2} />
+        </button>
       </div>
       {addMenuOpen && (
         <AddMenu

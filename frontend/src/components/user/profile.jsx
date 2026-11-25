@@ -1416,9 +1416,9 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
         </div>
       </section>
 
-      {/* Mobile-only log out pill — desktop has it in the header nav. */}
+      {/* Log out lives here on every screen size; the header no longer has it. */}
       {onLogout && (
-        <div className="md:hidden mt-6">
+        <div className="mt-6">
           <button
             type="button"
             onClick={onLogout}

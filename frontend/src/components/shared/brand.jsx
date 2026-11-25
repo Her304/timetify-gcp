@@ -83,8 +83,8 @@ export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.friend, f
   return <Avatar name={name} bg={bg} fg={fg} size={size} ring={ring} style={style} />;
 }
 
-// Sticker blob — wavy organic shape. Old-brand decoration; kept only until the
-// landing page is redesigned (Phase 8), then removed.
+// Sticker blob — wavy organic shape. Old-brand decoration still used by the
+// landing page; remove once it no longer is.
 export function Blob({ color = T.marigold, size = 120, seed = 0, style = {} }) {
   const paths = [
     'M40 0 Q90 5 95 50 T55 95 Q5 90 5 50 T40 0',

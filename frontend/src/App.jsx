@@ -56,11 +56,12 @@ const AddEventPage = lazy(() => import("@/components/events/AddEventPage"));
 // New-user coach-mark tour. Each step spotlights a real nav anchor
 // (data-tour="…") in the header / bottom bar, in the order the user meets them.
 const ONBOARDING_STEPS = [
-  { target: "schedule", title: "your schedule", body: "your week at a glance — every class and event lives right here." },
-  { target: "bell", title: "notifications", body: "friend requests, event invites and snaps all land in here." },
-  { target: "profile", title: "your profile", body: "tweak your details and profile picture anytime you like." },
-  { target: "add", title: "add & upload", body: "tap + to add classes or events. start by uploading your schedule — we'll parse it for you." },
-  { target: "feed", title: "the feed", body: "your social hub — friends, snaps and study plans. jump in!" },
+  { target: "schedule", title: "Your week", body: "Every class and event in one place, by day, week or month." },
+  { target: "classes", title: "Your classes", body: "Each course with its exams, deadlines and weekly topics." },
+  { target: "bell", title: "Notifications", body: "Friend requests, event invites and snaps land here." },
+  { target: "feed", title: "Feed", body: "Friends, chats, snaps and study plans." },
+  { target: "profile", title: "Profile", body: "Your details, friends and profile picture." },
+  { target: "add", title: "Add a course", body: "Start by uploading a syllabus. We read it, you check it." },
 ];
 
 const simpleItems = [];
@@ -639,7 +640,6 @@ const AppShell = ({
       {currentUser ? (
         <HeaderNavApp
           currentUser={currentUser}
-          onLogout={logoutUser}
           onRespondToRequest={respondToFriendRequest}
           onRespondToEventInvite={respondToEventInvite}
           onAddClass={() => navigate("/Add")}
@@ -806,7 +806,6 @@ const AppShell = ({
 
       {currentUser && !isChatThread && (
         <MobileBottomNav
-          currentUser={currentUser}
           unreadChatCount={unreadChatCount}
           onAddClass={() => navigate("/Add")}
           onAddEvent={() => navigate("/add-event")}
