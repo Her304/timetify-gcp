@@ -141,7 +141,7 @@ MCP tool annotations (`readOnlyHint` etc.) and description text can only *ask* a
 
 **`create_event` constraints (all forced, each a one-line flag to relax):** no invites, `create_chat=False`, `visibility=PRIVATE`, `on_conflict` defaults to `fail`. It also checks `FunctionRestriction`, which the app's own `EventListCreateView.post` does not.
 
-**`create_class`:** `has_ai_content` stays `False` — it gates the weeks/exams/assignments panels in `class.jsx`, and an agent-created course has none. `sections[]` children are parented to the row created in the same request, never to a caller-supplied id. Agents parse syllabus PDFs themselves; `pdf.py` is not involved and the agent path spends no OpenAI budget.
+**`create_class`:** `has_ai_content` stays `False` (an agent-created course has no weeks/exams/assignments; the class page simply shows empty panels — it no longer gates on the flag). `sections[]` children are parented to the row created in the same request, never to a caller-supplied id. Agents parse syllabus PDFs themselves; `pdf.py` is not involved and the agent path spends no OpenAI budget.
 
 ## Rate limiting
 

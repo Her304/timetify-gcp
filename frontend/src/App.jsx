@@ -574,6 +574,10 @@ const AppShell = ({
   const isLandingRoute = !currentUser && location.pathname === "/";
   // Signed-in Week screen: full-bleed, own mobile header.
   const isWeekRoute = !!currentUser && location.pathname === "/";
+  // Screens that lay out their own page width and draw their own mobile
+  // header (so the shared top bar and page padding stay off).
+  const isOwnLayoutRoute =
+    isWeekRoute || (!!currentUser && (location.pathname === "/class" || location.pathname.startsWith("/class/")));
   // Signed-out account screens (AuthLayout) carry their own logo, so the
   // marketing header would only duplicate it.
   const isAuthRoute =
@@ -660,8 +664,8 @@ const AppShell = ({
           <HeaderNavigationSimpleDemo />
         </div>
       )}
-      {/* The Week screen draws its own mobile header (with the bell). */}
-      {currentUser && !isChatThread && !isWeekRoute && (
+      {/* Week and Classes draw their own mobile header. */}
+      {currentUser && !isChatThread && !isOwnLayoutRoute && (
         <MobileTopBar
           currentUser={currentUser}
           onRespondToRequest={respondToFriendRequest}
@@ -673,7 +677,7 @@ const AppShell = ({
       {location.pathname.startsWith("/blog") && <AdSenseLoader />}
 
       <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-14 lg:pt-[76px]" : "overflow-y-auto"} flex flex-col`}>
-        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event" && !isWeekRoute) || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
+        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event" && !isOwnLayoutRoute) || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
           {/* Required by the lazy() route components above. */}
           <Suspense
             fallback={<p className="text-center text-sm text-ink-60 py-16">loading…</p>}
@@ -745,7 +749,7 @@ const AppShell = ({
               path="/class"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <ClassDetails Class_details={totalClasses} />
+                  <ClassDetails currentUser={currentUser} respondToFriendRequest={respondToFriendRequest} respondToEventInvite={respondToEventInvite} />
                 </ProtectedRoute>
               }
             />
@@ -753,7 +757,7 @@ const AppShell = ({
               path="/class/:courseName"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <ClassDetails Class_details={totalClasses} />
+                  <ClassDetails currentUser={currentUser} respondToFriendRequest={respondToFriendRequest} respondToEventInvite={respondToEventInvite} />
                 </ProtectedRoute>
               }
             />

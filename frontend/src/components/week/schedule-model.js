@@ -15,6 +15,7 @@
 
 import { T, eventColor } from "@/components/shared/tokens";
 import { baseCode } from "@/utils/course-colors";
+import { wallClock } from "@/utils/item-dates";
 import {
   DAY_KEYS, addDays, dayKeyOf, duration, hhmm, isoDate, mondayOf, parseIsoDate,
   startOfDay, termSeason, toMinutes, weekdayShort,
@@ -22,29 +23,6 @@ import {
 
 // Exams have a start time but no length; 90 minutes is the common midterm slot.
 const EXAM_MINUTES = 90;
-
-// Exam and deadline datetimes are stored date-only, as midnight UTC
-// ("2026-11-27T00:00:00Z", written by the syllabus parser, the editor and the
-// LMS sync alike). Converting them to local time would move every one to the
-// evening before in the Americas, so read the date (and any time) straight
-// from the string as wall-clock values. Midnight means "no time".
-const wallClock = (iso) => {
-  const date = parseIsoDate(iso);
-  const m = /T(\d{2}):(\d{2})/.exec(String(iso));
-  const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 0;
-  return { iso: date ? isoDate(date) : null, mins: mins === 0 ? null : mins };
-};
-
-const splitOwners = (owner) =>
-  String(owner || "")
-    .split(/[,&]\s*/)
-    .map((o) => o.trim())
-    .filter(Boolean);
-
-const normDay = (raw) => {
-  const v = String(raw || "").toUpperCase().slice(0, 3);
-  return DAY_KEYS.includes(v) ? v : null;
-};
 
 export function buildIndex({ classes = [], courses = [], events = [], skips = {}, colors = {} }) {
   const courseById = new Map(courses.map((c) => [c.id, c]));
