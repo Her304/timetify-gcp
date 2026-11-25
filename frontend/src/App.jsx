@@ -577,7 +577,8 @@ const AppShell = ({
   // Screens that lay out their own page width and draw their own mobile
   // header (so the shared top bar and page padding stay off).
   const isOwnLayoutRoute =
-    isWeekRoute || (!!currentUser && (location.pathname === "/class" || location.pathname.startsWith("/class/")));
+    isWeekRoute ||
+    (!!currentUser && (location.pathname === "/class" || location.pathname.startsWith("/class/") || location.pathname === "/Add"));
   // Signed-out account screens (AuthLayout) carry their own logo, so the
   // marketing header would only duplicate it.
   const isAuthRoute =
@@ -664,7 +665,7 @@ const AppShell = ({
           <HeaderNavigationSimpleDemo />
         </div>
       )}
-      {/* Week and Classes draw their own mobile header. */}
+      {/* Week, Classes and Add draw their own mobile header. */}
       {currentUser && !isChatThread && !isOwnLayoutRoute && (
         <MobileTopBar
           currentUser={currentUser}

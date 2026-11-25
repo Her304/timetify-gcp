@@ -42,10 +42,11 @@
 - **Drop the whole course**: editor footer has a "drop this class" action with an inline two-step confirm → `dropCourse` sends `DELETE /api/courses/<pk>/` then `window.location.href = "/class"`. `CourseDetailView.get_object` resolves child→parent, and `Course.parent_course` is `on_delete=CASCADE`, so one DELETE removes the parent, its child sections, and all their weeks/exams/assignments + `CourseSkip`s. Scoped to `user=request.user` — never touches other users' copies.
 - **Not-recorded empty state**: opening `/class/:courseName` for a course the user hasn't added (no course with that code) shows a "{course} isn’t on your timetable yet" card with an "Add {course}" button → `navigate("/Add")`, instead of a blank card. Only after loading resolves.
 
-## Add-page layout
+## Add-page layout (`add.jsx` + presentational `add-ui.jsx`)
 
-- Steps stack unboxed on the cream page: full-width `StepIndicator`, then content. Step 2 keeps the spinner/parsing block in a white card; step 3 uses white course cards (cream sub-boxes inside) — no outer white wrapper.
-- Upload dropzone: whole coral area is the drop target; Material Symbol `arrow_upload_ready` icon (webfont in `index.html`).
+- Start screen: "Drop in a syllabus." headline, `UploadCard` (click or drop; **picking a file starts the analyze immediately** — no separate upload button), chips "Add by hand" (manual form) and "What we look for". Upload is the default mode. No step indicator.
+- Review = the design's checklist: per course a colour swatch (`previewCourseColors` — the colour it will get: existing one on re-sync, else the next unused), schedule line, then one `ReviewRow` per exam/assignment plus one for the weekly-topics group, with Exam / Guess / TBA / No date / Weekly / Not added tags. **Unticked = not saved**: uploads set `skip` (and `skip_weeks` on the course), stripped by `withoutSkipped` before finalize; LMS imports reuse `lms_skip`, which apply already honours. The pencil toggles edit mode, which shows every existing editor (course fields, the date question, weekly weekday select, add/remove). Sticky footer: "N of M selected", Back, "Add to my week".
+- Missing required fields still block "Add to my week"; undated items don't.
 
 ## Calendar export (`components/add/CalendarExport.jsx`, `main/calendar_export.py`)
 

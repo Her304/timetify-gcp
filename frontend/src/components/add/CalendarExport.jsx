@@ -43,7 +43,7 @@ const requestCalendarFile = async ({ coursePks, include, reminders }) => {
 export default function CalendarExport({
     coursePks,
     notExported = 0,
-    description = "ur classes, exams + due dates, in the calendar u already use.",
+    description = "Your classes, exams and due dates, in the calendar you already use.",
 }) {
     const [busy, setBusy] = useState(null); // "apple" | "google" | null
     const [note, setNote] = useState(null); // { tone: "info" | "error", text }
@@ -60,7 +60,7 @@ export default function CalendarExport({
         setNote(null);
         if (kind === "google") {
             if (onTouchDevice()) {
-                setNote({ tone: "info", text: "google calendar's app can't import files. open timetify on a computer and tap google calendar there." });
+                setNote({ tone: "info", text: "Google Calendar’s app can’t import files. Open Timetify on a computer and choose Google Calendar there." });
                 return;
             }
             // Before any await: after one, the click no longer counts as a user
@@ -71,49 +71,44 @@ export default function CalendarExport({
         try {
             await openCalendarFile();
             if (kind === "google") {
-                setNote({ tone: "info", text: "on google's import page, pick the timetify .ics file that just downloaded." });
+                setNote({ tone: "info", text: "On Google’s import page, pick the Timetify .ics file that just downloaded." });
             }
         } catch {
-            setNote({ tone: "error", text: "couldn't make ur calendar file. try again in a sec." });
+            setNote({ tone: "error", text: "Couldn’t make your calendar file. Try again in a moment." });
         } finally {
             setBusy(null);
         }
     };
 
-    const btnStyle = { flex: 1, border: `1px solid ${T.ink15}` };
-
+    const btn = "flex-1 min-h-[48px] px-4 rounded-full border border-ink-15 bg-white text-ink text-[15px] font-semibold hover:bg-paper disabled:opacity-50";
     return (
-        <div className="w-full mt-8 p-5 rounded-2xl text-left" style={{ background: T.cream, border: `1px solid ${T.ink08}` }}>
-            <div className="flex items-center gap-2">
-                <Icon name="calendar" size={16} color={T.coralDk}/>
-                <MonoLabel color={T.coralDk}>add to ur calendar</MonoLabel>
+        <div className="w-full mt-8 p-5 rounded-[22px] text-left bg-paper border border-ink-15">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-ink-60">
+                <Icon name="calendar" size={16} color={T.cobalt}/>
+                Add to your calendar
             </div>
-            <p className="mt-1.5 text-sm text-ink-60 leading-relaxed">
+            <p className="m-0 mt-1.5 text-[15px] text-ink-60 leading-relaxed">
                 {description}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 mt-4">
-                <PillBtn onClick={() => handleClick("apple")} disabled={!!busy} bg="#fff" fg={T.ink} style={btnStyle}>
-                    {busy === "apple" ? "opening…" : "apple calendar"}
-                </PillBtn>
-                <PillBtn onClick={() => handleClick("google")} disabled={!!busy} bg="#fff" fg={T.ink} style={btnStyle}>
-                    {busy === "google" ? "opening…" : "google calendar"}
-                </PillBtn>
+                <button type="button" onClick={() => handleClick("apple")} disabled={!!busy} className={btn}>
+                    {busy === "apple" ? "Opening…" : "Apple Calendar"}
+                </button>
+                <button type="button" onClick={() => handleClick("google")} disabled={!!busy} className={btn}>
+                    {busy === "google" ? "Opening…" : "Google Calendar"}
+                </button>
             </div>
-            <p className="mt-3 text-[11px] text-ink-60 lowercase leading-relaxed" style={{ fontFamily: FF.mono }}>
-                apple (+ outlook) opens the file directly. google only imports on a computer: we download the file + open google&apos;s import page.
+            <p className="m-0 mt-3 text-xs text-ink-60 leading-relaxed">
+                Apple (and Outlook) open the file directly. Google only imports on a computer, so we download the file and open Google’s import page.
             </p>
             {notExported > 0 && (
-                <p className="mt-2 text-[11px] text-ink-60 lowercase leading-relaxed" style={{ fontFamily: FF.mono }}>
-                    {notExported} exam{notExported === 1 ? "" : "s"}/assignment{notExported === 1 ? "" : "s"} with a tba or estimated date
-                    {notExported === 1 ? " isn't" : " aren't"} in the file. they&apos;re on timetify. add the real date there once it&apos;s out.
+                <p className="m-0 mt-2 text-xs text-ink-60 leading-relaxed">
+                    {notExported} exam{notExported === 1 ? "" : "s"} or assignment{notExported === 1 ? "" : "s"} with a TBA or estimated date
+                    {notExported === 1 ? " isn’t" : " aren’t"} in the file. {notExported === 1 ? "It’s" : "They’re"} still on Timetify; add the real date there once it’s out.
                 </p>
             )}
             {note && (
-                <p
-                    role="status"
-                    className={`mt-2 text-xs lowercase ${note.tone === "error" ? "text-coral-dark" : "text-ink"}`}
-                    style={{ fontFamily: FF.mono }}
-                >
+                <p role="status" className={`m-0 mt-2 text-[13px] ${note.tone === "error" ? "text-exam-dark" : "text-ink"}`}>
                     {note.text}
                 </p>
             )}
