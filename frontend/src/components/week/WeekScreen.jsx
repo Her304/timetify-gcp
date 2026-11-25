@@ -147,7 +147,7 @@ export default function WeekScreen({
   const switcher = (
     <ViewSwitch view={view} onChange={(v) => go({ view: v })} translucent={!wide && view === "day"} className={wide ? "w-[220px] !h-12 !p-1" : "flex-1 min-w-0"} />
   );
-  const picker = <MonthPicker date={date} onPick={(d) => go({ date: d })} onToday={() => go({ date: today })} />;
+  const picker = <MonthPicker date={date} onPick={(d) => go({ date: d })} />;
   // Is today inside what's on screen?
   const showsToday =
     view === "day" ? sameDay(date, today)

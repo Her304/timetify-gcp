@@ -76,7 +76,7 @@ export function ViewSwitch({ view, onChange, className = "", translucent = false
 }
 
 // "Nov 2026 ▾" — opens a small month grid to jump to any month.
-export function MonthPicker({ date, onPick, onToday, className = "" }) {
+export function MonthPicker({ date, onPick, className = "" }) {
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(date.getFullYear());
   const ref = useRef(null);
@@ -130,15 +130,6 @@ export function MonthPicker({ date, onPick, onToday, className = "" }) {
               );
             })}
           </div>
-          {onToday && (
-            <button
-              type="button"
-              onClick={() => { onToday(); setOpen(false); }}
-              className="mt-2 w-full min-h-[44px] rounded-full border border-ink-15 text-[15px] font-semibold hover:bg-paper"
-            >
-              Today
-            </button>
-          )}
         </div>
       )}
     </div>
