@@ -1,39 +1,57 @@
-// Shared brand atoms — single source of truth for the timetify visual system.
-// Tokens are mirrored here as JS so inline styles can read them; Tailwind users
-// should prefer the matching utility classes (coral, lilac, lime, ink, cream).
+// Shared brand atoms — single source of truth for the timetify visual system
+// ("Overprint", see DESIGN.md). Tokens live in ./tokens.js; Tailwind users
+// should prefer the matching utility classes (cobalt, friend, marigold, exam,
+// due, ink, cream, paper, sand).
 
 import { useEffect, useState } from 'react';
 
-export const T = {
-  coral:   '#ED6A4A',
-  coralDk: '#C04A2E',
-  coralLt: '#F9D9CC',
-  lilac:   '#C8B0DF',
-  lilacDk: '#7A5BA0',
-  lime:    '#C9EE6F',
-  ink:     '#1F1A22',
-  ink60:   'rgba(31, 26, 34, 0.6)',
-  ink40:   'rgba(31, 26, 34, 0.4)',
-  ink15:   'rgba(31, 26, 34, 0.15)',
-  ink08:   'rgba(31, 26, 34, 0.08)',
-  cream:   '#F8F4ED',
-  paper:   '#FCFAF5',
-};
+import { T, FF, DISPLAY, COURSE_COLORS } from './tokens';
 
-export const FF = {
-  serif: '"Bricolage Grotesque", "Inter", -apple-system, system-ui, sans-serif',
-  sans:  '"Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
-  mono:  '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace',
-};
+// Back-compat: most call sites import T and FF from here. New code imports
+// tokens (DISPLAY, COURSE_COLORS, courseColor, EVENT_COLORS, eventColor)
+// from './tokens'.
+export { T, FF };
 
-// Avatar — colored disc with initials in display serif
-export function Avatar({ name = 'mm', bg = T.lilac, fg = T.ink, size = 36, ring, style = {} }) {
+// Marker — shape says what it is, colour says which one. Used where space is
+// tight (Day week strip, Month grid, legends). kind: class | event | exam |
+// deadline | invite.
+export function Marker({ kind = 'class', color, size = 10, style = {}, label }) {
+  const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
+  const base = { display: 'inline-block', flexShrink: 0, ...style };
+  if (kind === 'exam') {
+    return <span {...a11y} style={{ ...base, width: size * 1.15, height: size, background: color || T.exam, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }}/>;
+  }
+  if (kind === 'deadline') {
+    const d = size * 0.78;
+    return <span {...a11y} style={{ ...base, width: d, height: d, margin: (size - d) / 2, background: color || T.due, transform: 'rotate(45deg)' }}/>;
+  }
+  if (kind === 'invite') {
+    return <span {...a11y} style={{ ...base, width: size, height: size, boxSizing: 'border-box', borderRadius: 999, border: `${Math.max(2, size * 0.18)}px solid ${color || T.marigold}` }}/>;
+  }
+  if (kind === 'event') {
+    return <span {...a11y} style={{ ...base, width: size, height: size, borderRadius: size * 0.2, background: color || T.cobalt }}/>;
+  }
+  return <span {...a11y} style={{ ...base, width: size, height: size, borderRadius: 999, background: color || COURSE_COLORS[0].bg, boxShadow: 'inset 0 0 0 1.5px rgba(23, 22, 26, 0.2)' }}/>;
+}
+
+// Lens — the half-moon that marks anything shared. Always paired with marigold.
+export function Lens({ size = 14, color = T.ink, style = {} }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true" style={{ flexShrink: 0, ...style }}>
+      <path d="M7 1A8 8 0 0 1 7 13A8 8 0 0 1 7 1Z" fill={color}/>
+    </svg>
+  );
+}
+
+// Avatar — coloured disc with initials in Fraunces. Friends default to coral
+// with ink text; pass bg={T.cobalt} fg={T.sand} for the signed-in user.
+export function Avatar({ name = 'mm', bg = T.friend, fg = T.ink, size = 36, ring, style = {} }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: 999, background: bg, color: fg,
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: FF.serif, fontSize: size * 0.46,
-      lineHeight: 1, letterSpacing: -0.5, flexShrink: 0,
+      ...DISPLAY, fontSize: size * 0.45,
+      lineHeight: 1, flexShrink: 0,
       boxShadow: ring ? `0 0 0 2.5px ${ring}, 0 0 0 4.5px ${T.cream}` : 'none',
       ...style,
     }}>{name}</div>
@@ -42,7 +60,7 @@ export function Avatar({ name = 'mm', bg = T.lilac, fg = T.ink, size = 36, ring,
 
 // ProfileAvatar — renders profilePictureUrl if present, else falls back to Avatar initials.
 // Falls back to initials on load failure too (e.g. file missing on disk/bucket behind a stale DB reference).
-export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.lilac, fg = T.ink, size = 36, ring, style = {} }) {
+export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.friend, fg = T.ink, size = 36, ring, style = {} }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [profilePictureUrl]);
 
@@ -65,8 +83,9 @@ export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.lilac, fg
   return <Avatar name={name} bg={bg} fg={fg} size={size} ring={ring} style={style} />;
 }
 
-// Sticker blob — wavy organic shape
-export function Blob({ color = T.lime, size = 120, seed = 0, style = {} }) {
+// Sticker blob — wavy organic shape. Old-brand decoration; kept only until the
+// landing page is redesigned (Phase 8), then removed.
+export function Blob({ color = T.marigold, size = 120, seed = 0, style = {} }) {
   const paths = [
     'M40 0 Q90 5 95 50 T55 95 Q5 90 5 50 T40 0',
     'M50 2 Q95 12 90 55 T48 96 Q4 88 8 48 T50 2',
@@ -81,7 +100,7 @@ export function Blob({ color = T.lime, size = 120, seed = 0, style = {} }) {
 }
 
 // Hand-drawn underline squiggle
-export function Squiggle({ color = T.coral, w = 120, h = 14, strokeWidth = 3, style = {} }) {
+export function Squiggle({ color = T.cobalt, w = 120, h = 14, strokeWidth = 3, style = {} }) {
   return (
     <svg viewBox="0 0 120 14" width={w} height={h} style={{ display: 'block', ...style }}>
       <path d="M2 9 Q15 2 28 8 T54 8 T80 8 T118 6"
@@ -92,7 +111,7 @@ export function Squiggle({ color = T.coral, w = 120, h = 14, strokeWidth = 3, st
 }
 
 // Star sticker
-export function Star({ color = T.lime, size = 22, style = {} }) {
+export function Star({ color = T.marigold, size = 22, style = {} }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} style={style}>
       <path d="M12 1 C12 7 12 7 23 12 C12 17 12 17 12 23 C12 17 12 17 1 12 C12 7 12 7 12 1Z"
@@ -102,14 +121,15 @@ export function Star({ color = T.lime, size = 22, style = {} }) {
 }
 
 // Chunky pill button
-export function PillBtn({ children, bg = T.coral, fg = '#fff', size = 'md', style = {}, onClick, type = 'button', disabled = false }) {
-  const pad = size === 'sm' ? '6px 12px' : size === 'lg' ? '14px 22px' : '10px 16px';
-  const fs  = size === 'sm' ? 13 : size === 'lg' ? 16 : 14;
+export function PillBtn({ children, bg = T.cobalt, fg = '#fff', size = 'md', style = {}, onClick, type = 'button', disabled = false }) {
+  const pad = size === 'sm' ? '6px 14px' : size === 'lg' ? '0 22px' : '0 20px';
+  const fs  = size === 'sm' ? 13 : size === 'lg' ? 17 : 15;
+  const minH = size === 'sm' ? 32 : size === 'lg' ? 56 : 46;
   return (
     <button type={type} onClick={onClick} disabled={disabled} style={{
-      padding: pad, borderRadius: 999, background: bg, color: fg,
+      padding: pad, minHeight: minH, borderRadius: 999, background: bg, color: fg,
       fontFamily: FF.sans, fontWeight: 600, fontSize: fs, border: 'none',
-      cursor: disabled ? 'not-allowed' : 'pointer', letterSpacing: -0.1, lineHeight: 1.1,
+      cursor: disabled ? 'not-allowed' : 'pointer', lineHeight: 1.1,
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
       opacity: disabled ? 0.5 : 1,
       ...style,
@@ -118,7 +138,7 @@ export function PillBtn({ children, bg = T.coral, fg = '#fff', size = 'md', styl
 }
 
 // Mono caps-on label
-export function MonoLabel({ children, color = T.ink60, fs = 11, ls = 1.2, style = {} }) {
+export function MonoLabel({ children, color = T.ink60, fs = 12, ls = '0.08em', style = {} }) {
   return (
     <span style={{
       fontFamily: FF.mono, fontSize: fs, color, letterSpacing: ls,
@@ -135,9 +155,8 @@ export function Chip({ children, active = false, color = T.ink, bg = '#fff', dot
       padding: '6px 12px', borderRadius: 999,
       background: active ? T.ink : bg,
       color: active ? T.cream : color,
-      fontFamily: FF.sans, fontSize: 13, fontWeight: 500,
-      border: active ? 'none' : `1px solid ${T.ink15}`,
-      letterSpacing: -0.1, whiteSpace: 'nowrap', cursor: onClick ? 'pointer' : 'default',
+      fontFamily: FF.sans, fontSize: 14, fontWeight: 500,
+      border: active ? `1px solid ${T.ink}` : `1px solid ${T.ink15}`, whiteSpace: 'nowrap', cursor: onClick ? 'pointer' : 'default',
       ...style,
     }}>
       {dot && <span style={{ width: 7, height: 7, borderRadius: 999, background: dot }}/>}
@@ -146,7 +165,7 @@ export function Chip({ children, active = false, color = T.ink, bg = '#fff', dot
   );
 }
 
-// iOS-style toggle. Coral when on, ink-15 when off. Sliding white knob.
+// iOS-style toggle. Cobalt when on, line when off. Sliding white knob.
 export function Toggle({ checked = false, onChange, disabled = false, size = 'md', ariaLabel }) {
   const w = size === 'sm' ? 36 : 44;
   const h = size === 'sm' ? 20 : 24;
@@ -163,7 +182,7 @@ export function Toggle({ checked = false, onChange, disabled = false, size = 'md
         width: w,
         height: h,
         borderRadius: 9999,
-        background: checked ? T.coral : T.ink15,
+        background: checked ? T.cobalt : T.ink15,
         position: 'relative',
         transition: 'background 0.18s ease',
         opacity: disabled ? 0.5 : 1,
@@ -234,59 +253,60 @@ export const Icon = ({ name, size = 20, color = 'currentColor', stroke = 1.8, st
   );
 };
 
-// AppMark — canonical timetify app icon. Single source of truth.
-// proportions locked to the 132px master from the design.
-export function AppMark({ size = 64, decor, shadow = false, style = {} }) {
-  const radius = size * (34 / 132);
-  const tSize  = size * (110 / 132);
-  const tMt    = size * (-6 / 132);
-  const tMl    = size * (-2 / 132);
-  const showDecor = decor === undefined ? size >= 20 : decor;
-  const limeS  = size * (80 / 132);
-  const lilacS = size * (64 / 132);
+// AppMark — the compact app icon (cobalt tile, paper line, coral and marigold).
+// Static SVGs in public/brand/. variant: cobalt (default) | paper | dark.
+const APP_ICON_SRC = {
+  cobalt: '/brand/icon.svg',
+  paper: '/brand/icon-paper.svg',
+  dark: '/brand/icon-dark.svg',
+};
+
+export function AppMark({ size = 64, variant = 'cobalt', shadow = false, style = {} }) {
   return (
-    <div style={{
-      width: size, height: size, borderRadius: radius, background: T.coral,
-      position: 'relative', overflow: 'hidden', flexShrink: 0,
-      boxShadow: shadow ? `0 ${size * 0.06}px ${size * 0.18}px rgba(237,106,74,.3)` : 'none',
-      ...style,
-    }}>
-      {showDecor && (
-        <>
-          <Blob color={T.lime} size={limeS} seed={2}
-                style={{ position: 'absolute', bottom: -limeS * 0.275, right: -limeS * 0.225, opacity: 0.9 }}/>
-          <Blob color={T.lilac} size={lilacS} seed={1}
-                style={{ position: 'absolute', top: -lilacS * 0.28, left: -lilacS * 0.25, opacity: 0.95 }}/>
-        </>
-      )}
-      <span style={{
-        position: 'absolute', inset: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: FF.serif, fontWeight: 400,
-        fontSize: tSize, color: '#fff', lineHeight: 1,
-        marginTop: tMt, marginLeft: tMl,
-      }}>t</span>
-    </div>
+    <img
+      src={APP_ICON_SRC[variant] || APP_ICON_SRC.cobalt}
+      alt=""
+      width={size}
+      height={size}
+      style={{
+        width: size, height: size, display: 'block', flexShrink: 0,
+        borderRadius: size * (15 / 64),
+        boxShadow: [
+          variant === 'paper' ? `0 0 0 1px ${T.ink15}` : null,
+          shadow ? `0 ${size * 0.06}px ${size * 0.18}px rgba(30, 72, 184, .3)` : null,
+        ].filter(Boolean).join(', ') || 'none',
+        ...style,
+      }}
+    />
   );
 }
 
-// Wordmark — "timetify" in Bricolage Grotesque with coral dot on the i.
-// Used in headers and the editorial logo treatment.
-export function Wordmark({ size = 28, color = T.ink, dotColor = T.coral, style = {} }) {
-  // dot sits over the "i" in "timetify" — letter index 5 (t-i-m-e-t-i-f-y).
-  // Width is roughly size * 0.32 per letter at this letterspacing.
-  const dotSize = size * 0.16;
+// LogoMark — the full mark (no tile). reversed=true for use on cobalt.
+export function LogoMark({ size = 34, reversed = false, style = {} }) {
   return (
-    <span style={{ position: 'relative', display: 'inline-block', lineHeight: 1, ...style }}>
-      <span style={{
-        fontFamily: FF.serif, fontWeight: 400, fontSize: size, color,
-        letterSpacing: size * -0.018,
-      }}>timetify</span>
-      <span style={{
-        position: 'absolute',
-        left: size * 1.04, top: size * 0.05,
-        width: dotSize, height: dotSize, borderRadius: 999, background: dotColor,
-      }}/>
+    <img
+      src={reversed ? '/brand/mark-reversed.svg' : '/brand/mark.svg'}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size, display: 'block', flexShrink: 0, ...style }}
+    />
+  );
+}
+
+// Wordmark — lowercase "timetify" in Jost SemiBold. withMark adds the logo
+// mark in front (the header lockup: 34px mark, 23px word).
+export function Wordmark({ size = 23, color = T.ink, withMark = false, style = {} }) {
+  const word = (
+    <span style={{ fontFamily: FF.sans, fontWeight: 600, fontSize: size, lineHeight: 1, color }}>
+      timetify
+    </span>
+  );
+  if (!withMark) return <span style={{ display: 'inline-block', lineHeight: 1, ...style }}>{word}</span>;
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: size * 0.43, color, ...style }}>
+      <LogoMark size={size * 1.48} reversed={color === T.sand || color === '#fff' || color === '#FFFFFF'} />
+      {word}
     </span>
   );
 }

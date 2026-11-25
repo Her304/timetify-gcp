@@ -91,10 +91,10 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: `1px solid ${T.ink08}` }}>
         <div style={{ width: 26, height: 26, borderRadius: 8, background: T.coral, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: '#fff', fontSize: 15, fontWeight: 500, lineHeight: 1 }}>t</span>
+          <span style={{ fontFamily: "'Fraunces', Georgia, serif", color: '#fff', fontSize: 15, fontWeight: 500, lineHeight: 1 }}>t</span>
         </div>
-        <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink }}>timetify</span>
-        <span style={{ marginLeft: 'auto', fontFamily: "'Geist Mono', monospace", fontSize: 9, color: T.ink40, letterSpacing: 1, textTransform: 'uppercase' }}>this week</span>
+        <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 14, fontWeight: 500, color: T.ink }}>timetify</span>
+        <span style={{ marginLeft: 'auto', fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.ink40, letterSpacing: 1, textTransform: 'uppercase' }}>this week</span>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '36px repeat(7, 1fr)', padding: '0 10px' }}>
@@ -105,7 +105,7 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
             style={{
               textAlign: 'center',
               padding: '8px 0 6px',
-              fontFamily: "'Geist Mono', monospace",
+              fontFamily: "'DM Mono', monospace",
               fontSize: 9,
               fontWeight: 500,
               letterSpacing: 1.2,
@@ -135,7 +135,7 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                 position: 'absolute',
                 top: (h - MIN_H) * cellPx - 6,
                 right: 6,
-                fontFamily: "'Geist Mono', monospace",
+                fontFamily: "'DM Mono', monospace",
                 fontSize: 8,
                 color: T.ink40,
                 letterSpacing: 0.4,
@@ -187,7 +187,7 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                       transformOrigin: 'top center',
                     }}
                   >
-                    <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 9, fontWeight: 600, color: T.ink, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 9, fontWeight: 600, color: T.ink, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
                       {b.label}
                     </div>
                   </motion.div>
@@ -213,10 +213,10 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                   zIndex: 2,
                 }}
               >
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 10, fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 10, fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
                   {hangoutBlock.label}
                 </div>
-                <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>
                   4pm – 7pm
                 </div>
               </motion.div>
@@ -329,7 +329,7 @@ function HeroSection() {
           <div style={{ textAlign: 'center', maxWidth: 880 }}>
             <div
               style={{
-                fontFamily: "'Geist Mono', monospace",
+                fontFamily: "'DM Mono', monospace",
                 fontSize: 11,
                 letterSpacing: 2,
                 textTransform: 'uppercase',
@@ -341,7 +341,7 @@ function HeroSection() {
             </div>
             <h1
               style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
+                fontFamily: "'Fraunces', Georgia, serif",
                 fontSize: 'clamp(34px, 5.5vw, 64px)',
                 fontWeight: 400,
                 color: T.cream,
@@ -359,7 +359,7 @@ function HeroSection() {
                 with the headline and stays genuinely visible to readers. */}
             <p
               style={{
-                fontFamily: "'Geist', sans-serif",
+                fontFamily: "'Jost', sans-serif",
                 fontSize: 'clamp(15px, 2vw, 19px)',
                 fontWeight: 300,
                 color: 'rgba(248,244,237,0.7)',
@@ -418,7 +418,7 @@ function HeroSection() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontFamily: "'Bricolage Grotesque', sans-serif",
+                      fontFamily: "'Fraunces', Georgia, serif",
                       fontSize: 9,
                       fontWeight: 600,
                       color: T.ink,
@@ -430,8 +430,8 @@ function HeroSection() {
                 ))}
               </div>
               <div>
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 10, color: T.ink40 }}>maya, alex, jayden, priya</div>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 10, color: T.ink40 }}>maya, alex, jayden, priya</div>
               </div>
             </div>
 
@@ -458,7 +458,7 @@ function HeroSection() {
                     style={{ display: 'flex', flexDirection: 'column', alignItems: msg.mine ? 'flex-end' : 'flex-start' }}
                   >
                     {!msg.mine && (
-                      <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
+                      <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
                         {msg.author}
                       </div>
                     )}
@@ -468,7 +468,7 @@ function HeroSection() {
                         color: msg.mine ? '#fff' : T.ink,
                         borderRadius: msg.mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                         padding: '7px 12px',
-                        fontFamily: "'Geist', sans-serif",
+                        fontFamily: "'Jost', sans-serif",
                         fontSize: 13,
                         lineHeight: 1.45,
                         maxWidth: '80%',
@@ -482,7 +482,7 @@ function HeroSection() {
               </AnimatePresence>
 
               {visibleChat.length === 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.ink40, fontFamily: "'Geist', sans-serif", fontSize: 13 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.ink40, fontFamily: "'Jost', sans-serif", fontSize: 13 }}>
                   scroll down ↓
                 </div>
               )}
@@ -511,10 +511,10 @@ function HeroSection() {
           <motion.div style={{ opacity: wordmarkOpacity, y: wordmarkY, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <img src="/favicon.svg" width={36} height={36} alt="" style={{ borderRadius: 10 }} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: 32, fontWeight: 400, color: T.ink, letterSpacing: '-1px', lineHeight: 1 }}>
+              <span style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: 32, fontWeight: 400, color: T.ink, letterSpacing: '-1px', lineHeight: 1 }}>
                 timetify
               </span>
-              <span style={{ fontFamily: "'Geist', sans-serif", fontSize: 13, color: T.ink60, letterSpacing: '-0.1px' }}>
+              <span style={{ fontFamily: "'Jost', sans-serif", fontSize: 13, color: T.ink60, letterSpacing: '-0.1px' }}>
                 stop the thread. find a time in seconds.
               </span>
             </div>
@@ -579,7 +579,7 @@ function HeroSection() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontFamily: "'Bricolage Grotesque', sans-serif",
+                          fontFamily: "'Fraunces', Georgia, serif",
                           fontSize: 8,
                           fontWeight: 600,
                           color: T.ink,
@@ -590,7 +590,7 @@ function HeroSection() {
                       </div>
                     ))}
                   </div>
-                  <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 12, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
+                  <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 12, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
                 </div>
 
                 <div
@@ -611,7 +611,7 @@ function HeroSection() {
                         color: '#fff',
                         borderRadius: '16px 16px 4px 16px',
                         padding: '7px 12px',
-                        fontFamily: "'Geist', sans-serif",
+                        fontFamily: "'Jost', sans-serif",
                         fontSize: 12.5,
                         lineHeight: 1.45,
                         maxWidth: '85%',
@@ -631,7 +631,7 @@ function HeroSection() {
                         transition={{ type: 'spring', stiffness: 380, damping: 26 }}
                         style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
                       >
-                        <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
+                        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
                           {msg.author}
                         </div>
                         <div style={{
@@ -639,7 +639,7 @@ function HeroSection() {
                           color: T.ink,
                           borderRadius: '16px 16px 16px 4px',
                           padding: '7px 12px',
-                          fontFamily: "'Geist', sans-serif",
+                          fontFamily: "'Jost', sans-serif",
                           fontSize: 12.5,
                           lineHeight: 1.45,
                           maxWidth: '85%',
@@ -661,7 +661,7 @@ function HeroSection() {
                         background: T.lime,
                         borderRadius: 99,
                         padding: '6px 16px',
-                        fontFamily: "'Geist', sans-serif",
+                        fontFamily: "'Jost', sans-serif",
                         fontSize: 11,
                         fontWeight: 600,
                         color: '#3F5E14',
@@ -765,7 +765,7 @@ function FeatureCard({ feature, index }) {
       <div>
         <div
           style={{
-            fontFamily: "'Bricolage Grotesque', sans-serif",
+            fontFamily: "'Fraunces', Georgia, serif",
             fontSize: 20,
             fontWeight: 500,
             color: T.ink,
@@ -776,7 +776,7 @@ function FeatureCard({ feature, index }) {
         >
           {feature.title}
         </div>
-        <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 14, color: T.ink60, lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 14, color: T.ink60, lineHeight: 1.55, margin: 0 }}>
           {feature.desc}
         </p>
       </div>
@@ -813,7 +813,7 @@ function MiniScheduleDemo() {
     >
       <div
         style={{
-          fontFamily: "'Geist Mono', monospace",
+          fontFamily: "'DM Mono', monospace",
           fontSize: 10,
           letterSpacing: 1.2,
           color: T.ink40,
@@ -842,7 +842,7 @@ function MiniScheduleDemo() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
+                  fontFamily: "'Fraunces', Georgia, serif",
                   fontSize: 14,
                   fontWeight: 600,
                   color: T.ink,
@@ -868,10 +868,10 @@ function MiniScheduleDemo() {
               )}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink, lineHeight: 1.2 }}>
+              <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink, lineHeight: 1.2 }}>
                 {f.name}
               </div>
-              <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 11, color: f.free ? '#3F5E14' : T.ink40 }}>
+              <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 11, color: f.free ? '#3F5E14' : T.ink40 }}>
                 {f.free ? 'free until 3pm' : 'in class'}
               </div>
             </div>
@@ -881,7 +881,7 @@ function MiniScheduleDemo() {
                   background: '#F2FAE0',
                   borderRadius: 99,
                   padding: '3px 10px',
-                  fontFamily: "'Geist', sans-serif",
+                  fontFamily: "'Jost', sans-serif",
                   fontSize: 11,
                   color: '#3F5E14',
                   fontWeight: 500,
@@ -917,7 +917,7 @@ function FeaturesSection() {
               background: '#FFF0EB',
               borderRadius: 99,
               padding: '4px 14px',
-              fontFamily: "'Geist Mono', monospace",
+              fontFamily: "'DM Mono', monospace",
               fontSize: 10,
               letterSpacing: 1.2,
               color: T.coral,
@@ -929,7 +929,7 @@ function FeaturesSection() {
           </div>
           <h2
             style={{
-              fontFamily: "'Bricolage Grotesque', sans-serif",
+              fontFamily: "'Fraunces', Georgia, serif",
               fontSize: 'clamp(32px, 5vw, 52px)',
               fontWeight: 400,
               color: T.ink,
@@ -940,7 +940,7 @@ function FeaturesSection() {
           >
             scheduling, without the chaos
           </h2>
-          <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 17, color: T.ink60, lineHeight: 1.55, maxWidth: 500, margin: '0 auto' }}>
+          <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 17, color: T.ink60, lineHeight: 1.55, maxWidth: 500, margin: '0 auto' }}>
             timetify connects your schedule with your friends' — so you spend less time coordinating and more time actually hanging out.
           </p>
         </motion.div>
@@ -985,7 +985,7 @@ function FeaturesSection() {
               />
               <h3
                 style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
+                  fontFamily: "'Fraunces', Georgia, serif",
                   fontSize: 'clamp(24px, 3.5vw, 36px)',
                   fontWeight: 400,
                   color: T.ink,
@@ -996,7 +996,7 @@ function FeaturesSection() {
               >
                 know when your people are free
               </h3>
-              <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 15, color: T.ink60, lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 15, color: T.ink60, lineHeight: 1.6, margin: 0 }}>
                 a live green dot shows up when friends have a gap in their schedule.
                 no more "you free?" texts — just see it, and make plans.
               </p>
@@ -1040,7 +1040,7 @@ function CtaSection() {
       >
         <h2
           style={{
-            fontFamily: "'Bricolage Grotesque', sans-serif",
+            fontFamily: "'Fraunces', Georgia, serif",
             fontSize: 'clamp(2rem, 5vw, 3.5rem)',
             fontWeight: 400,
             color: '#fff',
@@ -1050,7 +1050,7 @@ function CtaSection() {
         >
           ready to stop the thread?
         </h2>
-        <p style={{ fontFamily: "'Geist', sans-serif", fontSize: '1.1rem', color: 'rgba(255,255,255,0.85)', marginBottom: 48, maxWidth: 480, margin: '0 auto 48px' }}>
+        <p style={{ fontFamily: "'Jost', sans-serif", fontSize: '1.1rem', color: 'rgba(255,255,255,0.85)', marginBottom: 48, maxWidth: 480, margin: '0 auto 48px' }}>
           join students and actually coordinate. no more "what time?" group chats.
         </p>
 
@@ -1063,7 +1063,7 @@ function CtaSection() {
                 border: 'none',
                 borderRadius: 999,
                 padding: '12px 28px',
-                fontFamily: "'Geist', sans-serif",
+                fontFamily: "'Jost', sans-serif",
                 fontSize: 15,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1080,7 +1080,7 @@ function CtaSection() {
                 border: '2px solid rgba(255,255,255,0.7)',
                 borderRadius: 999,
                 padding: '12px 28px',
-                fontFamily: "'Geist', sans-serif",
+                fontFamily: "'Jost', sans-serif",
                 fontSize: 15,
                 fontWeight: 500,
                 cursor: 'pointer',
@@ -1099,7 +1099,7 @@ function CtaSection() {
 
 export default function Landing() {
   return (
-    <div style={{ fontFamily: "'Geist', sans-serif", background: T.cream, color: T.ink }}>
+    <div style={{ fontFamily: "'Jost', sans-serif", background: T.cream, color: T.ink }}>
       <HeroSection />
       <FeaturesSection />
       <CtaSection />
