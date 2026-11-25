@@ -22,7 +22,7 @@
 - Review page (`add.jsx`, `dateState`): edit view asks "do u have it?" → yes = date input; no = our guess (if any) → "use this date" saves an estimate, "no" = TBA. Unanswered = TBA on save; nothing blocks "confirm & save". `date_mode` is review-only state; finalize reads the date + `date_is_estimate` (`_is_estimate`: real JSON `true` and a date). Bulk bar: "use our N suggested dates" / "leave them all tba". Refine replaces an accepted estimate with a real date it finds (`preferRealDate`), never a typed one.
 - Estimates show in the app with "est."; TBA shows "date tba" (class page lists TBA after dated items). The class editor treats a blank date as TBA and has "it's the real date" to clear the estimate flag; typing a date clears it too.
 - **Export skips TBA + estimated** (`calendar_export._exportable`) — the file never updates, so a guess would outlive the real date. The export box says how many were left out.
-- **Exam-date nudge** (`week_view.jsx` `ExamDateNudgeCard`): a TBA or future-estimated exam shows on the home rail from 28 days before its course's `end_date` to 21 days after, linking to `/class/<code>?edit=1` (auto-opens the editor). "remind me later" hides it until 14 days out; a second snooze stops it. Snoozes are per-browser (`localStorage`).
+- **Exam-date nudge** (`components/week/ExamDateNudge.jsx`): a TBA or future-estimated exam shows on the Week screen (side column / under the Day agenda) from 28 days before its course's `end_date` to 21 days after, linking to `/class/<code>?edit=1` (auto-opens the editor). "Remind me later" hides it until 14 days out; a second snooze stops it. Snoozes are per-browser (`localStorage`).
 
 ## Recurring assignments
 

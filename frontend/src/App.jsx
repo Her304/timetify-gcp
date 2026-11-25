@@ -29,8 +29,8 @@ import OnboardingTour from "@/components/onboarding/OnboardingTour";
 // on purpose: they are the entry points for logged-out traffic, and making them
 // lazy would put a second round trip in front of the largest contentful paint
 // on exactly the pages search traffic lands on.
-const WeekView = lazy(() =>
-  import("@/components/home/week_view").then((m) => ({ default: m.WeekView })),
+const WeekScreen = lazy(() =>
+  import("@/components/week/WeekScreen"),
 );
 const Feed = lazy(() =>
   import("@/components/feed/feed").then((m) => ({ default: m.Feed })),
@@ -572,6 +572,8 @@ const AppShell = ({
   // landing route we drop the app's h-screen/overflow-hidden wrapper and let
   // the page scroll naturally.
   const isLandingRoute = !currentUser && location.pathname === "/";
+  // Signed-in Week screen: full-bleed, own mobile header.
+  const isWeekRoute = !!currentUser && location.pathname === "/";
   // Signed-out account screens (AuthLayout) carry their own logo, so the
   // marketing header would only duplicate it.
   const isAuthRoute =
@@ -658,7 +660,8 @@ const AppShell = ({
           <HeaderNavigationSimpleDemo />
         </div>
       )}
-      {currentUser && !isChatThread && (
+      {/* The Week screen draws its own mobile header (with the bell). */}
+      {currentUser && !isChatThread && !isWeekRoute && (
         <MobileTopBar
           currentUser={currentUser}
           onRespondToRequest={respondToFriendRequest}
@@ -670,7 +673,7 @@ const AppShell = ({
       {location.pathname.startsWith("/blog") && <AdSenseLoader />}
 
       <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-14 lg:pt-[76px]" : "overflow-y-auto"} flex flex-col`}>
-        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event") || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
+        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event" && !isWeekRoute) || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
           {/* Required by the lazy() route components above. */}
           <Suspense
             fallback={<p className="text-center text-sm text-ink-60 py-16">loading…</p>}
@@ -691,7 +694,7 @@ const AppShell = ({
                       <p className="text-sm">{error}</p>
                     </div>
                   ) : (
-                    <WeekView
+                    <WeekScreen
                       allClasses={allClasses}
                       events={events}
                       scheduleSkips={scheduleSkips}
@@ -699,6 +702,7 @@ const AppShell = ({
                       picByUsername={picByUsername}
                       onEventsChanged={onEventsChanged}
                       respondToEventInvite={respondToEventInvite}
+                      respondToFriendRequest={respondToFriendRequest}
                     />
                   )
                 ) : (

@@ -5,12 +5,10 @@ import { NotificationsPanel } from "./NotificationsPanel";
 import { notificationCount } from "./nav-items";
 import { BellButton } from "./nav-buttons";
 
-// Mobile-only sticky top bar. Mirrors the desktop header's left + right
-// clusters (logo+wordmark and bell) but drops the nav pills — those live in
-// the floating bottom pill. Bell taps open NotificationsPanel as a full-screen
-// sheet so the small viewport can host the same content the desktop dropdown
-// shows.
-export const MobileTopBar = ({ currentUser, onRespondToRequest, onRespondToEventInvite }) => {
+// Mobile bell: owns the notifications fetch and opens NotificationsPanel as a
+// full-screen sheet. Used by MobileTopBar and by screens that draw their own
+// mobile header (the Week screen).
+export const MobileBell = ({ currentUser, onRespondToRequest, onRespondToEventInvite }) => {
   const [panelOpen, setPanelOpen] = useState(false);
   const [notifications, setNotifications] = useState(null);
   const [notifLoading, setNotifLoading] = useState(false);
@@ -40,8 +38,6 @@ export const MobileTopBar = ({ currentUser, onRespondToRequest, onRespondToEvent
     };
   }, [panelOpen]);
 
-  const unreadCount = notificationCount(notifications);
-
   const handleRespondToRequest = async (id, action) => {
     await onRespondToRequest?.(id, action);
     fetchNotifications();
@@ -53,23 +49,18 @@ export const MobileTopBar = ({ currentUser, onRespondToRequest, onRespondToEvent
     return result;
   };
 
+  if (!currentUser) return null;
+
   return (
     <>
-      <div className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-cream flex-shrink-0">
-        <a href="/" aria-label="Timetify home" className="inline-flex items-center">
-          <Wordmark withMark size={20} />
-        </a>
-        {currentUser && (
-          <BellButton
-            count={unreadCount}
-            onClick={() => {
-              setPanelOpen(true);
-              fetchNotifications();
-            }}
-          />
-        )}
-      </div>
-
+      <BellButton
+        count={notificationCount(notifications)}
+        expanded={panelOpen}
+        onClick={() => {
+          setPanelOpen(true);
+          fetchNotifications();
+        }}
+      />
       {panelOpen && (
         <div
           className="md:hidden fixed inset-0 z-50 bg-black/30"
@@ -95,5 +86,16 @@ export const MobileTopBar = ({ currentUser, onRespondToRequest, onRespondToEvent
     </>
   );
 };
+
+// Mobile-only sticky top bar: logo + bell. The nav lives in the floating
+// bottom pill. The Week screen hides this bar and draws its own header.
+export const MobileTopBar = (props) => (
+  <div className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-cream flex-shrink-0">
+    <a href="/" aria-label="Timetify home" className="inline-flex items-center">
+      <Wordmark withMark size={20} />
+    </a>
+    <MobileBell {...props} />
+  </div>
+);
 
 export default MobileTopBar;
