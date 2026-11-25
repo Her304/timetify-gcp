@@ -572,6 +572,13 @@ const AppShell = ({
   // landing route we drop the app's h-screen/overflow-hidden wrapper and let
   // the page scroll naturally.
   const isLandingRoute = !currentUser && location.pathname === "/";
+  // Signed-out account screens (AuthLayout) carry their own logo, so the
+  // marketing header would only duplicate it.
+  const isAuthRoute =
+    !currentUser &&
+    (["/login", "/register"].includes(location.pathname) ||
+      location.pathname.startsWith("/reset-password") ||
+      location.pathname.startsWith("/invite/"));
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   // <main> is the scroll container (overflow-y-auto), so window.scrollTo is
   // a no-op. Reset its scrollTop on every route change so footer links and
@@ -646,7 +653,7 @@ const AppShell = ({
           onAddEvent={() => navigate("/add-event")}
           unreadChatCount={unreadChatCount}
         />
-      ) : (
+      ) : isAuthRoute ? null : (
         <div className={isLandingRoute ? "fixed top-0 left-0 right-0 z-50" : ""}>
           <HeaderNavigationSimpleDemo />
         </div>
@@ -662,7 +669,7 @@ const AppShell = ({
       <RouteSeo />
       {location.pathname.startsWith("/blog") && <AdSenseLoader />}
 
-      <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-16" : "overflow-y-auto"} flex flex-col`}>
+      <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-14 lg:pt-[76px]" : "overflow-y-auto"} flex flex-col`}>
         <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event") || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
           {/* Required by the lazy() route components above. */}
           <Suspense
