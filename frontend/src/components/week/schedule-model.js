@@ -23,6 +23,18 @@ import {
 // Exams have a start time but no length; 90 minutes is the common midterm slot.
 const EXAM_MINUTES = 90;
 
+// Exam and deadline datetimes are stored date-only, as midnight UTC
+// ("2026-11-27T00:00:00Z", written by the syllabus parser, the editor and the
+// LMS sync alike). Converting them to local time would move every one to the
+// evening before in the Americas, so read the date (and any time) straight
+// from the string as wall-clock values. Midnight means "no time".
+const wallClock = (iso) => {
+  const date = parseIsoDate(iso);
+  const m = /T(\d{2}):(\d{2})/.exec(String(iso));
+  const mins = m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+  return { iso: date ? isoDate(date) : null, mins: mins === 0 ? null : mins };
+};
+
 const splitOwners = (owner) =>
   String(owner || "")
     .split(/[,&]\s*/)
@@ -33,8 +45,6 @@ const normDay = (raw) => {
   const v = String(raw || "").toUpperCase().slice(0, 3);
   return DAY_KEYS.includes(v) ? v : null;
 };
-
-const localMinutes = (dt) => dt.getHours() * 60 + dt.getMinutes();
 
 export function buildIndex({ classes = [], courses = [], events = [], skips = {}, colors = {} }) {
   const courseById = new Map(courses.map((c) => [c.id, c]));
@@ -110,9 +120,8 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
     const color = colors[code];
     (c.exams || []).forEach((x) => {
       if (!x.exam_date) return;
-      const dt = new Date(x.exam_date);
-      const iso = isoDate(dt);
-      const mins = localMinutes(dt);
+      const { iso, mins } = wallClock(x.exam_date);
+      if (!iso) return;
       const list = examsByDate.get(iso) || [];
       list.push({
         kind: "exam",
@@ -120,9 +129,8 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
         title: x.exam_topic,
         code,
         courseColor: color,
-        // Midnight means "date only" — no time on the syllabus.
-        start: mins === 0 ? null : mins,
-        end: mins === 0 ? null : mins + EXAM_MINUTES,
+        start: mins,
+        end: mins == null ? null : mins + EXAM_MINUTES,
         estimate: !!x.date_is_estimate,
         done: !!x.is_completed,
         color: T.exam,
@@ -133,8 +141,8 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
     });
     (c.assignments || []).forEach((a) => {
       if (!a.assignment_due || a.is_completed) return;
-      const dt = new Date(a.assignment_due);
-      const iso = isoDate(dt);
+      const { iso, mins } = wallClock(a.assignment_due);
+      if (!iso) return;
       const list = dueByDate.get(iso) || [];
       list.push({
         kind: "deadline",
@@ -142,7 +150,7 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
         title: a.assignment_topic,
         code,
         courseColor: color,
-        start: localMinutes(dt),
+        start: mins,
         estimate: !!a.date_is_estimate,
         color: T.due,
         raw: a,
@@ -192,7 +200,7 @@ export function classesOn(index, date, { friends = false } = {}) {
         friends: friendOwners,
         shared: mine && friendOwners.length > 0,
         skipped: mine && index.courseSkip.has(`${row.myCourseId}|${iso}`),
-        color: mine ? index.colors[row.code] || T.cobaltLt : T.friend,
+        color: mine ? index.colors[row.code] || T.chip : T.friend,
         courseId: row.myCourseId,
         row,
       };
@@ -329,11 +337,13 @@ export function dayMarkers(index, date, { classes = true, max = 4 } = {}) {
 
 
 export const countLabel = (items) => {
-  const classes = items.filter((i) => i.kind === "class" && !i.skipped).length;
-  const events = items.filter((i) => i.kind === "event").length;
+  const n = (kind) => items.filter((i) => i.kind === kind && !i.skipped).length;
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const parts = [];
-  if (classes) parts.push(`${classes} class${classes === 1 ? "" : "es"}`);
-  if (events) parts.push(`${events} event${events === 1 ? "" : "s"}`);
+  if (n("class")) parts.push(plural(n("class"), "class", "classes"));
+  if (n("event")) parts.push(plural(n("event"), "event", "events"));
+  if (n("exam")) parts.push(plural(n("exam"), "exam", "exams"));
+  if (n("deadline")) parts.push(plural(n("deadline"), "deadline", "deadlines"));
   return parts.join(" · ") || "Nothing planned";
 };
 

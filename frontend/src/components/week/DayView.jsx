@@ -95,9 +95,9 @@ function rowCopy(item) {
         sub: [item.from && `From ${item.from}`, item.location].filter(Boolean).join(" · "),
       };
     case "exam":
-      return { meta: item.start != null ? range : "Time not set", title: `${item.code} · ${item.title}`, sub: item.estimate ? "Estimated date" : null };
+      return { meta: item.start != null ? range : "Exam day", title: `${item.code} · ${item.title}`, sub: item.estimate ? "Estimated date" : null };
     default:
-      return { meta: `Due ${hhmm(item.start)}`, title: `${item.code} · ${item.title}`, sub: item.estimate ? "Estimated date" : null };
+      return { meta: item.start != null ? `Due ${hhmm(item.start)}` : "Due", title: `${item.code} · ${item.title}`, sub: item.estimate ? "Estimated date" : null };
   }
 }
 

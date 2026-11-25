@@ -39,8 +39,10 @@ function blockLook(item) {
     if (item.skipped) {
       return { bg: STRIPES, fg: T.ink60, border: `1.5px dashed ${item.color}`, strike: true, sub: "Skipped" };
     }
+    // Friend-only: outlined, so it never reads as one of my course colours
+    // (the course palette has a coral of its own).
     if (!item.mine) {
-      return { bg: T.friend, fg: T.ink, border: `1px solid ${T.friend}`, sub: item.friends.join(", ") };
+      return { bg: "#fff", fg: T.ink, border: `1.5px solid ${T.friend}`, sub: item.friends.join(", ") };
     }
     return { bg: item.color, fg: T.ink, border: `1px solid ${item.color}`, lens: item.shared };
   }
@@ -159,8 +161,12 @@ export default function WeekGrid({ days, index, now, compact = false, onOpenClas
           <span />
           {columns.map(({ date, due, untimedExams }) => (
             <div key={isoDate(date)} className="flex justify-center">
-              {due.length > 0 && <Tag tone="due" className="!text-[9px]">Due<span className="sr-only">: {due.map((d) => `${d.code} ${d.title}`).join(", ")}</span></Tag>}
-              {!due.length && untimedExams.length > 0 && <Tag tone="exam" className="!text-[9px]">Exam</Tag>}
+              {/* One tag fits a phone column; an exam outranks a deadline. */}
+              {untimedExams.length > 0 ? (
+                <Tag tone="exam" className="!text-[9px]">Exam<span className="sr-only">{due.length ? `, and ${due.length} due` : ""}</span></Tag>
+              ) : due.length > 0 ? (
+                <Tag tone="due" className="!text-[9px]">Due<span className="sr-only">: {due.map((d) => `${d.code} ${d.title}`).join(", ")}</span></Tag>
+              ) : null}
             </div>
           ))}
         </div>

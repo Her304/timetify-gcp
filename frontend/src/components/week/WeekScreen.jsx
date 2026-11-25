@@ -174,7 +174,9 @@ export default function WeekScreen({
                 {eyebrow && <span className="font-mono text-[11px] tracking-[0.06em] uppercase text-ink-60">{eyebrow}</span>}
                 <h1 className="t-display m-0 text-[28px] leading-[1.05] truncate">{title}</h1>
               </div>
-              <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />
+              {/* Month on a phone navigates from the month picker, as designed,
+                  so the term title has room. */}
+              {view !== "month" && <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />}
             </div>
           </div>
           {view === "day" && (
