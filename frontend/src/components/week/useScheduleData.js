@@ -86,14 +86,22 @@ export function useScheduleData(mondays, { events: eventsIn, scheduleSkips: skip
   }, [key, currentIso, events, scheduleSkips, cache]);
 }
 
+// The last course list fetched this session, so moving between screens
+// paints straight away while the fresh copy loads (cleared on reload).
+let lastCourses = null;
+
 // My courses with term dates, exams, assignments and weekly topics.
 export function useMyCourses() {
-  const [courses, setCourses] = useState([]);
+  const [courses, setCourses] = useState(() => lastCourses || []);
   useEffect(() => {
     let cancelled = false;
     authenticatedFetch(`${API}/api/courses/`)
       .then((res) => (res.ok ? res.json() : []))
-      .then((data) => { if (!cancelled) setCourses(Array.isArray(data) ? data : []); })
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        lastCourses = list;
+        if (!cancelled) setCourses(list);
+      })
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);

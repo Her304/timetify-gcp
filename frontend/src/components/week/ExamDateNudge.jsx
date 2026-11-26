@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Marker } from "@/components/shared/brand";
 import { baseCode } from "@/utils/course-colors";
+import { wallClock } from "@/utils/item-dates";
 
 // ─── Exam dates still TBA as the term winds down ──
 // Final-exam schedules are posted late in term, so an exam that's still TBA
@@ -35,7 +36,7 @@ export default function ExamDateNudge({ courses = [], className = "" }) {
       (c.exams || []).forEach((e) => {
         if (e.is_completed) return;
         const tba = !e.exam_date;
-        if (!tba && !(e.date_is_estimate && new Date(e.exam_date) >= today)) return;
+        if (!tba && !(e.date_is_estimate && wallClock(e.exam_date).date >= today)) return;
         if (daysLeft > (snoozed[e.id] ?? readNudgeFrom(e.id))) return;
         out.push({
           id: e.id,

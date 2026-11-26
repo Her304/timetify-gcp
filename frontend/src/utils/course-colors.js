@@ -34,3 +34,25 @@ export function tint(hex, amount) {
   const b = mix(n & 255);
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase()}`;
 }
+
+// Colours to paint with while /api/courses/ is still loading, so classes
+// don't flash a neutral colour on first load. Uses the map saved from the
+// last full load (course codes → hex only, cleared on logout), else derives
+// one from my schedule rows (which carry the same course ids). The real map
+// replaces it as soon as courses arrive.
+// Also removed by both logout paths (App.jsx, utils/api.js).
+const COLOR_CACHE_KEY = "course_colors";
+
+export function rememberCourseColors(map) {
+  try {
+    if (map && Object.keys(map).length) localStorage.setItem(COLOR_CACHE_KEY, JSON.stringify(map));
+  } catch { /* storage full or blocked: the seed just falls back to rows */ }
+}
+
+export function seedCourseColors(scheduleRows = []) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLOR_CACHE_KEY) || "null");
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved;
+  } catch { /* unreadable: derive instead */ }
+  return courseColorMap(scheduleRows.filter((r) => r.owner === "Me"));
+}

@@ -3,7 +3,7 @@
 // should prefer the matching utility classes (cobalt, friend, marigold, exam,
 // due, ink, cream, paper, sand).
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { T, FF, DISPLAY, COURSE_COLORS } from './tokens';
 
@@ -61,15 +61,16 @@ export function Avatar({ name = 'mm', bg = T.friend, fg = T.ink, size = 36, ring
 // ProfileAvatar — renders profilePictureUrl if present, else falls back to Avatar initials.
 // Falls back to initials on load failure too (e.g. file missing on disk/bucket behind a stale DB reference).
 export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.friend, fg = T.ink, size = 36, ring, style = {} }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [profilePictureUrl]);
+  // Remember which URL failed, so a new picture gets a fresh try.
+  const [failedUrl, setFailedUrl] = useState(null);
+  const failed = failedUrl === profilePictureUrl;
 
   if (profilePictureUrl && !failed) {
     return (
       <img
         src={profilePictureUrl}
         alt=""
-        onError={() => setFailed(true)}
+        onError={() => setFailedUrl(profilePictureUrl)}
         style={{
           width: size, height: size, borderRadius: 999,
           objectFit: 'cover', objectPosition: 'top',

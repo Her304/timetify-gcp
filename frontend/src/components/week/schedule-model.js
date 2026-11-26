@@ -24,6 +24,17 @@ import {
 // Exams have a start time but no length; 90 minutes is the common midterm slot.
 const EXAM_MINUTES = 90;
 
+const splitOwners = (owner) =>
+  String(owner || "")
+    .split(/[,&]\s*/)
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+const normDay = (raw) => {
+  const v = String(raw || "").toUpperCase().slice(0, 3);
+  return DAY_KEYS.includes(v) ? v : null;
+};
+
 export function buildIndex({ classes = [], courses = [], events = [], skips = {}, colors = {} }) {
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const courseSkip = new Set((skips.course_skips || []).map((s) => `${s.course}|${s.date}`));

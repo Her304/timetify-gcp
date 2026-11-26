@@ -5,7 +5,7 @@ import { MobileBell } from "@/components/application/app-navigation/mobile-top-b
 import CourseDetailsModal from "@/components/home/CourseDetailsModal";
 import EventDetailsModal from "@/components/events/EventDetailsModal";
 import ConflictSheet from "@/components/events/ConflictSheet";
-import { courseColorMap, tint } from "@/utils/course-colors";
+import { courseColorMap, rememberCourseColors, seedCourseColors, tint } from "@/utils/course-colors";
 import {
   addDays, isoDate, mondayOf, monthGridDays, monthYear, parseIsoDate, sameDay, startOfDay,
   weekDays, weekRangeLabel, weekdayLong,
@@ -80,7 +80,11 @@ export default function WeekScreen({
 
   const courses = useMyCourses();
   const data = useScheduleData(mondays, { events, scheduleSkips });
-  const colors = useMemo(() => courseColorMap(courses), [courses]);
+  const colors = useMemo(
+    () => (courses.length ? courseColorMap(courses) : seedCourseColors(allClasses)),
+    [courses, allClasses]
+  );
+  useEffect(() => { if (courses.length) rememberCourseColors(colors); }, [courses, colors]);
   const index = useMemo(
     () => buildIndex({ classes: allClasses, courses, events: data.events, skips: data.skips, colors }),
     [allClasses, courses, data.events, data.skips, colors]
@@ -295,6 +299,8 @@ export default function WeekScreen({
         {courseCluster && (
           <CourseDetailsModal
             cluster={courseCluster}
+            courses={courses}
+            colors={colors}
             currentUser={currentUser}
             picByUsername={picByUsername}
             onClose={() => setCourseCluster(null)}

@@ -13,7 +13,9 @@ const AnalyzingAd = () => {
     useEffect(() => {
         try {
             (window.adsbygoogle = window.adsbygoogle || []).push({});
-        } catch (e) {}
+        } catch {
+            // AdSense not loaded (blocked or offline): the slot just stays empty.
+        }
     }, []);
     return (
         <ins

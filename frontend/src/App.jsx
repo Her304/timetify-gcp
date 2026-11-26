@@ -70,7 +70,6 @@ const HeaderNavigationSimpleDemo = () => <HeaderNavigationBase activeUrl="/" ite
 // ---------- App ----------
 const App = () => {
   const [personalSchedule, setPersonalSchedule] = useState([]);
-  const [friendsSchedule, setFriendsSchedule] = useState([]);
   const [totalClasses, setTotalClasses] = useState([]);
   const [allClasses, setAllClasses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -99,6 +98,7 @@ const App = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
+    localStorage.removeItem("course_colors");
     setToken(null);
     setCurrentUser(null);
     window.location.href = "/login";
@@ -135,7 +135,6 @@ const App = () => {
 
         const rawTodayClasses = data[currentDay] || [];
         const myClasses = rawTodayClasses.filter(c => c.owner === "Me").map(c => mapClass(c, currentDay));
-        const otherClasses = rawTodayClasses.filter(c => c.owner !== "Me").map(c => ({ ...mapClass(c, currentDay), friend: c.owner }));
 
         const allSchedule = Object.keys(data)
           .filter(day => ["MON","TUE","WED","THU","FRI","SAT","SUN"].includes(day))
@@ -146,7 +145,6 @@ const App = () => {
           .flatMap(day => data[day].map(c => mapClass(c, day)));
 
         setPersonalSchedule(myClasses);
-        setFriendsSchedule(otherClasses);
         setTotalClasses(allSchedule);
         setAllClasses(combinedSchedule);
         setLoading(false);
@@ -194,6 +192,9 @@ const App = () => {
     fetchSnapFeed();
     fetchEvents();
     fetchScheduleSkips();
+    // Load everything once per sign-in. fetchEvents/fetchScheduleSkips are
+    // recreated every render, so listing them would refetch on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const currentMonday = () => {
@@ -257,7 +258,7 @@ const App = () => {
       }
       // Surface the 409 conflict payload so the caller can prompt skip/keep.
       return { ok: res.ok, status: res.status, data };
-    } catch (err) {
+    } catch {
       return { ok: false, status: 0, data: {} };
     }
   };
@@ -365,7 +366,7 @@ const App = () => {
       // user navigates to the schedule from there (a full load that refetches).
       if (response.ok) return { success: true };
       else { setCourseErrors(data); return { success: false }; }
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred."] });
       return { success: false };
     }
@@ -381,7 +382,7 @@ const App = () => {
       if (response.status === 429) return { success: false, rateLimited: true, data };
       setCourseErrors(data);
       return { success: false };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred during analysis."] });
       return { success: false };
     }
@@ -403,7 +404,7 @@ const App = () => {
       // Surface the failure payload so callers (e.g. the Add page) can route to
       // a dedicated screen for structured errors like {error: "overlap"}.
       return { success: false, data };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred during finalization."] });
       return { success: false };
     }
@@ -415,7 +416,7 @@ const App = () => {
       const response = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/lms/imports/${encodeURIComponent(id)}/`);
       if (!response.ok) return { success: false, status: response.status };
       return { success: true, data: await response.json() };
-    } catch (err) {
+    } catch {
       return { success: false };
     }
   }, []);
@@ -432,7 +433,7 @@ const App = () => {
       if (response.ok) return { success: true, data };
       setCourseErrors(data);
       return { success: false, data };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred while saving."] });
       return { success: false };
     }
@@ -443,7 +444,7 @@ const App = () => {
       const response = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/friends/search/?q=${query}`);
       if (response.ok) return await response.json();
       return [];
-    } catch (err) { return []; }
+    } catch { return []; }
   };
 
   const sendFriendRequest = async (friendId) => {
@@ -480,7 +481,6 @@ const App = () => {
       loading={loading}
       error={error}
       personalSchedule={personalSchedule}
-      friendsSchedule={friendsSchedule}
       totalClasses={totalClasses}
       allClasses={allClasses}
       snapsByCourse={snapsByCourse}
@@ -521,7 +521,6 @@ const AppShell = ({
   loading,
   error,
   personalSchedule,
-  friendsSchedule,
   totalClasses,
   allClasses,
   snapsByCourse,

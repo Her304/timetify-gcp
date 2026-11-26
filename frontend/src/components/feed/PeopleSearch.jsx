@@ -114,6 +114,8 @@ function StrangerRow({ user, onConnect }) {
   );
 }
 
+
+const NO_HITS = [];
 export default function PeopleSearch({
   value,
   onChange,
@@ -129,7 +131,7 @@ export default function PeopleSearch({
   // `searchfriends` (GET /api/friends/search/) excludes existing friends by
   // design, so it only ever feeds the "new people" list. Known friends are
   // matched locally against the accepted-friends list the feed already holds.
-  const [results, setResults] = useState([]);
+  const [hits, setHits] = useState([]);
   const q = value.trim();
 
   // Mirrors SearchFriend.MIN_QUERY_LENGTH on the backend, which rejects shorter
@@ -138,16 +140,17 @@ export default function PeopleSearch({
   // request on a query the server is going to refuse anyway.
   const MIN_QUERY_LENGTH = 3;
 
+  // Below the minimum there are no hits, so stale ones from a longer previous
+  // query vanish as the user backspaces. At or above it the last hits stay up
+  // until the next request lands.
+  const results = q.length < MIN_QUERY_LENGTH ? NO_HITS : hits;
+
   useEffect(() => {
-    if (q.length < MIN_QUERY_LENGTH) {
-      // Clear stale hits from a longer previous query as the user backspaces.
-      setResults([]);
-      return;
-    }
+    if (q.length < MIN_QUERY_LENGTH) return;
     let cancelled = false;
     const t = setTimeout(() => {
       searchfriends(q).then((data) => {
-        if (!cancelled) setResults(Array.isArray(data) ? data : []);
+        if (!cancelled) setHits(Array.isArray(data) ? data : []);
       });
     }, 250);
     return () => {

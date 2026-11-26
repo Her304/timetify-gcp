@@ -267,6 +267,14 @@ export const ClassDetails = ({ currentUser, respondToFriendRequest, respondToEve
 
   const cancelEdit = () => { setEditing(false); setDraft(null); setSaveError(null); };
 
+  // RouteSeo gives every /class/* page the list's title; name the tab after
+  // the course once it has loaded. Runs after RouteSeo's own effect (it sits
+  // before the routes in App), including on /class/A → /class/B.
+  const pageTitle = fetchedCourse ? [fetchedCourse.course_id, fetchedCourse.course_name].filter(Boolean).join(" · ") : "";
+  useEffect(() => {
+    if (pageTitle) document.title = `${pageTitle} — Timetify`;
+  }, [pageTitle, courseName]);
+
   // <main> is the scroll container; entering or leaving the editor swaps the
   // whole page, so start it from the top rather than mid-form.
   useEffect(() => {

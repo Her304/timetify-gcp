@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { authenticatedFetch } from "@/utils/api";
 import { T, FF, Icon, ProfileAvatar } from "@/components/shared/brand";
 import ReportModal from "@/components/shared/ReportModal";
@@ -78,7 +77,6 @@ export default function SnapViewerModal({
   const [sentRoomId, setSentRoomId] = useState(null);
   const touchStartX = useRef(null);
   const shellRef = useRef(null);
-  const navigate = useNavigate();
 
   useEffect(() => { setIdx(0); }, [snaps]);
 
@@ -196,38 +194,6 @@ export default function SnapViewerModal({
       setChatError("network error");
     } finally {
       setSending(false);
-    }
-  };
-
-  // Escape hatch — same shape as the previous flow, kept so a user who really
-  // wants the thread can still get there from the small 'view chat →' link.
-  const openChatWithUploader = async () => {
-    if (!current || current.is_mine) return;
-    if (sentRoomId) {
-      onClose();
-      navigate(`/chat/${sentRoomId}`);
-      return;
-    }
-    setChatLoading(true);
-    setChatError(null);
-    try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/chats/`, {
-        method: "POST",
-        body: JSON.stringify({ friend_id: current.uploader }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (data.detail === "not_friends") setChatError("can't chat — not friends");
-        else if (data.detail === "blocked") setChatError("messaging blocked");
-        else setChatError("couldn't open chat");
-        setChatLoading(false);
-        return;
-      }
-      onClose();
-      navigate(`/chat/${data.id}`);
-    } catch {
-      setChatError("network error");
-      setChatLoading(false);
     }
   };
 
