@@ -693,9 +693,9 @@ const AppShell = ({
                       <div className="h-32 bg-ink-8 rounded-2xl animate-pulse" />
                     </div>
                   ) : error ? (
-                    <div className="p-4 bg-coral-light border border-coral text-coral-dark rounded-2xl">
-                      <p className="font-semibold">Error loading schedule</p>
-                      <p className="text-sm">{error}</p>
+                    <div role="alert" className="p-4 bg-exam-light text-exam-dark rounded-2xl">
+                      <p className="m-0 font-semibold">Couldn't load your schedule</p>
+                      <p className="m-0 text-sm">{error}</p>
                     </div>
                   ) : (
                     <WeekScreen

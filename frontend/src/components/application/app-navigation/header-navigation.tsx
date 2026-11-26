@@ -133,31 +133,8 @@ export const HeaderNavigationBase = ({
                     <NavList items={items} />
 
                     <div className="px-6 py-4">
-                        <p
-                            style={{
-                                fontSize: '0.9rem',
-                                color: T.ink60,
-                                fontFamily: FF.serif,
-                                marginBottom: 12,
-                                textAlign: 'left',
-                            }}
-                        >
-                            no more "what time is that?"
-                        </p>
-
-                        <h1
-                            style={{
-                                fontFamily: FF.serif,
-                                fontSize: '2rem',
-                                fontWeight: 400,
-                                color: T.ink,
-                                lineHeight: 1.1,
-                                marginBottom: 32,
-                                textAlign: 'left',
-                            }}
-                        >
-                            ur schedule, ur ppl
-                        </h1>
+                        <p className="m-0 mb-2 text-[15px] text-ink-60">No more “what time is that?”</p>
+                        <p className="t-display m-0 mb-8 text-[32px] leading-[1.1] text-ink">Where your weeks overlap.</p>
                     </div>
 
                     <div className="mt-auto flex flex-col gap-3 px-6 pb-4">

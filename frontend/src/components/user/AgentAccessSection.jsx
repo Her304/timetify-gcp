@@ -1,17 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
-import { T, FF, MonoLabel, PillBtn } from "@/components/shared/brand";
+import { btnClass, fieldClass } from "@/components/shared/ui";
 import { authenticatedFetch } from "@/utils/api";
 
 // Mirrors main/mcp/scopes.py. Reads first, writes last and visually separated —
 // granting an agent the ability to change a schedule should read as a bigger
 // decision than letting it look at one.
 const SCOPES = [
-  { id: "schedule:read",     label: "read today's classes",              write: false },
-  { id: "availability:read", label: "read your free/busy times",         write: false },
-  { id: "friends:read",      label: "find free time you share with friends", write: false },
-  { id: "unread:read",       label: "read your unread message count",    write: false },
-  { id: "schedule:write",    label: "add classes to your timetable",     write: true },
-  { id: "events:write",      label: "add events to your calendar",       write: true },
+  { id: "schedule:read",     label: "Read today's classes",                  write: false },
+  { id: "availability:read", label: "Read when you're free or busy",         write: false },
+  { id: "friends:read",      label: "Find free time you share with friends", write: false },
+  { id: "unread:read",       label: "Read your unread message count",        write: false },
+  { id: "schedule:write",    label: "Add classes to your timetable",         write: true },
+  { id: "events:write",      label: "Add events to your calendar",           write: true },
 ];
 
 const DEFAULT_SCOPES = ["schedule:read", "availability:read"];
@@ -32,11 +32,12 @@ function relativeTime(iso) {
   const then = new Date(iso).getTime();
   const mins = Math.floor((Date.now() - then) / 60000);
   if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins} min ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs} h ago`;
   const days = Math.floor(hrs / 24);
-  return days < 30 ? `${days}d ago` : `${Math.floor(days / 30)}mo ago`;
+  if (days === 1) return "yesterday";
+  return days < 30 ? `${days} days ago` : `${Math.floor(days / 30)} months ago`;
 }
 
 function CopyField({ value, mono = true }) {
@@ -57,19 +58,18 @@ function CopyField({ value, mono = true }) {
         readOnly
         value={value}
         onFocus={(e) => e.target.select()}
-        className="flex-1 min-w-0 px-3 py-2 border border-ink-15 bg-cream rounded-full text-xs text-ink-60 outline-none"
-        style={mono ? { fontFamily: FF.mono } : undefined}
+        aria-label="Value to copy"
+        className={fieldClass(`flex-1 min-w-0 bg-paper text-sm text-ink-60 ${mono ? "font-mono" : ""}`)}
       />
-      <button
-        onClick={copy}
-        className="px-3 py-2 rounded-full text-xs font-semibold lowercase whitespace-nowrap"
-        style={{ background: copied ? T.lime : T.ink, color: copied ? T.ink : "#fff" }}
-      >
-        {copied ? "copied!" : "copy"}
+      <button type="button" onClick={copy} className={btnClass(copied ? "outline" : "ink", "shrink-0 !px-4")}>
+        {copied ? "Copied" : "Copy"}
       </button>
     </div>
   );
 }
+
+const H = ({ children }) => <h3 className="m-0 text-[15px] font-semibold">{children}</h3>;
+const scopeBox = "w-[18px] h-[18px] accent-cobalt shrink-0";
 
 export default function AgentAccessSection() {
   const [tokens, setTokens] = useState(null);
@@ -113,7 +113,7 @@ export default function AgentAccessSection() {
     setSelected((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
 
   const mint = async () => {
-    if (!selected.length) { setError("pick at least one thing it can do."); return; }
+    if (!selected.length) { setError("Pick at least one thing it can do."); return; }
     setMinting(true);
     setError("");
     try {
@@ -128,10 +128,10 @@ export default function AgentAccessSection() {
         setSelected(DEFAULT_SCOPES);
         load();
       } else {
-        setError(data.detail || "couldn't create that token.");
+        setError(data.detail || "Couldn't create that token.");
       }
     } catch {
-      setError("couldn't reach the server.");
+      setError("Couldn't reach Timetify. Try again.");
     } finally {
       setMinting(false);
     }
@@ -144,7 +144,7 @@ export default function AgentAccessSection() {
   };
 
   const saveEdit = async (id) => {
-    if (!editScopes.length) { setError("a token needs at least one permission."); return; }
+    if (!editScopes.length) { setError("A token needs at least one permission."); return; }
     try {
       const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/agent-tokens/${id}/`, {
         method: "PATCH",
@@ -154,10 +154,10 @@ export default function AgentAccessSection() {
         setEditing(null);
         load();
       } else {
-        setError((await res.json()).detail || "couldn't update that token.");
+        setError((await res.json()).detail || "Couldn't update that token.");
       }
     } catch {
-      setError("couldn't reach the server.");
+      setError("Couldn't reach Timetify. Try again.");
     }
   };
 
@@ -171,7 +171,7 @@ export default function AgentAccessSection() {
         load();
       }
     } catch {
-      setError("couldn't revoke that token.");
+      setError("Couldn't revoke that token.");
     }
   };
 
@@ -185,273 +185,181 @@ export default function AgentAccessSection() {
         setConfirmDisconnect(null);
         loadConnections();
       } else {
-        setError("couldn't disconnect that app.");
+        setError("Couldn't disconnect that app.");
       }
     } catch {
-      setError("couldn't reach the server.");
+      setError("Couldn't reach Timetify. Try again.");
     }
   };
 
   return (
-    <div className="space-y-5">
-      <p className="text-xs text-ink-60 lowercase leading-relaxed">
-        this lets an ai agent you run — like hermes, or claude — read your schedule and
-        free time, and if you allow it, add classes and events. it can&apos;t post snaps,
-        send messages, or see anyone else&apos;s stuff. anything it creates has to be
-        confirmed first, and you can revoke access any time.
+    <div className="flex flex-col gap-5">
+      <p className="m-0 text-[15px] text-ink-60 leading-relaxed">
+        This lets an AI agent you run, like Hermes or Claude, read your schedule and free time
+        and, if you allow it, add classes and events. It can&apos;t post snaps, send messages or
+        see anyone else&apos;s details. Anything it creates has to be confirmed first, and you can
+        take access back at any time.
       </p>
 
-      {/* Raw token, shown exactly once. */}
+      {/* The raw token, shown exactly once. */}
       {freshToken && (
-        <div className="rounded-2xl p-4 space-y-3" style={{ background: T.coralLt }}>
-          <MonoLabel fs={10} color={T.coralDk}>copy this now</MonoLabel>
-          <p className="text-xs lowercase" style={{ color: T.ink }}>
-            this is the only time you&apos;ll see it. paste it into your agent&apos;s config.
-          </p>
+        <div className="rounded-2xl p-4 flex flex-col gap-3 bg-marigold-light">
+          <H>Copy this now</H>
+          <p className="m-0 text-[13px] text-ink">This is the only time you&apos;ll see it. Paste it into your agent&apos;s settings.</p>
           <CopyField value={freshToken} />
-          <button
-            onClick={() => setFreshToken(null)}
-            className="text-xs lowercase underline"
-            style={{ color: T.coralDk }}
-          >
-            done, hide it
+          <button type="button" onClick={() => setFreshToken(null)} className="self-start min-h-[40px] text-[15px] font-semibold text-cobalt hover:text-ink">
+            Done, hide it
           </button>
         </div>
       )}
 
-      {/* Apps connected by signing in. Rendered only when there are any: the
-          block at the bottom already explains how to add one, so an empty list
-          would be noise for the majority who only use a pasted token. */}
+      {/* Apps connected by signing in. Only shown when there are some: the
+          block at the bottom already explains how to add one. */}
       {connections !== null && connections.length > 0 && (
-        <div>
-          <MonoLabel fs={10}>connected apps</MonoLabel>
-          <div className="divide-y divide-ink-8 mt-2">
+        <section className="flex flex-col gap-2">
+          <H>Connected apps</H>
+          <ul className="m-0 p-0 list-none divide-y divide-ink-15">
             {connections.map((c) => (
-              <div key={c.client_id} className="py-3 flex items-start justify-between gap-3">
+              <li key={c.client_id} className="py-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-ink lowercase truncate">
-                    {c.name || "an app"}
+                  <div className="text-[15px] font-semibold truncate">{c.name || "An app"}</div>
+                  <div className="text-[13px] text-ink-60">
+                    {(c.scopes || []).length} permission{(c.scopes || []).length === 1 ? "" : "s"} · last used {relativeTime(c.last_used_at)}
                   </div>
-                  <div className="text-[11px] text-ink-60 lowercase mt-0.5">
-                    {(c.scopes || []).length} permission{(c.scopes || []).length === 1 ? "" : "s"}
-                    {" · last used "}{relativeTime(c.last_used_at)}
-                  </div>
-                  <div className="text-[11px] text-ink-40 lowercase mt-1">
-                    {(c.scopes || [])
-                      .map((id) => SCOPES.find((s) => s.id === id)?.label || id)
-                      .join(", ")}
+                  <div className="text-[13px] text-ink-60 mt-1">
+                    {(c.scopes || []).map((id) => SCOPES.find((x) => x.id === id)?.label || id).join(", ")}
                   </div>
                 </div>
                 {confirmDisconnect === c.client_id ? (
                   <div className="flex items-center gap-2 shrink-0">
-                    <PillBtn onClick={() => disconnect(c.client_id)} bg={T.coral} fg="#fff" size="sm">
-                      disconnect
-                    </PillBtn>
-                    <PillBtn
-                      onClick={() => setConfirmDisconnect(null)}
-                      bg="#fff"
-                      fg={T.ink}
-                      size="sm"
-                      style={{ border: `1px solid ${T.ink15}` }}
-                    >
-                      cancel
-                    </PillBtn>
+                    <button type="button" onClick={() => disconnect(c.client_id)} className={btnClass("danger", "!px-4")}>Disconnect</button>
+                    <button type="button" onClick={() => setConfirmDisconnect(null)} className={btnClass("quiet", "!px-4")}>Cancel</button>
                   </div>
                 ) : (
-                  <PillBtn
-                    onClick={() => setConfirmDisconnect(c.client_id)}
-                    bg="#fff"
-                    fg={T.coralDk}
-                    size="sm"
-                    style={{ border: `1px solid ${T.ink15}` }}
-                  >
-                    disconnect
-                  </PillBtn>
+                  <button type="button" onClick={() => setConfirmDisconnect(c.client_id)} className={btnClass("danger-outline", "!px-4 shrink-0")}>Disconnect</button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-          <p className="text-[10px] text-ink-60 lowercase mt-2">
-            to change what one of these can do, disconnect it and connect again —
-            it&apos;ll ask you what to allow.
-          </p>
-        </div>
+          </ul>
+          <p className="m-0 text-[13px] text-ink-60">To change what one of these can do, disconnect it and connect again. It will ask you what to allow.</p>
+        </section>
       )}
 
-      {/* Existing tokens */}
-      <div>
-        <MonoLabel fs={10}>your agent tokens</MonoLabel>
+      <section className="flex flex-col gap-2">
+        <H>Your agent tokens</H>
         {tokens === null ? (
-          <div className="h-12 bg-ink-8 animate-pulse rounded-xl mt-2" />
+          <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
         ) : tokens.length === 0 ? (
-          <p className="text-xs text-ink-40 lowercase mt-2">none yet.</p>
+          <p className="m-0 text-[15px] text-ink-60">None yet.</p>
         ) : (
-          <div className="divide-y divide-ink-8 mt-2">
+          <ul className="m-0 p-0 list-none divide-y divide-ink-15">
             {tokens.map((t) => (
-              <div key={t.id} className="py-3">
+              <li key={t.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-ink lowercase truncate">
-                      {t.name || "unnamed token"}
-                    </div>
-                    <div className="text-[11px] text-ink-60 lowercase mt-0.5">
-                      {(t.scopes || []).length} permission{(t.scopes || []).length === 1 ? "" : "s"}
-                      {" · last used "}{relativeTime(t.last_used_at)}
+                    <div className="text-[15px] font-semibold truncate">{t.name || "Unnamed token"}</div>
+                    <div className="text-[13px] text-ink-60">
+                      {(t.scopes || []).length} permission{(t.scopes || []).length === 1 ? "" : "s"} · last used {relativeTime(t.last_used_at)}
                     </div>
                   </div>
                   {confirmRevoke === t.id ? (
                     <div className="flex items-center gap-2 shrink-0">
-                      <PillBtn onClick={() => revoke(t.id)} bg={T.coral} fg="#fff" size="sm">
-                        revoke
-                      </PillBtn>
-                      <PillBtn
-                        onClick={() => setConfirmRevoke(null)}
-                        bg="#fff"
-                        fg={T.ink}
-                        size="sm"
-                        style={{ border: `1px solid ${T.ink15}` }}
-                      >
-                        cancel
-                      </PillBtn>
+                      <button type="button" onClick={() => revoke(t.id)} className={btnClass("danger", "!px-4")}>Revoke</button>
+                      <button type="button" onClick={() => setConfirmRevoke(null)} className={btnClass("quiet", "!px-4")}>Cancel</button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 shrink-0">
-                      <PillBtn
-                        onClick={() => (editing === t.id ? setEditing(null) : startEdit(t))}
-                        bg="#fff"
-                        fg={T.ink}
-                        size="sm"
-                        style={{ border: `1px solid ${T.ink15}` }}
-                      >
-                        {editing === t.id ? "close" : "permissions"}
-                      </PillBtn>
-                      <PillBtn
-                        onClick={() => setConfirmRevoke(t.id)}
-                        bg="#fff"
-                        fg={T.coralDk}
-                        size="sm"
-                        style={{ border: `1px solid ${T.ink15}` }}
-                      >
-                        revoke
-                      </PillBtn>
+                      <button type="button" onClick={() => (editing === t.id ? setEditing(null) : startEdit(t))} className={btnClass("quiet", "!px-4")}>
+                        {editing === t.id ? "Close" : "Permissions"}
+                      </button>
+                      <button type="button" onClick={() => setConfirmRevoke(t.id)} className={btnClass("danger-outline", "!px-4")}>Revoke</button>
                     </div>
                   )}
                 </div>
 
                 {/* Change what a live token can reach without re-pasting it
-                    into the agent's config — the token itself doesn't change. */}
+                    into the agent's settings — the token itself doesn't change. */}
                 {editing === t.id && (
-                  <div className="mt-3 rounded-xl px-3 py-3 space-y-1.5" style={{ background: T.cream }}>
-                    {SCOPES.map((s) => (
-                      <label key={s.id} className="flex items-center gap-2.5 cursor-pointer py-0.5">
+                  <div className="mt-3 rounded-2xl p-3.5 flex flex-col gap-1 bg-paper">
+                    {SCOPES.map((sc) => (
+                      <label key={sc.id} className="flex items-center gap-3 cursor-pointer min-h-[40px]">
                         <input
                           type="checkbox"
-                          checked={editScopes.includes(s.id)}
-                          onChange={() =>
-                            setEditScopes((prev) =>
-                              prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id],
-                            )
-                          }
-                          className="w-4 h-4 accent-coral shrink-0"
+                          checked={editScopes.includes(sc.id)}
+                          onChange={() => setEditScopes((prev) => (prev.includes(sc.id) ? prev.filter((x) => x !== sc.id) : [...prev, sc.id]))}
+                          className={scopeBox}
                         />
-                        <span className="text-xs text-ink lowercase">
-                          {s.label}
-                          {s.write && (
-                            <span className="ml-1.5" style={{ color: T.coralDk, fontFamily: FF.mono, fontSize: 9 }}>
-                              can change things
-                            </span>
-                          )}
+                        <span className="text-[15px]">
+                          {sc.label}
+                          {sc.write && <span className="ml-2 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-marigold-light text-marigold-dark">Can change things</span>}
                         </span>
                       </label>
                     ))}
-                    <div className="pt-1.5">
-                      <PillBtn onClick={() => saveEdit(t.id)} bg={T.ink} fg="#fff" size="sm">
-                        save permissions
-                      </PillBtn>
-                    </div>
-                    <p className="text-[10px] text-ink-60 lowercase pt-0.5">
-                      takes effect right away — you don&apos;t need to update your agent.
-                    </p>
+                    <button type="button" onClick={() => saveEdit(t.id)} className={btnClass("ink", "self-start mt-1.5 !px-4")}>Save permissions</button>
+                    <p className="m-0 text-[13px] text-ink-60">Takes effect straight away. You don&apos;t need to update your agent.</p>
                   </div>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
-      {/* Mint */}
-      <div className="border-t border-ink-8 pt-4 space-y-3">
-        <MonoLabel fs={10}>new token</MonoLabel>
+      <section className="border-t border-ink-15 pt-4 flex flex-col gap-3">
+        <H>New token</H>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="what's it for? e.g. hermes"
+          placeholder="What's it for? For example, Hermes"
+          aria-label="Token name"
           maxLength={100}
-          className="w-full px-4 py-2.5 rounded-2xl border border-ink-15 bg-white text-sm text-ink outline-none placeholder:text-ink-40 focus:border-coral"
+          className={fieldClass()}
         />
-
-        <div className="space-y-1.5">
-          {SCOPES.filter((s) => !s.write).map((s) => (
-            <label key={s.id} className="flex items-center gap-2.5 cursor-pointer py-0.5">
-              <input
-                type="checkbox"
-                checked={selected.includes(s.id)}
-                onChange={() => toggleScope(s.id)}
-                className="w-4 h-4 accent-coral shrink-0"
-              />
-              <span className="text-xs text-ink lowercase">{s.label}</span>
+        <div className="flex flex-col">
+          {SCOPES.filter((sc) => !sc.write).map((sc) => (
+            <label key={sc.id} className="flex items-center gap-3 cursor-pointer min-h-[40px]">
+              <input type="checkbox" checked={selected.includes(sc.id)} onChange={() => toggleScope(sc.id)} className={scopeBox} />
+              <span className="text-[15px]">{sc.label}</span>
             </label>
           ))}
         </div>
-
-        <div className="rounded-xl px-3 py-2.5 space-y-1.5" style={{ background: T.cream }}>
-          <MonoLabel fs={9} color={T.coralDk}>lets it change things</MonoLabel>
-          {SCOPES.filter((s) => s.write).map((s) => (
-            <label key={s.id} className="flex items-center gap-2.5 cursor-pointer py-0.5">
-              <input
-                type="checkbox"
-                checked={selected.includes(s.id)}
-                onChange={() => toggleScope(s.id)}
-                className="w-4 h-4 accent-coral shrink-0"
-              />
-              <span className="text-xs text-ink lowercase">{s.label}</span>
+        <div className="rounded-2xl p-3.5 flex flex-col bg-marigold-light">
+          <span className="text-[13px] font-semibold text-marigold-dark mb-1">Lets it change things</span>
+          {SCOPES.filter((sc) => sc.write).map((sc) => (
+            <label key={sc.id} className="flex items-center gap-3 cursor-pointer min-h-[40px]">
+              <input type="checkbox" checked={selected.includes(sc.id)} onChange={() => toggleScope(sc.id)} className={scopeBox} />
+              <span className="text-[15px]">{sc.label}</span>
             </label>
           ))}
-          <p className="text-[10px] text-ink-60 lowercase pt-0.5">
-            it always has to show you what it&apos;s about to add and wait for a yes.
-          </p>
+          <p className="m-0 mt-1 text-[13px] text-marigold-dark">It always has to show you what it&apos;s about to add and wait for a yes.</p>
         </div>
-
-        {error && <p className="text-xs lowercase" style={{ color: T.coralDk }}>{error}</p>}
-
-        <PillBtn onClick={mint} disabled={minting} bg={T.coral} fg="#fff" size="sm">
-          {minting ? "creating…" : "generate token"}
-        </PillBtn>
-      </div>
+        {error && <p role="alert" className="m-0 text-[15px] text-exam">{error}</p>}
+        <button type="button" onClick={mint} disabled={minting} className={btnClass("primary", "self-start")}>
+          {minting ? "Creating…" : "Create token"}
+        </button>
+      </section>
 
       {/* Setup. Timetify provides the server, not help configuring anyone's agent. */}
-      <div className="border-t border-ink-8 pt-4 space-y-2">
-        <MonoLabel fs={10}>server address</MonoLabel>
+      <section className="border-t border-ink-15 pt-4 flex flex-col gap-2">
+        <H>Server address</H>
         <CopyField value={MCP_URL} />
-        <p className="text-[10px] text-ink-60 lowercase leading-relaxed">
-          add this as an mcp server in your agent, and send your token as the
-          <span style={{ fontFamily: FF.mono }}> authorization: bearer </span>
-          header. we can&apos;t help set up individual agents — that part&apos;s on you.
+        <p className="m-0 text-[13px] text-ink-60 leading-relaxed">
+          Add this as an MCP server in your agent and send your token as the
+          <span className="font-mono"> Authorization: Bearer </span>
+          header. We can&apos;t help set up individual agents.
         </p>
-      </div>
+      </section>
 
-      {/* The sign-in route. Same server address as above — those clients take a
-          URL and run the handshake themselves, which is why there's no button
-          here for us to provide. */}
-      <div className="border-t border-ink-8 pt-4">
-        <MonoLabel fs={10}>connecting from claude.ai or chatgpt?</MonoLabel>
-        <p className="text-[11px] text-ink-60 lowercase mt-1.5 leading-relaxed">
-          those don&apos;t need a token. add the server address above as a connector
-          and they&apos;ll send you here to sign in and choose what to allow. it shows
-          up under connected apps, and you can disconnect it from there.
+      {/* The sign-in route. Same server address as above — those clients take
+          a URL and run the handshake themselves, so there's no button here. */}
+      <section className="border-t border-ink-15 pt-4 flex flex-col gap-1.5">
+        <H>Connecting from Claude.ai or ChatGPT?</H>
+        <p className="m-0 text-[13px] text-ink-60 leading-relaxed">
+          Those don&apos;t need a token. Add the server address above as a connector and they&apos;ll
+          send you here to sign in and choose what to allow. It then shows up under Connected apps,
+          where you can disconnect it.
         </p>
-      </div>
+      </section>
     </div>
   );
 }
