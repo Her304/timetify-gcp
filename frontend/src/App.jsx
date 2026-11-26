@@ -787,7 +787,7 @@ const AppShell = ({
               path="/profile"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <Profile currentUser={currentUser} setCurrentUser={setCurrentUser} Class_details={totalClasses} onLogout={logoutUser} />
+                  <Profile currentUser={currentUser} setCurrentUser={setCurrentUser} events={events} onLogout={logoutUser} />
                 </ProtectedRoute>
               }
             />
