@@ -1,57 +1,60 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { authenticatedFetch } from "../../utils/api";
-import { T, FF, MonoLabel, Icon, PillBtn } from "@/components/shared/brand";
+import { Icon } from "@/components/shared/brand";
+import { FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
+import { Tag } from "@/components/week/week-ui";
 import { courseColorMap, baseCode } from "@/utils/course-colors";
 import ClassesList from "./ClassesList";
 import ClassView from "./ClassView";
 
 
-const editInputCls = "w-full px-3 py-2 text-sm rounded-xl border border-ink-15 bg-cream focus:outline-none focus:border-coral";
-// Fields nested inside a cream item card (weeks/exams/assignments) get a white
-// fill instead — cream-on-cream made the boundary between card and field
-// unreadable, and an empty flex-1 input with no min-w-0 was collapsing down to
-// its intrinsic min-content size (a tiny nub) instead of filling the row.
-const nestedInputCls = "w-full min-w-0 px-3 py-2 text-sm rounded-xl border border-ink-15 bg-white focus:outline-none focus:border-coral";
-const fieldLabelCls = "text-[10px] text-ink-40 uppercase tracking-widest";
+// Fields inside an item card (weeks/exams/deadlines) need min-w-0, or an
+// empty flex-1 input collapses to its intrinsic width instead of filling.
+const nestedField = (extra = "") => fieldClass(`min-w-0 ${extra}`);
 
-// Icon-only delete button for an item row — round touch target with a hover fill,
-// sized to match the ~36px row height of a nestedInputCls field.
+// Icon-only delete for an item row.
 const RemoveItemBtn = ({ onClick, label }) => (
   <button
     type="button"
     onClick={onClick}
     aria-label={label}
-    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 hover:bg-white transition-colors"
+    className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-exam hover:bg-exam-light transition-colors"
   >
-    <Icon name="trash" size={14} color={T.coralDk} />
+    <Icon name="trash" size={18} stroke={2} />
   </button>
 );
 
-const EditorSectionHead = ({ label, onAdd }) => (
-  <div className="flex justify-between items-center border-b border-ink-8 pb-2">
-    <MonoLabel>{label}</MonoLabel>
-    <button type="button" onClick={onAdd} className="text-xs font-semibold text-coral hover:text-coral-dark lowercase flex items-center gap-1">
-      <Icon name="plus" size={12} stroke={2.6} />
-      add
-    </button>
-  </div>
+const EditorSection = ({ title, onAdd, addLabel, children, empty }) => (
+  <section className="bg-white rounded-3xl shadow-float p-5 md:p-6 flex flex-col gap-3">
+    <div className="flex justify-between items-center gap-3">
+      <h2 className="t-display m-0 text-2xl">{title}</h2>
+      {onAdd && (
+        <button type="button" onClick={onAdd} className="min-h-[44px] px-3 -mr-2 rounded-full text-[15px] font-semibold text-cobalt hover:bg-cobalt-light inline-flex items-center gap-1.5">
+          <Icon name="plus" size={18} stroke={2.4} /> {addLabel}
+        </button>
+      )}
+    </div>
+    {children}
+    {empty && <p className="m-0 text-[15px] text-ink-60">{empty}</p>}
+  </section>
 );
 
-// Editor date field for an exam/assignment. Blank = date TBA (e.g. a final
-// before the schedule is posted); an estimate stays flagged until the student
-// changes the date or confirms it.
-const ItemDateField = ({ label, value, isEstimate, onChange, onConfirm }) => (
-  <div className="space-y-1">
-    <span className={fieldLabelCls} style={{ fontFamily: FF.mono }}>{label}</span>
-    <div className="flex items-center gap-2 flex-wrap">
-      <input type="date" aria-label={label} className={`${nestedInputCls} sm:w-52`} value={value} onChange={(ev) => onChange(ev.target.value)} />
+// Date for an exam/deadline. Blank = not announced yet (e.g. a final before
+// the schedule is out); an estimate stays flagged until the student changes
+// the date or confirms it.
+const ItemDateField = ({ id, label, value, isEstimate, onChange, onConfirm }) => (
+  <div>
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <div className="flex items-center gap-2.5 flex-wrap">
+      <input id={id} type="date" className={nestedField("sm:w-56")} value={value} onChange={(ev) => onChange(ev.target.value)} />
       {!value ? (
-        <span className="text-[11px] text-ink-60 lowercase" style={{ fontFamily: FF.mono }}>blank = date tba</span>
+        <span className="text-[13px] text-ink-60">Leave blank if it isn't announced yet</span>
       ) : isEstimate ? (
         <>
-          <span className="text-[10px] font-semibold lowercase rounded-full px-2 py-0.5" style={{ fontFamily: FF.mono, background: T.lilac, color: T.ink }}>estimate</span>
-          <button type="button" onClick={onConfirm} className="text-[11px] text-ink-60 hover:text-ink underline lowercase">it&apos;s the real date</button>
+          <Tag tone="guess">Estimate</Tag>
+          <button type="button" onClick={onConfirm} className="min-h-[40px] text-[13px] font-semibold text-cobalt hover:text-ink">It's the real date</button>
         </>
       ) : null}
     </div>
@@ -59,7 +62,7 @@ const ItemDateField = ({ label, value, isEstimate, onChange, onConfirm }) => (
 );
 
 // Inline editor for a saved course: core fields + add/edit/delete of weeks,
-// exams and assignments. Kept at module scope so it isn't re-created each render.
+// exams and deadlines. Module scope so it isn't re-created each render.
 const CourseEditor = ({ draft, setDraft, onSave, onCancel, saving, error, onDelete, dropping }) => {
   const [confirmDrop, setConfirmDrop] = useState(false);
   const setField = (f, v) => setDraft((d) => ({ ...d, [f]: v }));
@@ -84,142 +87,116 @@ const CourseEditor = ({ draft, setDraft, onSave, onCancel, saving, error, onDele
     return { ...d, [kind]: [...d[kind], blank] };
   });
 
+  const itemCard = "bg-paper rounded-2xl p-4 flex flex-col gap-3";
+
   return (
-    <div className="bg-white border border-ink-8 rounded-2xl p-5 space-y-6 shadow-sm">
-      {/* core info */}
-      <div className="space-y-3">
-        <MonoLabel>class info</MonoLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">name</span>
-            <input className={editInputCls} value={draft.course_name} onChange={(e) => setField("course_name", e.target.value)} />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">classroom</span>
-            <input className={editInputCls} value={draft.classroom} onChange={(e) => setField("classroom", e.target.value)} placeholder="e.g. SB212" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">days</span>
-            <input className={editInputCls} value={draft.rep_date} onChange={(e) => setField("rep_date", e.target.value)} placeholder="Monday,Wednesday" />
-          </label>
-          <div className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">time</span>
-            <div className="flex items-center gap-2">
-              <input className={editInputCls} value={draft.start_time} onChange={(e) => setField("start_time", e.target.value)} placeholder="13:30" />
-              <span className="text-ink-40">→</span>
-              <input className={editInputCls} value={draft.end_time} onChange={(e) => setField("end_time", e.target.value)} placeholder="15:30" />
+    <div className="flex flex-col gap-4">
+      <EditorSection title="Class info">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <FieldLabel htmlFor="ce-name">Name</FieldLabel>
+            <input id="ce-name" className={fieldClass()} value={draft.course_name} onChange={(e) => setField("course_name", e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-room">Room</FieldLabel>
+            <input id="ce-room" className={fieldClass()} value={draft.classroom} onChange={(e) => setField("classroom", e.target.value)} placeholder="SB 212" />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-days">Days</FieldLabel>
+            <input id="ce-days" className={fieldClass()} value={draft.rep_date} onChange={(e) => setField("rep_date", e.target.value)} placeholder="Monday,Wednesday" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel htmlFor="ce-start">Starts</FieldLabel>
+              <input id="ce-start" type="time" className={fieldClass("font-mono")} value={(draft.start_time || "").slice(0, 5)} onChange={(e) => setField("start_time", e.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="ce-end">Ends</FieldLabel>
+              <input id="ce-end" type="time" className={fieldClass("font-mono")} value={(draft.end_time || "").slice(0, 5)} onChange={(e) => setField("end_time", e.target.value)} />
             </div>
           </div>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">starts</span>
-            <input type="date" className={editInputCls} value={draft.start_date} onChange={(e) => setField("start_date", e.target.value)} />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">ends</span>
-            <input type="date" className={editInputCls} value={draft.end_date} onChange={(e) => setField("end_date", e.target.value)} />
-          </label>
+          <div>
+            <FieldLabel htmlFor="ce-from">First day of term</FieldLabel>
+            <input id="ce-from" type="date" className={fieldClass()} value={draft.start_date} onChange={(e) => setField("start_date", e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-to">Last day of term</FieldLabel>
+            <input id="ce-to" type="date" className={fieldClass()} value={draft.end_date} onChange={(e) => setField("end_date", e.target.value)} />
+          </div>
         </div>
-      </div>
+      </EditorSection>
 
-      {/* weeks */}
-      <div className="space-y-3">
-        <EditorSectionHead label="weeks" onAdd={() => addItem("weeks")} />
+      <EditorSection title="Weekly topics" onAdd={() => addItem("weeks")} addLabel="Add week" empty={draft.weeks.length === 0 && "No weeks yet."}>
         {draft.weeks.map((w, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <span
-                className="text-xs text-ink-60 shrink-0 px-2.5 py-2 rounded-lg bg-white border border-ink-8"
-                style={{ fontFamily: FF.mono }}
-              >
-                wk {w.week_number}
-              </span>
-              <input className={`${nestedInputCls} flex-1`} placeholder="topic" value={w.week_topic} onChange={(e) => setItem("weeks", i, "week_topic", e.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("weeks", i)} label={`remove week ${w.week_number}`} />
+              <span className="font-mono text-[13px] text-ink-60 shrink-0 w-10">W{w.week_number}</span>
+              <input aria-label={`Week ${w.week_number} topic`} className={nestedField("flex-1")} placeholder="Topic" value={w.week_topic} onChange={(e) => setItem("weeks", i, "week_topic", e.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("weeks", i)} label={`Remove week ${w.week_number}`} />
             </div>
-            <label className="block space-y-1">
-              <span className={fieldLabelCls} style={{ fontFamily: FF.mono }}>starts</span>
-              <input type="date" className={`${nestedInputCls} sm:w-52`} value={w.week_date} onChange={(e) => setItem("weeks", i, "week_date", e.target.value)} />
-            </label>
+            <div>
+              <FieldLabel htmlFor={`ce-w${i}`}>Week starts</FieldLabel>
+              <input id={`ce-w${i}`} type="date" className={nestedField("sm:w-56")} value={w.week_date} onChange={(e) => setItem("weeks", i, "week_date", e.target.value)} />
+            </div>
           </div>
         ))}
-        {draft.weeks.length === 0 && <p className="text-xs text-ink-40">no weeks.</p>}
-      </div>
+      </EditorSection>
 
-      {/* exams */}
-      <div className="space-y-3">
-        <EditorSectionHead label="exams" onAdd={() => addItem("exams")} />
+      <EditorSection title="Exams" onAdd={() => addItem("exams")} addLabel="Add exam" empty={draft.exams.length === 0 && "No exams yet."}>
         {draft.exams.map((e, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <input className={`${nestedInputCls} flex-1`} placeholder="exam title" value={e.exam_topic} onChange={(ev) => setItem("exams", i, "exam_topic", ev.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("exams", i)} label="remove exam" />
+              <input aria-label="Exam name" className={nestedField("flex-1")} placeholder="Midterm" value={e.exam_topic} onChange={(ev) => setItem("exams", i, "exam_topic", ev.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("exams", i)} label={`Remove ${e.exam_topic || "exam"}`} />
             </div>
-            <ItemDateField label="date" value={e.exam_date} isEstimate={e.date_is_estimate}
+            <ItemDateField id={`ce-x${i}`} label="Date" value={e.exam_date} isEstimate={e.date_is_estimate}
               onChange={(v) => setDate("exams", i, "exam_date", v)}
               onConfirm={() => setItem("exams", i, "date_is_estimate", false)} />
-            <input className={nestedInputCls} placeholder="details (optional)" value={e.exam_details || ""} onChange={(ev) => setItem("exams", i, "exam_details", ev.target.value)} />
+            <input aria-label="Exam details" className={nestedField()} placeholder="Details (optional)" value={e.exam_details || ""} onChange={(ev) => setItem("exams", i, "exam_details", ev.target.value)} />
           </div>
         ))}
-        {draft.exams.length === 0 && <p className="text-xs text-ink-40">no exams.</p>}
-      </div>
+      </EditorSection>
 
-      {/* assignments */}
-      <div className="space-y-3">
-        <EditorSectionHead label="assignments" onAdd={() => addItem("assignments")} />
+      <EditorSection title="Deadlines" onAdd={() => addItem("assignments")} addLabel="Add deadline" empty={draft.assignments.length === 0 && "No deadlines yet."}>
         {draft.assignments.map((a, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <input className={`${nestedInputCls} flex-1`} placeholder="assignment title" value={a.assignment_topic} onChange={(ev) => setItem("assignments", i, "assignment_topic", ev.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("assignments", i)} label="remove assignment" />
+              <input aria-label="Assignment name" className={nestedField("flex-1")} placeholder="Assignment 1" value={a.assignment_topic} onChange={(ev) => setItem("assignments", i, "assignment_topic", ev.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("assignments", i)} label={`Remove ${a.assignment_topic || "deadline"}`} />
             </div>
-            <ItemDateField label="due" value={a.assignment_due} isEstimate={a.date_is_estimate}
+            <ItemDateField id={`ce-a${i}`} label="Due" value={a.assignment_due} isEstimate={a.date_is_estimate}
               onChange={(v) => setDate("assignments", i, "assignment_due", v)}
               onConfirm={() => setItem("assignments", i, "date_is_estimate", false)} />
-            <input className={nestedInputCls} placeholder="details (optional)" value={a.assignment_detail || ""} onChange={(ev) => setItem("assignments", i, "assignment_detail", ev.target.value)} />
+            <input aria-label="Assignment details" className={nestedField()} placeholder="Details (optional)" value={a.assignment_detail || ""} onChange={(ev) => setItem("assignments", i, "assignment_detail", ev.target.value)} />
           </div>
         ))}
-        {draft.assignments.length === 0 && <p className="text-xs text-ink-40">no assignments.</p>}
+      </EditorSection>
+
+      {error && <p role="alert" className="m-0 px-4 py-3 rounded-2xl bg-exam-light text-exam-dark text-[15px]">{error}</p>}
+      <div className="flex gap-2.5">
+        <button type="button" onClick={onCancel} className={btnClass("outline")}>Cancel</button>
+        <button type="button" onClick={onSave} disabled={saving} className={btnClass("primary", "flex-1")}>
+          {saving ? "Saving…" : "Save changes"}
+        </button>
       </div>
 
-      {/* footer */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-ink-8">
-        {error && <p className="text-xs text-coral-dark lowercase" style={{ fontFamily: FF.mono }}>{error}</p>}
-        <div className="flex gap-3">
-          <PillBtn onClick={onCancel} bg="#fff" fg={T.ink60} size="lg" style={{ flex: 1, border: `1px solid ${T.ink15}` }}>
-            cancel
-          </PillBtn>
-          <PillBtn onClick={onSave} disabled={saving} bg={T.ink} fg={T.cream} size="lg" style={{ flex: 2 }}>
-            {saving ? "saving…" : "save all →"}
-          </PillBtn>
-        </div>
-      </div>
-
-      {/* danger zone: drop the whole course */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-ink-8">
-        <MonoLabel color={T.coralDk} fs={10}>danger zone</MonoLabel>
+      {/* Drop the whole course */}
+      <section className="mt-4 rounded-3xl border-[1.5px] border-exam/30 p-5 flex flex-col gap-3">
+        <h2 className="m-0 text-[17px] font-semibold">Drop this class</h2>
+        <p className="m-0 text-[15px] text-ink-60">Removes the class and all its weeks, exams and deadlines for good.</p>
         {!confirmDrop ? (
-          <button
-            type="button"
-            onClick={() => setConfirmDrop(true)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-coral-dark hover:text-coral lowercase"
-          >
-            <Icon name="trash" size={13} />
-            drop this class
+          <button type="button" onClick={() => setConfirmDrop(true)} className={btnClass("danger-outline", "self-start")}>
+            <Icon name="trash" size={18} stroke={2} /> Drop class
           </button>
         ) : (
-          <div className="flex flex-col items-center gap-2 bg-cream rounded-xl p-3 border border-ink-8">
-            <p className="text-xs text-ink-60 lowercase text-center">this permanently removes the class and all its weeks, exams &amp; assignments.</p>
-            <div className="flex items-center gap-3">
-              <button type="button" onClick={() => setConfirmDrop(false)} className="text-xs font-semibold text-ink-40 hover:text-ink-60 lowercase">
-                keep it
-              </button>
-              <PillBtn onClick={onDelete} disabled={dropping} bg={T.coral} fg="#fff" size="sm">
-                {dropping ? "dropping…" : "yes, drop it"}
-              </PillBtn>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={onDelete} disabled={dropping} className={btnClass("danger")}>
+              {dropping ? "Dropping…" : "Yes, drop it"}
+            </button>
+            <button type="button" onClick={() => setConfirmDrop(false)} className={btnClass("quiet")}>Keep it</button>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };
@@ -293,7 +270,7 @@ export const ClassDetails = ({ currentUser, respondToFriendRequest, respondToEve
       window.location.href = "/class";
     } catch (err) {
       console.error("Failed to drop course", err);
-      setSaveError("couldn't drop this class. please try again.");
+      setSaveError("Couldn't drop this class. Try again.");
       setDropping(false);
     }
   };
@@ -314,7 +291,7 @@ export const ClassDetails = ({ currentUser, respondToFriendRequest, respondToEve
       d.weeks.some((w) => !w.week_topic.trim() || !w.week_date) ||
       d.exams.some((e) => !e.exam_topic.trim()) ||
       d.assignments.some((a) => !a.assignment_topic.trim());
-    if (bad) { setSaveError("every week needs a title and a date; every exam and assignment needs a title."); return; }
+    if (bad) { setSaveError("Every week needs a topic and a date, and every exam and deadline needs a name."); return; }
     setSaving(true);
     setSaveError(null);
     const base = import.meta.env.VITE_API_URL;
@@ -347,7 +324,7 @@ export const ClassDetails = ({ currentUser, respondToFriendRequest, respondToEve
       window.location.reload();
     } catch (err) {
       console.error("Failed to save course edits", err);
-      setSaveError("couldn't save changes. please try again.");
+      setSaveError("Couldn't save your changes. Try again.");
       setSaving(false);
     }
   };

@@ -1,233 +1,188 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { T, FF, Icon, ProfileAvatar } from "@/components/shared/brand";
+import { T, Icon, Lens, ProfileAvatar } from "@/components/shared/brand";
+import Sheet, { CloseButton, FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
+import { Tag } from "@/components/week/week-ui";
 import { authenticatedFetch } from "@/utils/api";
 import ConflictSheet from "@/components/events/ConflictSheet";
 
-const AVATAR_PALETTE = [T.lime, T.lilac, "#f0c4a8", "#b8d8c2", T.coral];
-const colorFor = (name) => {
-  if (!name) return T.lilac;
-  return AVATAR_PALETTE[name.charCodeAt(0) % AVATAR_PALETTE.length];
-};
-const isCoral = (c) => c === T.coral;
-
-const timeAgo = (iso) => {
-  const diff = Math.floor((Date.now() - new Date(iso)) / 60000);
-  if (diff < 1) return "just now";
-  if (diff < 60) return `${diff}m ago`;
+const timeAgo = (iso, now) => {
+  const diff = Math.floor((now - new Date(iso)) / 60000);
+  if (diff < 1) return "Just now";
+  if (diff < 60) return `${diff} min ago`;
   const h = Math.floor(diff / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  if (h < 24) return `${h} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "Yesterday" : `${d} days ago`;
 };
 
-const SectionLabel = ({ children, count, tone }) => (
-  <div className="px-4 pt-3 pb-1 flex items-center gap-2">
-    <span
-      className="text-[10px] uppercase text-ink-40"
-      style={{ fontFamily: FF.mono, letterSpacing: 1 }}
-    >
-      {children}
-    </span>
-    {count != null && (
-      <span
-        className="text-[10px] px-1.5 py-0.5 rounded-full text-white"
-        style={{ background: tone || T.coral, fontFamily: FF.mono }}
-      >
-        {count}
-      </span>
-    )}
-  </div>
-);
-
-// Short human-readable status for Report rows. Mirrors the backend enum.
+// Short status for report rows. Mirrors the backend enum.
 const REPORT_STATUS_LABEL = {
-  pending: "queued",
-  ai_reported: "ai reviewed",
-  appeal_pending: "appeal in review",
-  appeal_analyzed: "appeal in review",
-  third_loop: "appeal in review",
-  enforced: "enforced",
-  appeal_upheld: "no violation",
-  warned: "warned",
-  admin_removed: "admin removed",
-  admin_dismissed: "dismissed",
+  pending: "Queued",
+  ai_reported: "Reviewed",
+  appeal_pending: "Appeal in review",
+  appeal_analyzed: "Appeal in review",
+  third_loop: "Appeal in review",
+  enforced: "Upheld",
+  appeal_upheld: "No violation",
+  warned: "Warning",
+  admin_removed: "Removed",
+  admin_dismissed: "Dismissed",
 };
 
-const formatContentType = (ct) => (ct === "snap" ? "snap" : "message");
+const contentWord = (ct) => (ct === "snap" ? "snap" : "message");
+const hm = (t) => String(t || "").slice(0, 5);
 
-const fmtEventWhen = (dateIso, startHHMM) => {
+// "Fri 27 Nov · 18:00" from a date-only ISO string and "HH:MM:SS".
+const fmtEventWhen = (dateIso, start) => {
   if (!dateIso) return "";
   const [y, m, d] = dateIso.split("-").map(Number);
-  const dt = y && m && d ? new Date(y, m - 1, d) : null;
-  const day = dt
-    ? dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }).toLowerCase()
+  const day = y && m && d
+    ? new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
     : dateIso;
-  if (!startHHMM) return day;
-  const [hh, mm] = startHHMM.split(":");
-  const h24 = Number(hh);
-  const m2 = Number(mm);
-  const ap = h24 >= 12 ? "pm" : "am";
-  const h = ((h24 + 11) % 12) + 1;
-  const t = m2 === 0 ? `${h}${ap}` : `${h}:${String(m2).padStart(2, "0")}${ap}`;
-  return `${day} · ${t}`;
+  return start ? `${day} · ${hm(start)}` : day;
 };
 
 const fmtStudyWhen = (startIso, endIso) => {
   if (!startIso) return "";
   const s = new Date(startIso);
-  const day = s.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
-  const fmt = (d) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
-  if (!endIso) return `${day} · ${fmt(s)}`;
-  const e = new Date(endIso);
-  return `${day} · ${fmt(s)}–${fmt(e)}`;
+  const t = (d) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  const day = s.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return endIso ? `${day} · ${t(s)}–${t(new Date(endIso))}` : `${day} · ${t(s)}`;
 };
 
-// Tiny inline AppealModal — keeps the network call local to the panel so it
-// can refetch notifications on success and dismiss without a full reload.
-const AppealModal = ({ reportId, onClose, onSubmitted }) => {
+const initial = (name) => (name?.[0] || "?").toUpperCase();
+
+function AppealModal({ reportId, onClose, onSubmitted }) {
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
   const submit = async () => {
     const trimmed = reason.trim();
-    if (!trimmed) {
-      setError("please write a short explanation");
-      return;
-    }
+    if (!trimmed) { setError("Write a short explanation first."); return; }
     setSubmitting(true);
     setError(null);
     try {
-      const res = await authenticatedFetch(
-        `${import.meta.env.VITE_API_URL}/api/appeals/`,
-        {
-          method: "POST",
-          body: JSON.stringify({ report: reportId, reason: trimmed }),
-        },
-      );
-      if (res.ok) {
-        onSubmitted?.();
-        return;
-      }
+      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/appeals/`, {
+        method: "POST",
+        body: JSON.stringify({ report: reportId, reason: trimmed }),
+      });
+      if (res.ok) { onSubmitted?.(); return; }
       const data = await res.json().catch(() => ({}));
-      setError((data.detail || "couldn't submit appeal").replace(/_/g, " "));
+      const msg = String(data.detail || "Couldn't send the appeal.").replace(/_/g, " ");
+      setError(msg.charAt(0).toUpperCase() + msg.slice(1));
     } catch {
-      setError("network error — try again");
+      setError("Couldn't reach Timetify. Try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4">
-      <div
-        className="w-full max-w-md rounded-3xl overflow-hidden flex flex-col"
-        style={{ background: T.ink, color: "#fff" }}
-      >
-        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "rgba(255,255,255,.1)" }}>
-          <span style={{ fontFamily: FF.serif, fontSize: 22, letterSpacing: -0.4 }}>file an appeal</span>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full grid place-items-center"
-            style={{ background: "rgba(255,255,255,.12)" }}
-            aria-label="close"
-          >
-            <Icon name="x" size={14} color="#fff" />
-          </button>
-        </div>
-        <div className="px-5 py-4 flex flex-col gap-3">
-          <p className="text-sm" style={{ color: "rgba(255,255,255,.78)" }}>
-            tell us why this report is wrong. an independent second review will
-            run automatically.
-          </p>
-          <textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value.slice(0, 4000))}
-            rows={4}
-            placeholder="explain why this report doesn't apply…"
-            className="w-full p-3 rounded-2xl outline-none text-sm resize-none"
-            style={{
-              background: "rgba(255,255,255,.06)",
-              color: "#fff",
-              border: "1px solid rgba(255,255,255,.14)",
-              fontFamily: FF.sans,
-            }}
-          />
-          <div className="text-[10px] text-right" style={{ color: "rgba(255,255,255,.45)", fontFamily: FF.mono }}>
-            {reason.length}/4000
-          </div>
-          {error && (
-            <div
-              className="text-xs p-3 rounded-2xl lowercase"
-              style={{ background: "rgba(237,106,74,.18)", color: "#fff", border: `1px solid ${T.coral}` }}
-            >
-              {error}
-            </div>
-          )}
-        </div>
-        <div className="px-5 py-4 flex items-center justify-between gap-3 border-t" style={{ borderColor: "rgba(255,255,255,.1)" }}>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-full text-sm font-semibold lowercase"
-            style={{ background: "rgba(255,255,255,.1)", color: "#fff" }}
-          >
-            cancel
-          </button>
-          <button
-            onClick={submit}
-            disabled={submitting}
-            className="px-5 py-2 rounded-full text-sm font-bold lowercase disabled:opacity-50"
-            style={{ background: T.coral, color: "#fff" }}
-          >
-            {submitting ? "submitting…" : "submit appeal"}
-          </button>
-        </div>
+    <Sheet title="Appeal this report" onClose={onClose} size="sm" zIndex={70}>
+      <p className="m-0 text-[15px] text-ink-60">Tell us why the report is wrong. A second, independent review runs automatically.</p>
+      <div className="mt-4">
+        <FieldLabel htmlFor="appeal-reason">Your explanation</FieldLabel>
+        <textarea
+          id="appeal-reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value.slice(0, 4000))}
+          rows={5}
+          className={fieldClass("py-3 resize-none")}
+        />
+        <p className="m-0 mt-1 text-right font-mono text-xs text-ink-60">{reason.length}/4000</p>
       </div>
-    </div>
+      {error && <p role="alert" className="m-0 mt-2 px-4 py-3 rounded-2xl bg-exam-light text-exam-dark text-[15px]">{error}</p>}
+      <div className="flex gap-2.5 mt-4">
+        <button type="button" onClick={onClose} className={btnClass("outline")}>Cancel</button>
+        <button type="button" onClick={submit} disabled={submitting} className={btnClass("primary", "flex-1")}>
+          {submitting ? "Sending…" : "Send appeal"}
+        </button>
+      </div>
+    </Sheet>
   );
-};
+}
 
-const ReportDocPreview = ({ doc }) => {
+function ReportDocPreview({ doc }) {
   const [expanded, setExpanded] = useState(false);
   if (!doc) return null;
-  const trimmed = doc.length > 220 ? doc.slice(0, 220) + "…" : doc;
+  const long = doc.length > 220;
   return (
-    <div className="mt-1">
-      <p
-        className="text-[11px] leading-snug whitespace-pre-wrap"
-        style={{ color: T.ink60, fontFamily: FF.sans }}
-      >
-        {expanded ? doc : trimmed}
-      </p>
-      {doc.length > 220 && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="text-[10px] mt-1 lowercase hover:underline"
-          style={{ color: T.coralDk || T.coral, fontFamily: FF.mono, letterSpacing: 0.5 }}
-        >
-          {expanded ? "show less" : "show full assessment"}
+    <div>
+      <p className="m-0 text-[13px] leading-snug text-ink-60 whitespace-pre-wrap">{expanded || !long ? doc : `${doc.slice(0, 220)}…`}</p>
+      {long && (
+        <button type="button" onClick={() => setExpanded((v) => !v)} className="min-h-[36px] text-[13px] font-semibold text-cobalt hover:text-ink">
+          {expanded ? "Show less" : "Show the full review"}
         </button>
       )}
     </div>
   );
+}
+
+const Section = ({ title, count, children }) => (
+  <section className="border-t border-ink-15 first:border-t-0 py-1.5">
+    <h3 className="m-0 px-4 pt-2 pb-1 flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] uppercase text-ink-60">
+      {title}
+      {count ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-cobalt text-white text-[11px] inline-flex items-center justify-center normal-case tracking-normal">{count}</span> : null}
+    </h3>
+    <ul className="m-0 p-0 list-none">{children}</ul>
+  </section>
+);
+
+// One row: avatar, two lines, optional actions on the right.
+const Row = ({ avatar, title, sub, right, onClick }) => {
+  const body = (
+    <>
+      {avatar}
+      <span className="flex-1 min-w-0 flex flex-col">
+        <span className="text-[15px] font-semibold truncate">{title}</span>
+        {sub && <span className="text-[13px] text-ink-60 truncate">{sub}</span>}
+      </span>
+      {right}
+    </>
+  );
+  return (
+    <li>
+      {onClick ? (
+        <button type="button" onClick={onClick} className="w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left hover:bg-paper">{body}</button>
+      ) : (
+        <div className="min-h-[60px] px-4 py-2 flex items-center gap-3">{body}</div>
+      )}
+    </li>
+  );
 };
+
+const Face = ({ url, name, size = 40 }) => <ProfileAvatar profilePictureUrl={url} name={initial(name)} size={size} />;
+
+// Yes / no pair for anything that needs an answer.
+const Answer = ({ onYes, onNo, yesLabel, noLabel }) => (
+  <span className="flex gap-1.5 shrink-0">
+    <button type="button" onClick={onYes} aria-label={yesLabel} className="w-11 h-11 rounded-full bg-cobalt text-white inline-flex items-center justify-center hover:bg-cobalt-dark">
+      <Icon name="check" size={18} stroke={2.4} />
+    </button>
+    <button type="button" onClick={onNo} aria-label={noLabel} className="w-11 h-11 rounded-full bg-white border border-ink-15 text-ink-60 inline-flex items-center justify-center hover:bg-paper">
+      <Icon name="x" size={18} stroke={2} />
+    </button>
+  </span>
+);
 
 export const NotificationsPanel = ({ notifications, loading, currentUser, onRespondToRequest, onRespondToEventInvite, onClose, onRefresh, variant = "dropdown" }) => {
   const navigate = useNavigate();
   const isFullscreen = variant === "fullscreen";
-  const shellCls = isFullscreen
-    ? "w-full h-full bg-white overflow-hidden flex flex-col"
-    : "absolute right-0 top-full mt-2 w-[22rem] bg-white border border-ink-15 rounded-2xl shadow-xl z-50 overflow-hidden";
-  const scrollShellStyle = isFullscreen
-    ? { flex: 1, overflowY: "auto" }
-    : { maxHeight: "80vh", overflowY: "auto" };
-
+  // The panel mounts each time it opens, so "now" at mount is current enough
+  // for "5 min ago" and the 7-day cut-off (and keeps render pure).
+  const [now] = useState(() => Date.now());
   const [appealingReportId, setAppealingReportId] = useState(null);
-  // When accepting an invite returns a 409 clash, hold it so the user can pick
-  // skip / keep both / decline before we re-send the accept.
+  // A 409 clash on accepting an invite, held so the user can choose skip /
+  // keep both / decline before the accept is re-sent.
   const [inviteConflict, setInviteConflict] = useState(null); // { id, conflicts }
   const [resolving, setResolving] = useState(false);
+
+  const shellCls = isFullscreen
+    ? "w-full h-full bg-cream flex flex-col overflow-hidden"
+    : "absolute right-0 top-full mt-2 w-[24rem] max-w-[calc(100vw-2rem)] bg-cream rounded-[22px] shadow-float border border-ink-15 z-50 overflow-hidden flex flex-col max-h-[80vh]";
 
   const acceptEventInvite = async (id, resolution) => {
     setResolving(true);
@@ -240,27 +195,19 @@ export const NotificationsPanel = ({ notifications, loading, currentUser, onResp
     }
   };
 
+  const header = (
+    <div className="px-4 py-3 flex items-center justify-between border-b border-ink-15 bg-cream shrink-0">
+      <h2 className="t-display m-0 text-[22px]">Notifications</h2>
+      <CloseButton onClick={onClose} className="!shadow-none !bg-transparent hover:!bg-ink-8" />
+    </div>
+  );
+
   if (loading || !notifications) {
     return (
-      <div className={shellCls}>
-        <div className="px-4 py-3 border-b border-ink-8 flex items-center justify-between">
-          <span style={{ fontFamily: FF.serif, letterSpacing: -0.4 }} className="text-xl text-ink lowercase">
-            notifications
-          </span>
-          {isFullscreen && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-ink-8 transition-colors"
-            >
-              <Icon name="x" size={16} color={T.ink60} stroke={2} />
-            </button>
-          )}
-        </div>
+      <div className={shellCls} role={isFullscreen ? undefined : "dialog"} aria-label="Notifications">
+        {header}
         <div className="flex flex-col gap-2 p-4">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-14 bg-ink-8 rounded-xl animate-pulse" />
-          ))}
+          {[1, 2].map((i) => <div key={i} className="h-14 bg-ink-8 rounded-2xl animate-pulse" />)}
         </div>
       </div>
     );
@@ -278,24 +225,15 @@ export const NotificationsPanel = ({ notifications, loading, currentUser, onResp
     study_invites = [],
   } = notifications;
 
-  // Filter out responses older than 7 days
-  const recent_invite_responses = event_invite_responses.filter((r) => {
-    if (!r.responded_at) return false;
-    const diffDays = (Date.now() - new Date(r.responded_at).getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays <= 7;
-  });
+  // Answers to my invites from the last 7 days.
+  const recentResponses = event_invite_responses.filter(
+    (r) => r.responded_at && (now - new Date(r.responded_at).getTime()) / 86400000 <= 7
+  );
 
-  const isEmpty =
-    !friend_requests.length &&
-    !new_snaps.length &&
-    !live_class_alerts.length &&
-    !reports_received.length &&
-    !reports_filed.length &&
-    !event_invites.length &&
-    !event_join_requests.length &&
-    !recent_invite_responses.length &&
-    !study_invites.length;
-  const hasPrev = (s) => s > 0;
+  const isEmpty = ![
+    friend_requests, new_snaps, live_class_alerts, reports_received, reports_filed,
+    event_invites, event_join_requests, recentResponses, study_invites,
+  ].some((l) => l.length);
 
   const openChat = (roomId) => {
     if (!roomId) return;
@@ -305,502 +243,172 @@ export const NotificationsPanel = ({ notifications, loading, currentUser, onResp
 
   return (
     <>
-    <div className={shellCls} style={scrollShellStyle}>
-      <div className="px-4 py-3 border-b border-ink-8 flex items-center justify-between sticky top-0 bg-white z-10">
-        <span style={{ fontFamily: FF.serif, letterSpacing: -0.4 }} className="text-xl text-ink lowercase">
-          notifications
-        </span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-ink-8 transition-colors"
-        >
-          <Icon name="x" size={14} color={T.ink60} stroke={2} />
-        </button>
-      </div>
+      <div className={shellCls} role={isFullscreen ? undefined : "dialog"} aria-label="Notifications">
+        {header}
+        <div className="flex-1 min-h-0 overflow-y-auto pb-2">
+          {isEmpty && (
+            <div className="px-6 py-12 flex flex-col items-center gap-2 text-center">
+              <span className="w-12 h-12 rounded-full bg-cobalt-light text-cobalt inline-flex items-center justify-center"><Icon name="check" size={22} stroke={2.4} /></span>
+              <p className="m-0 text-[17px] font-semibold">You're all caught up</p>
+              <p className="m-0 text-[15px] text-ink-60">Invites, friend requests and snaps show up here.</p>
+            </div>
+          )}
 
-      {isEmpty && (
-        <div className="px-4 py-10 text-center">
-          <div className="text-sm text-ink-40 lowercase" style={{ fontFamily: FF.mono }}>
-            all clear ✓
-          </div>
-        </div>
-      )}
-
-      {/* Friend Requests */}
-      {friend_requests.length > 0 && (
-        <div>
-          <SectionLabel count={friend_requests.length}>friend requests</SectionLabel>
-          {friend_requests.map((req) => {
-            const bg = colorFor(req.username);
-            return (
-              <div
-                key={req.id}
-                className="px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={req.profile_picture_url}
-                  name={(req.username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
+          {friend_requests.length > 0 && (
+            <Section title="Friend requests" count={friend_requests.length}>
+              {friend_requests.map((req) => (
+                <Row
+                  key={req.id}
+                  avatar={<Face url={req.profile_picture_url} name={req.username} />}
+                  title={req.username}
+                  sub={[req.major, req.grad_year && `Class of ${req.grad_year}`].filter(Boolean).join(" · ")}
+                  right={<Answer yesLabel={`Accept ${req.username}`} noLabel={`Decline ${req.username}`} onYes={() => onRespondToRequest(req.id, "accept")} onNo={() => onRespondToRequest(req.id, "reject")} />}
                 />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {req.username}
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase" style={{ fontFamily: FF.mono }}>
-                    {req.major} · '{String(req.grad_year).slice(-2)}
-                  </div>
-                </div>
-                <div className="flex gap-1.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onRespondToRequest(req.id, "accept")}
-                    aria-label="accept"
-                    className="w-8 h-8 rounded-full flex items-center justify-center"
-                    style={{ background: T.coral }}
-                  >
-                    <Icon name="check" size={14} color="#fff" stroke={2.4} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRespondToRequest(req.id, "reject")}
-                    aria-label="decline"
-                    className="w-8 h-8 rounded-full flex items-center justify-center border"
-                    style={{ background: "#fff", borderColor: T.ink15 }}
-                  >
-                    <Icon name="x" size={14} color={T.ink60} stroke={2} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              ))}
+            </Section>
+          )}
 
-      {/* Event invites — actionable, accept/decline inline. */}
-      {event_invites.length > 0 && (
-        <div className={hasPrev(friend_requests.length) ? "border-t border-ink-8" : ""}>
-          <SectionLabel count={event_invites.length}>event invites</SectionLabel>
-          {event_invites.map((inv) => {
-            const bg = colorFor(inv.event_creator_username);
-            return (
-              <div
-                key={inv.id}
-                className="px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={inv.event_creator_profile_picture_url}
-                  name={(inv.event_creator_username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none truncate" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {inv.event_name}
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase truncate" style={{ fontFamily: FF.mono }}>
-                    {inv.event_creator_username} · {fmtEventWhen(inv.event_date, inv.event_start_time)}
-                    {inv.event_location ? ` · ${inv.event_location}` : ""}
-                  </div>
-                </div>
-                <div className="flex gap-1.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => acceptEventInvite(inv.id)}
-                    aria-label="accept event invite"
-                    className="w-8 h-8 rounded-full flex items-center justify-center"
-                    style={{ background: T.coral }}
-                  >
-                    <Icon name="check" size={14} color="#fff" stroke={2.4} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRespondToEventInvite?.(inv.id, "decline")}
-                    aria-label="decline event invite"
-                    className="w-8 h-8 rounded-full flex items-center justify-center border"
-                    style={{ background: "#fff", borderColor: T.ink15 }}
-                  >
-                    <Icon name="x" size={14} color={T.ink60} stroke={2} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Event join requests — creator-side; same PATCH endpoint as event invites,
-          backend dispatches on the row's status (REQUESTED → creator path). */}
-      {event_join_requests.length > 0 && (
-        <div className={
-          hasPrev(friend_requests.length) || hasPrev(event_invites.length)
-            ? "border-t border-ink-8" : ""
-        }>
-          <SectionLabel count={event_join_requests.length}>join requests</SectionLabel>
-          {event_join_requests.map((req) => {
-            const bg = colorFor(req.requester_username);
-            return (
-              <div
-                key={req.id}
-                className="px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={req.requester_profile_picture_url}
-                  name={(req.requester_username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none truncate" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {req.requester_username} wants to join
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase truncate" style={{ fontFamily: FF.mono }}>
-                    {req.event_name} · {fmtEventWhen(req.event_date, req.event_start_time)}
-                    {req.event_location ? ` · ${req.event_location}` : ""}
-                  </div>
-                </div>
-                <div className="flex gap-1.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onRespondToEventInvite?.(req.id, "accept")}
-                    aria-label="accept join request"
-                    className="w-8 h-8 rounded-full flex items-center justify-center"
-                    style={{ background: T.coral }}
-                  >
-                    <Icon name="check" size={14} color="#fff" stroke={2.4} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRespondToEventInvite?.(req.id, "decline")}
-                    aria-label="decline join request"
-                    className="w-8 h-8 rounded-full flex items-center justify-center border"
-                    style={{ background: "#fff", borderColor: T.ink15 }}
-                  >
-                    <Icon name="x" size={14} color={T.ink60} stroke={2} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Event invite responses — read-only summary for event creator. */}
-      {recent_invite_responses.length > 0 && (
-        <div className={
-          hasPrev(friend_requests.length) || hasPrev(event_invites.length) || hasPrev(event_join_requests.length)
-            ? "border-t border-ink-8" : ""
-        }>
-          <SectionLabel count={recent_invite_responses.length}>invite responses</SectionLabel>
-          {recent_invite_responses.map((res) => {
-            const bg = colorFor(res.invitee_username);
-            const isAccepted = res.status === "ACCEPTED";
-            return (
-              <div
-                key={res.id}
-                className="px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={res.invitee_profile_picture_url}
-                  name={(res.invitee_username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none truncate" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {res.event_name}
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase truncate" style={{ fontFamily: FF.mono }}>
-                    {res.invitee_username} · {timeAgo(res.responded_at)}
-                  </div>
-                </div>
-                <div className="flex-shrink-0">
-                  <span
-                    className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full"
-                    style={{
-                      background: isAccepted ? T.lime : T.coralLt,
-                      color: isAccepted ? T.ink : T.coralDk,
-                      fontFamily: FF.mono,
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {isAccepted ? "accepted" : "declined"}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Study invites — read-only summary; tap routes to the chat thread
-          where StudyInviteBubble handles accept/decline in context. */}
-      {study_invites.length > 0 && (
-        <div className={
-          hasPrev(friend_requests.length) || hasPrev(event_invites.length) || hasPrev(event_join_requests.length) || hasPrev(recent_invite_responses.length)
-            ? "border-t border-ink-8" : ""
-        }>
-          <SectionLabel count={study_invites.length}>study invites</SectionLabel>
-          {study_invites.map((inv) => {
-            const bg = colorFor(inv.sender_username);
-            return (
-              <button
-                key={inv.id}
-                type="button"
-                onClick={() => openChat(inv.room_id)}
-                className="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={inv.sender_profile_picture_url}
-                  name={(inv.sender_username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none truncate" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {inv.sender_username} wants to study
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase truncate" style={{ fontFamily: FF.mono }}>
-                    {fmtStudyWhen(inv.proposed_start, inv.proposed_end)}
-                  </div>
-                </div>
-                <Icon name="chevR" size={14} color={T.ink40} stroke={2} />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Reports against me — surfaced first because they're actionable. */}
-      {reports_received.length > 0 && (
-        <div className={
-          hasPrev(friend_requests.length) ||
-          hasPrev(event_invites.length) ||
-          hasPrev(event_join_requests.length) ||
-          hasPrev(recent_invite_responses.length) ||
-          hasPrev(study_invites.length)
-            ? "border-t border-ink-8" : ""
-        }>
-          <SectionLabel count={reports_received.filter((r) => r.can_appeal).length || null}>
-            reports against you
-          </SectionLabel>
-          {reports_received.map((rep) => (
-            <div
-              key={rep.id}
-              className="px-4 py-2.5 flex flex-col gap-1 hover:bg-ink-8 transition-colors"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="text-[10px] px-1.5 py-0.5 rounded-full uppercase"
-                    style={{
-                      background: rep.can_appeal ? T.coral : T.ink08,
-                      color: rep.can_appeal ? "#fff" : T.ink60,
-                      fontFamily: FF.mono,
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {REPORT_STATUS_LABEL[rep.status] || rep.status}
-                  </span>
-                  <span
-                    className="text-xs lowercase truncate"
-                    style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-                  >
-                    your {formatContentType(rep.content_type)} was reported
-                  </span>
-                </div>
-                <span
-                  className="text-[10px] flex-shrink-0"
-                  style={{ color: T.ink40, fontFamily: FF.mono }}
-                >
-                  {timeAgo(rep.created_at)}
-                </span>
-              </div>
-              <ReportDocPreview doc={rep.report_document} />
-              {rep.can_appeal && (
-                <div className="mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setAppealingReportId(rep.id)}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold lowercase"
-                    style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-                  >
-                    appeal
-                  </button>
-                  {rep.appeal_deadline && (
-                    <span
-                      className="text-[10px] ml-2 lowercase"
-                      style={{ color: T.ink40, fontFamily: FF.mono }}
-                    >
-                      until {new Date(rep.appeal_deadline).toLocaleDateString()}
+          {event_invites.length > 0 && (
+            <Section title="Invites" count={event_invites.length}>
+              {event_invites.map((inv) => (
+                <Row
+                  key={inv.id}
+                  avatar={
+                    <span className="relative shrink-0">
+                      <Face url={inv.event_creator_profile_picture_url} name={inv.event_creator_username} />
+                      <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-marigold inline-flex items-center justify-center ring-2 ring-cream"><Lens size={11} /></span>
                     </span>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Reports I filed — read-only summary. */}
-      {reports_filed.length > 0 && (
-        <div
-          className={
-            hasPrev(friend_requests.length) ||
-            hasPrev(event_invites.length) ||
-            hasPrev(event_join_requests.length) ||
-            hasPrev(recent_invite_responses.length) ||
-            hasPrev(study_invites.length) ||
-            hasPrev(reports_received.length)
-              ? "border-t border-ink-8"
-              : ""
-          }
-        >
-          <SectionLabel>your reports</SectionLabel>
-          {reports_filed.map((rep) => (
-            <div
-              key={rep.id}
-              className="px-4 py-2.5 flex flex-col gap-1 hover:bg-ink-8 transition-colors"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="text-[10px] px-1.5 py-0.5 rounded-full uppercase"
-                    style={{
-                      background: T.ink08,
-                      color: T.ink60,
-                      fontFamily: FF.mono,
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {REPORT_STATUS_LABEL[rep.status] || rep.status}
-                  </span>
-                  <span
-                    className="text-xs lowercase truncate"
-                    style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-                  >
-                    {formatContentType(rep.content_type)} report
-                  </span>
-                </div>
-                <span
-                  className="text-[10px] flex-shrink-0"
-                  style={{ color: T.ink40, fontFamily: FF.mono }}
-                >
-                  {timeAgo(rep.created_at)}
-                </span>
-              </div>
-              <ReportDocPreview doc={rep.report_document} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* New Snaps */}
-      {new_snaps.length > 0 && (
-        <div
-          className={
-            hasPrev(friend_requests.length) ||
-            hasPrev(event_invites.length) ||
-            hasPrev(event_join_requests.length) ||
-            hasPrev(recent_invite_responses.length) ||
-            hasPrev(study_invites.length) ||
-            hasPrev(reports_received.length) ||
-            hasPrev(reports_filed.length)
-              ? "border-t border-ink-8"
-              : ""
-          }
-        >
-          <SectionLabel count={new_snaps.length}>new snaps</SectionLabel>
-          {new_snaps.map((snap) => {
-            const bg = colorFor(snap.uploader_username);
-            return (
-              <div
-                key={snap.id}
-                className="px-4 py-2.5 flex items-center gap-3 hover:bg-ink-8 transition-colors"
-              >
-                <ProfileAvatar
-                  profilePictureUrl={snap.uploader_profile_picture_url}
-                  name={(snap.uploader_username?.slice(0, 2) || "?").toLowerCase()}
-                  bg={bg}
-                  fg={isCoral(bg) ? "#fff" : T.ink}
-                  size={38}
+                  }
+                  title={inv.event_name}
+                  sub={[inv.event_creator_username, fmtEventWhen(inv.event_date, inv.event_start_time), inv.event_location].filter(Boolean).join(" · ")}
+                  right={<Answer yesLabel={`Go to ${inv.event_name}`} noLabel={`Can't go to ${inv.event_name}`} onYes={() => acceptEventInvite(inv.id)} onNo={() => onRespondToEventInvite?.(inv.id, "decline")} />}
                 />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm lowercase leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>
-                    {snap.uploader_username}
-                  </div>
-                  <div className="text-[10px] text-ink-40 mt-0.5 lowercase" style={{ fontFamily: FF.mono }}>
-                    {snap.course_code} · {timeAgo(snap.created_at)}
-                  </div>
-                </div>
-                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: T.coral }} />
-              </div>
-            );
-          })}
-        </div>
-      )}
+              ))}
+            </Section>
+          )}
 
-      {/* Live Class Alerts */}
-      {live_class_alerts.length > 0 && (
-        <div
-          className={
-            hasPrev(friend_requests.length) ||
-            hasPrev(event_invites.length) ||
-            hasPrev(event_join_requests.length) ||
-            hasPrev(recent_invite_responses.length) ||
-            hasPrev(study_invites.length) ||
-            hasPrev(new_snaps.length) ||
-            hasPrev(reports_received.length) ||
-            hasPrev(reports_filed.length)
-              ? "border-t border-ink-8"
-              : ""
-          }
-        >
-          <SectionLabel>live in class</SectionLabel>
-          {live_class_alerts.map((alert) => (
-            <div key={alert.course_id} className="px-4 py-2.5 hover:bg-ink-8 transition-colors">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span
-                  className="text-[10px] font-semibold uppercase"
-                  style={{ fontFamily: FF.mono, color: T.coral }}
-                >
-                  {alert.course_id}
-                </span>
-                <span className="text-xs text-ink truncate">{alert.course_name}</span>
-              </div>
-              <div className="flex items-center gap-1 flex-wrap">
-                {alert.friends.map((f) => {
-                  const fb = colorFor(f.username);
-                  return (
-                    <ProfileAvatar
-                      key={f.id}
-                      profilePictureUrl={f.profile_picture_url}
-                      name={(f.username?.slice(0, 2) || "?").toLowerCase()}
-                      bg={fb}
-                      fg={isCoral(fb) ? "#fff" : T.ink}
-                      size={22}
-                    />
-                  );
-                })}
-                <span
-                  className="text-[10px] text-ink-40 ml-1 lowercase"
-                  style={{ fontFamily: FF.mono }}
-                >
-                  {alert.friend_count} in class now
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+          {/* Creator side: same PATCH endpoint as invites; the backend
+              dispatches on the row's status (REQUESTED → creator path). */}
+          {event_join_requests.length > 0 && (
+            <Section title="Asking to join" count={event_join_requests.length}>
+              {event_join_requests.map((req) => (
+                <Row
+                  key={req.id}
+                  avatar={<Face url={req.requester_profile_picture_url} name={req.requester_username} />}
+                  title={`${req.requester_username} wants to join`}
+                  sub={[req.event_name, fmtEventWhen(req.event_date, req.event_start_time), req.event_location].filter(Boolean).join(" · ")}
+                  right={<Answer yesLabel={`Let ${req.requester_username} join`} noLabel={`Turn down ${req.requester_username}`} onYes={() => onRespondToEventInvite?.(req.id, "accept")} onNo={() => onRespondToEventInvite?.(req.id, "decline")} />}
+                />
+              ))}
+            </Section>
+          )}
 
-      <div className="h-3" />
+          {recentResponses.length > 0 && (
+            <Section title="Replies to your invites">
+              {recentResponses.map((res) => {
+                const yes = res.status === "ACCEPTED";
+                return (
+                  <Row
+                    key={res.id}
+                    avatar={<Face url={res.invitee_profile_picture_url} name={res.invitee_username} />}
+                    title={res.event_name}
+                    sub={`${res.invitee_username} · ${timeAgo(res.responded_at, now)}`}
+                    right={<Tag tone={yes ? "going" : "exam"} className="shrink-0">{yes ? "Going" : "Can't go"}</Tag>}
+                  />
+                );
+              })}
+            </Section>
+          )}
+
+          {/* Answered inside the chat, where StudyInviteBubble has context. */}
+          {study_invites.length > 0 && (
+            <Section title="Study invites" count={study_invites.length}>
+              {study_invites.map((inv) => (
+                <Row
+                  key={inv.id}
+                  onClick={() => openChat(inv.room_id)}
+                  avatar={<Face url={inv.sender_profile_picture_url} name={inv.sender_username} />}
+                  title={`${inv.sender_username} wants to study`}
+                  sub={fmtStudyWhen(inv.proposed_start, inv.proposed_end)}
+                  right={<Icon name="chevR" size={18} color={T.ink60} stroke={2} />}
+                />
+              ))}
+            </Section>
+          )}
+
+          {reports_received.length > 0 && (
+            <Section title="Reports about you" count={reports_received.filter((r) => r.can_appeal).length || null}>
+              {reports_received.map((rep) => (
+                <li key={rep.id} className="px-4 py-3 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Tag tone={rep.can_appeal ? "exam" : "neutral"} className="shrink-0">{REPORT_STATUS_LABEL[rep.status] || rep.status}</Tag>
+                      <span className="text-[15px] font-semibold truncate">Your {contentWord(rep.content_type)} was reported</span>
+                    </span>
+                    <span className="text-[13px] text-ink-60 shrink-0">{timeAgo(rep.created_at, now)}</span>
+                  </div>
+                  <ReportDocPreview doc={rep.report_document} />
+                  {rep.can_appeal && (
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => setAppealingReportId(rep.id)} className={btnClass("primary", "!min-h-[40px] !px-4")}>Appeal</button>
+                      {rep.appeal_deadline && (
+                        <span className="text-[13px] text-ink-60">
+                          Until {new Date(rep.appeal_deadline).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </Section>
+          )}
+
+          {reports_filed.length > 0 && (
+            <Section title="Your reports">
+              {reports_filed.map((rep) => (
+                <li key={rep.id} className="px-4 py-3 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Tag className="shrink-0">{REPORT_STATUS_LABEL[rep.status] || rep.status}</Tag>
+                      <span className="text-[15px] font-semibold truncate">You reported a {contentWord(rep.content_type)}</span>
+                    </span>
+                    <span className="text-[13px] text-ink-60 shrink-0">{timeAgo(rep.created_at, now)}</span>
+                  </div>
+                  <ReportDocPreview doc={rep.report_document} />
+                </li>
+              ))}
+            </Section>
+          )}
+
+          {new_snaps.length > 0 && (
+            <Section title="New snaps" count={new_snaps.length}>
+              {new_snaps.map((snap) => (
+                <Row
+                  key={snap.id}
+                  avatar={<Face url={snap.uploader_profile_picture_url} name={snap.uploader_username} />}
+                  title={snap.uploader_username}
+                  sub={[snap.course_code, timeAgo(snap.created_at, now)].filter(Boolean).join(" · ")}
+                  right={<span className="w-2.5 h-2.5 rounded-full bg-cobalt shrink-0" aria-label="New" />}
+                />
+              ))}
+            </Section>
+          )}
+
+          {live_class_alerts.length > 0 && (
+            <Section title="In class now">
+              {live_class_alerts.map((alert) => (
+                <li key={alert.course_id} className="px-4 py-3 flex flex-col gap-2">
+                  <span className="text-[15px]"><span className="font-mono">{alert.course_id}</span> {alert.course_name && <span className="text-ink-60">· {alert.course_name}</span>}</span>
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    {alert.friends.map((f) => <Face key={f.id} url={f.profile_picture_url} name={f.username} size={28} />)}
+                    <span className="text-[13px] text-ink-60 ml-1">{alert.friend_count} {alert.friend_count === 1 ? "friend" : "friends"} in class</span>
+                  </span>
+                </li>
+              ))}
+            </Section>
+          )}
+        </div>
+      </div>
 
       {appealingReportId && (
         <AppealModal
@@ -808,31 +416,29 @@ export const NotificationsPanel = ({ notifications, loading, currentUser, onResp
           onClose={() => setAppealingReportId(null)}
           onSubmitted={() => {
             setAppealingReportId(null);
-            // Pull a fresh notifications payload so the appealed row drops
-            // out of can_appeal and the bell badge updates.
+            // Refetch so the appealed row drops out of can_appeal and the
+            // bell badge updates.
             onRefresh?.();
           }}
         />
       )}
-    </div>
-
-    {inviteConflict && (
-      <ConflictSheet
-        variant="self"
-        conflicts={inviteConflict.conflicts}
-        currentUserId={currentUser?.id}
-        busy={resolving}
-        declineLabel="decline invite"
-        onSkip={() => acceptEventInvite(inviteConflict.id, "skip")}
-        onKeepBoth={() => acceptEventInvite(inviteConflict.id, "keep_both")}
-        onDecline={async () => {
-          const id = inviteConflict.id;
-          setInviteConflict(null);
-          await onRespondToEventInvite?.(id, "decline");
-        }}
-        onClose={() => setInviteConflict(null)}
-      />
-    )}
+      {inviteConflict && (
+        <ConflictSheet
+          variant="self"
+          conflicts={inviteConflict.conflicts}
+          currentUserId={currentUser?.id}
+          busy={resolving}
+          declineLabel="Decline invite"
+          onSkip={() => acceptEventInvite(inviteConflict.id, "skip")}
+          onKeepBoth={() => acceptEventInvite(inviteConflict.id, "keep_both")}
+          onDecline={async () => {
+            const id = inviteConflict.id;
+            setInviteConflict(null);
+            await onRespondToEventInvite?.(id, "decline");
+          }}
+          onClose={() => setInviteConflict(null)}
+        />
+      )}
     </>
   );
 };

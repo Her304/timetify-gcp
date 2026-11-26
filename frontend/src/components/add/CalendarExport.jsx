@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { authenticatedFetch } from "@/utils/api";
-import { T, FF, MonoLabel, PillBtn, Icon } from "@/components/shared/brand";
+import { T, Icon } from "@/components/shared/brand";
+import Sheet from "@/components/shared/Sheet";
+import { btnClass } from "@/components/shared/ui";
 
 // Google can't take a file from a link (short of OAuth) — only through the
 // import page on its desktop site.
@@ -11,7 +13,7 @@ const GOOGLE_IMPORT_URL = "https://calendar.google.com/calendar/r/settings/impor
 const onTouchDevice = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 const REMINDER_OPTIONS = [
-    [0, "no reminder"],
+    [0, "No reminder"],
     [10, "10 min before"],
     [15, "15 min before"],
     [30, "30 min before"],
@@ -36,7 +38,7 @@ const requestCalendarFile = async ({ coursePks, include, reminders }) => {
     return url;
 };
 
-// "add to ur calendar" box on the Add page's "ur all set" screen: a one-time
+// "Add to your calendar" box on the Add page's success screen: a one-time
 // .ics of the classes the upload just saved (course pks from finalize).
 // `notExported` = exams/assignments saved as TBA or estimated, which the file
 // leaves out (calendar_export._exportable) — said here so nobody hunts for them.
@@ -130,9 +132,9 @@ export function CourseCalendarExportModal({ course, onClose }) {
     if (!course) return null;
     const selectedCount = Object.values(include).filter(Boolean).length;
     const options = [
-        { key: "classes", label: "class meetings", hint: "recurring time + room" },
-        { key: "exams", label: "exams", hint: "dated exams only" },
-        { key: "assignments", label: "assignments", hint: "dated due dates only" },
+        { key: "classes", label: "Classes", hint: "Every meeting, with the room" },
+        { key: "exams", label: "Exams", hint: "Ones with a date" },
+        { key: "assignments", label: "Deadlines", hint: "Ones with a due date" },
     ];
 
     const handleExport = async () => {
@@ -142,7 +144,7 @@ export function CourseCalendarExportModal({ course, onClose }) {
         if (calendar === "google") {
             if (onTouchDevice()) {
                 setBusy(false);
-                setNote("google calendar imports files on a computer. use apple calendar here, or open timetify on desktop.");
+                setNote({ text: "Google Calendar only imports files on a computer. Use Apple Calendar here, or open Timetify on a computer." });
                 return;
             }
             // Keep this before the await so a popup blocker recognises the tap.
@@ -156,109 +158,81 @@ export function CourseCalendarExportModal({ course, onClose }) {
             });
             window.location.assign(`${import.meta.env.VITE_API_URL}${url}`);
             if (calendar === "google") {
-                setNote("the .ics file is downloading. choose it on google calendar's import page.");
+                setNote({ text: "The calendar file is downloading. Pick it on Google Calendar's import page." });
             }
         } catch {
-            setNote("couldn't make ur calendar file. try again in a sec.");
+            setNote({ error: true, text: "Couldn't make your calendar file. Try again in a moment." });
         } finally {
             setBusy(false);
         }
     };
 
     return (
-        <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`export ${course.course_id} calendar`}
-                className="w-full max-w-md rounded-3xl overflow-hidden"
-                style={{ background: T.ink, color: "#fff", maxHeight: "90vh" }}
-                onClick={(event) => event.stopPropagation()}
-            >
-                <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "rgba(255,255,255,.10)" }}>
-                    <div>
-                        <MonoLabel color="rgba(255,255,255,.55)" fs={10}>calendar export</MonoLabel>
-                        <h2 className="text-2xl leading-none mt-1 lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.5 }}>
-                            {course.course_id}
-                        </h2>
-                    </div>
-                    <button onClick={onClose} className="w-8 h-8 rounded-full grid place-items-center" style={{ background: "rgba(255,255,255,.12)" }} aria-label="close export calendar">
-                        <Icon name="x" size={14} color="#fff" />
-                    </button>
-                </div>
+        <Sheet eyebrow="Export to calendar" title={course.course_id} onClose={onClose} zIndex={70}>
+            <div className="flex flex-col gap-5">
+                <p className="m-0 text-[15px] text-ink-60">Pick what to add for this class. Nothing from your other courses is included.</p>
 
-                <div className="px-5 py-5 overflow-y-auto space-y-5">
-                    <p className="text-sm leading-relaxed" style={{ color: "rgba(255,255,255,.72)" }}>
-                        choose exactly what to add for this class. nothing from ur other courses is included.
-                    </p>
-
-                    <div className="space-y-2">
-                        <MonoLabel color="rgba(255,255,255,.55)" fs={10}>include + reminders</MonoLabel>
-                        {options.map(({ key, label, hint }) => {
-                            const enabled = include[key];
-                            return (
-                                <div key={key} className="rounded-2xl p-3 flex items-center gap-3" style={{ background: enabled ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)" }}>
-                                    <button
-                                        type="button"
-                                        aria-pressed={enabled}
-                                        aria-label={`${enabled ? "exclude" : "include"} ${label}`}
-                                        onClick={() => setInclude((current) => ({ ...current, [key]: !current[key] }))}
-                                        className="w-7 h-7 rounded-full shrink-0 grid place-items-center"
-                                        style={{ background: enabled ? T.coral : "rgba(255,255,255,.10)" }}
-                                    >
-                                        {enabled && <Icon name="check" size={14} color="#fff" />}
-                                    </button>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-semibold lowercase">{label}</p>
-                                        <p className="text-[11px] lowercase" style={{ color: "rgba(255,255,255,.55)", fontFamily: FF.mono }}>{hint}</p>
-                                    </div>
-                                    <select
-                                        aria-label={`${label} reminder`}
-                                        disabled={!enabled}
-                                        value={reminders[key]}
-                                        onChange={(event) => setReminders((current) => ({ ...current, [key]: Number(event.target.value) }))}
-                                        className="max-w-32 rounded-full px-2 py-1 text-[11px] outline-none disabled:opacity-35"
-                                        style={{ background: "#fff", color: T.ink, fontFamily: FF.mono }}
-                                    >
-                                        {REMINDER_OPTIONS.map(([minutes, labelText]) => <option key={minutes} value={minutes}>{labelText}</option>)}
-                                    </select>
+                <fieldset className="m-0 p-0 border-0 flex flex-col gap-2">
+                    <legend className="text-sm font-semibold mb-2">What to include, and when to remind you</legend>
+                    {options.map(({ key, label, hint }) => {
+                        const enabled = include[key];
+                        return (
+                            <div key={key} className={`rounded-2xl p-3 flex items-center gap-3 ${enabled ? "bg-white shadow-float" : "bg-paper"}`}>
+                                <button
+                                    type="button"
+                                    aria-pressed={enabled}
+                                    aria-label={`Include ${label.toLowerCase()}`}
+                                    onClick={() => setInclude((current) => ({ ...current, [key]: !current[key] }))}
+                                    className={`w-11 h-11 rounded-full shrink-0 inline-flex items-center justify-center ${enabled ? "bg-cobalt text-white" : "bg-white border border-ink-15"}`}
+                                >
+                                    {enabled && <Icon name="check" size={18} stroke={2.4} />}
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                    <p className="m-0 text-[15px] font-semibold">{label}</p>
+                                    <p className="m-0 text-[13px] text-ink-60">{hint}</p>
                                 </div>
+                                <select
+                                    aria-label={`${label} reminder`}
+                                    disabled={!enabled}
+                                    value={reminders[key]}
+                                    onChange={(event) => setReminders((current) => ({ ...current, [key]: Number(event.target.value) }))}
+                                    className="max-w-[9.5rem] min-h-[40px] rounded-full px-3 text-[13px] bg-white border border-ink-15 text-ink outline-none focus:border-cobalt disabled:opacity-40"
+                                >
+                                    {REMINDER_OPTIONS.map(([minutes, labelText]) => <option key={minutes} value={minutes}>{labelText}</option>)}
+                                </select>
+                            </div>
+                        );
+                    })}
+                </fieldset>
+
+                <fieldset className="m-0 p-0 border-0 flex flex-col gap-2">
+                    <legend className="text-sm font-semibold mb-2">Calendar</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                        {[["apple", "Apple Calendar"], ["google", "Google Calendar"]].map(([tool, name]) => {
+                            const active = calendar === tool;
+                            return (
+                                <button
+                                    key={tool}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => setCalendar(tool)}
+                                    className={`min-h-[48px] rounded-2xl px-3 text-[15px] font-semibold transition-colors ${active ? "bg-cobalt-light text-ink ring-2 ring-cobalt" : "bg-paper text-ink hover:bg-chip"}`}
+                                >
+                                    {name}
+                                </button>
                             );
                         })}
                     </div>
+                </fieldset>
 
-                    <div className="space-y-2">
-                        <MonoLabel color="rgba(255,255,255,.55)" fs={10}>calendar</MonoLabel>
-                        <div className="grid grid-cols-2 gap-2">
-                            {["apple", "google"].map((tool) => {
-                                const active = calendar === tool;
-                                return (
-                                    <button
-                                        key={tool}
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => setCalendar(tool)}
-                                        className="rounded-xl px-3 py-3 text-sm font-semibold lowercase transition-colors"
-                                        style={{ background: active ? T.coral : "rgba(255,255,255,.08)", border: `1px solid ${active ? T.coral : "rgba(255,255,255,.12)"}`, color: "#fff" }}
-                                    >
-                                        {tool} calendar
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
+                {note && <p role="status" className={`m-0 text-[13px] ${note.error ? "text-exam-dark" : "text-ink-60"}`}>{note.text}</p>}
 
-                    {note && <p role="status" className="text-xs lowercase" style={{ color: note.startsWith("couldn't") ? T.coral : "rgba(255,255,255,.75)", fontFamily: FF.mono }}>{note}</p>}
-                </div>
-
-                <div className="px-5 py-4 border-t" style={{ borderColor: "rgba(255,255,255,.10)" }}>
-                    <PillBtn onClick={handleExport} disabled={busy || !selectedCount} bg={T.coral} fg="#fff" size="lg" style={{ width: "100%" }}>
-                        <Icon name="calendar" size={15} />
-                        {busy ? "exporting…" : `export to ${calendar} calendar`}
-                    </PillBtn>
-                    {!selectedCount && <p className="mt-2 text-center text-[11px] lowercase" style={{ color: T.coral }}>choose at least one item type.</p>}
-                </div>
+                <button type="button" onClick={handleExport} disabled={busy || !selectedCount} className={btnClass("primary", "w-full")}>
+                    <Icon name="calendar" size={18} stroke={2} />
+                    {busy ? "Exporting…" : `Export to ${calendar === "google" ? "Google" : "Apple"} Calendar`}
+                </button>
+                {!selectedCount && <p className="m-0 -mt-3 text-center text-[13px] text-exam-dark">Pick at least one thing to include.</p>}
             </div>
-        </div>
+        </Sheet>
     );
 }
