@@ -7,7 +7,7 @@ export default function EventColorPicker({ value, onChange, disabled = false }) 
   const current = EVENT_COLORS.find((c) => c.key === value) || EVENT_COLORS[0];
   return (
     <div className="flex flex-col gap-2">
-      <div role="radiogroup" aria-label="Event colour" className="flex flex-wrap gap-2.5">
+      <div role="radiogroup" aria-label="Event colour" className="grid grid-cols-6 gap-2 max-w-[324px]">
         {EVENT_COLORS.map((c) => {
           const on = c.key === current.key;
           return (
@@ -19,7 +19,7 @@ export default function EventColorPicker({ value, onChange, disabled = false }) 
               aria-label={`${c.label} — ${c.hint}`}
               disabled={disabled}
               onClick={() => onChange(c.key)}
-              className="w-11 h-11 rounded-xl inline-flex items-center justify-center text-white transition-transform disabled:opacity-60"
+              className="w-full aspect-square max-w-[48px] rounded-xl inline-flex items-center justify-center text-white transition-transform disabled:opacity-60"
               style={{ background: c.bg, boxShadow: on ? `0 0 0 3px ${T.cream}, 0 0 0 5px ${c.bg}` : "none" }}
             >
               {on && <Icon name="check" size={20} stroke={2.6} />}
