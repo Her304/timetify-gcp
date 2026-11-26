@@ -84,43 +84,6 @@ export function ProfileAvatar({ profilePictureUrl, name = 'mm', bg = T.friend, f
   return <Avatar name={name} bg={bg} fg={fg} size={size} ring={ring} style={style} />;
 }
 
-// Sticker blob — wavy organic shape. Old-brand decoration still used by the
-// landing page; remove once it no longer is.
-export function Blob({ color = T.marigold, size = 120, seed = 0, style = {} }) {
-  const paths = [
-    'M40 0 Q90 5 95 50 T55 95 Q5 90 5 50 T40 0',
-    'M50 2 Q95 12 90 55 T48 96 Q4 88 8 48 T50 2',
-    'M45 0 Q92 8 96 48 T58 97 Q8 92 3 52 T45 0',
-    'M48 1 Q94 14 93 52 T50 98 Q6 86 6 46 T48 1',
-  ];
-  return (
-    <svg viewBox="0 0 100 100" width={size} height={size} style={style}>
-      <path d={paths[seed % paths.length]} fill={color}/>
-    </svg>
-  );
-}
-
-// Hand-drawn underline squiggle
-export function Squiggle({ color = T.cobalt, w = 120, h = 14, strokeWidth = 3, style = {} }) {
-  return (
-    <svg viewBox="0 0 120 14" width={w} height={h} style={{ display: 'block', ...style }}>
-      <path d="M2 9 Q15 2 28 8 T54 8 T80 8 T118 6"
-            stroke={color} strokeWidth={strokeWidth} fill="none"
-            strokeLinecap="round"/>
-    </svg>
-  );
-}
-
-// Star sticker
-export function Star({ color = T.marigold, size = 22, style = {} }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} style={style}>
-      <path d="M12 1 C12 7 12 7 23 12 C12 17 12 17 12 23 C12 17 12 17 1 12 C12 7 12 7 12 1Z"
-            fill={color}/>
-    </svg>
-  );
-}
-
 // Chunky pill button
 export function PillBtn({ children, bg = T.cobalt, fg = '#fff', size = 'md', style = {}, onClick, type = 'button', disabled = false }) {
   const pad = size === 'sm' ? '6px 14px' : size === 'lg' ? '0 22px' : '0 20px';

@@ -30,23 +30,12 @@ export const T = {
   chip:    '#E9E3D7', // neutral tag fill
   white:   '#FFFFFF',
 
-  // Transitional aliases — old names resolve to the new roles so unmigrated
-  // screens pick up the rebrand. Removed once every call site is migrated.
-  coral:   '#1E48B8',
-  coralDk: '#17388F',
-  coralLt: '#E3E9FA',
-  lilac:   '#C6B4FF',
-  lilacDk: '#7B3AA6',
-  lime:    '#FFB627',
-  ink8:    'rgba(23, 22, 26, 0.06)',
 };
 
 export const FF = {
   display: '"Fraunces", Georgia, serif',
   sans:    '"Jost", "Futura", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
   mono:    '"DM Mono", ui-monospace, "SF Mono", Menlo, monospace',
-  // Transitional alias: headings that used FF.serif now get Fraunces.
-  serif:   '"Fraunces", Georgia, serif',
 };
 
 // Display type: Fraunces SemiBold with the soft axis at 100. Spread into a

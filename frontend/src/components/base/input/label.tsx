@@ -29,7 +29,7 @@ export const Label = ({ isInvalid, isRequired, tooltip, tooltipDescription, clas
 
             <span
                 className={cx(
-                    "hidden text-brand-tertiary",
+                    "hidden text-cobalt",
                     isRequired && "block",
                     typeof isRequired === "undefined" && "group-required:block",
 

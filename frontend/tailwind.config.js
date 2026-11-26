@@ -11,7 +11,6 @@ export default {
       fontFamily: {
         sans: ['"Jost"', '"Futura"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
         display: ['"Fraunces"', 'Georgia', 'serif'],
-        serif: ['"Fraunces"', 'Georgia', 'serif'],
         mono: ['"DM Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
       },
       colors: {
@@ -72,28 +71,6 @@ export default {
           graphite: '#45434C',
         },
 
-        // Transitional aliases: the old names now resolve to the new roles so
-        // unmigrated screens pick up the rebrand. Removed once every screen
-        // uses the names above.
-        coral: {
-          DEFAULT: '#1E48B8',
-          dark: '#17388F',
-          light: '#E3E9FA',
-        },
-        lilac: {
-          DEFAULT: '#C6B4FF',
-          dark: '#7B3AA6',
-        },
-        lime: {
-          DEFAULT: '#FFB627',
-        },
-        brand: {
-          DEFAULT: '#1E48B8',
-          dark: '#17388F',
-          light: '#E3E9FA',
-        },
-        'brand-secondary': '#C6B4FF',
-        'brand-accent': '#FFB627',
       },
       boxShadow: {
         float: '0 6px 20px rgba(23, 22, 26, 0.10)',

@@ -22,23 +22,11 @@
   --exam: #B4232F;
   --due: #0F6A66;
 
-  /* Transitional aliases for unmigrated code. */
-  --coral: var(--cobalt);
-  --coral-dk: var(--cobalt-dk);
-  --coral-lt: var(--cobalt-lt);
-  --lilac: #C6B4FF;
-  --lilac-dk: #7B3AA6;
-  --lime: var(--marigold);
-
   --text-primary: var(--ink);
   --text-secondary: var(--ink-60);
   --bg-primary: var(--cream);
   --border-primary: var(--ink-15);
   --accent-primary: var(--cobalt);
-  --brand: var(--cobalt);
-  --brand-dark: var(--cobalt-dk);
-  --brand-secondary: var(--lilac);
-  --brand-accent: var(--marigold);
 
   font-family: "Jost", "Futura", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   line-height: 1.5;
