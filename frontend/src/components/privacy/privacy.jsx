@@ -4,13 +4,13 @@ const Privacy = () => {
   const mailingAddress = ""; // set when virtual office is procured; see legal_attention.md
 
   return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px", fontFamily: "Georgia, 'Times New Roman', serif", color: "#1F1A22", lineHeight: 1.55, fontSize: 15 }}>
-      <h1 style={{ fontSize: 28, marginBottom: 4 }}>Privacy Policy</h1>
-      <p style={{ fontSize: 12, color: "#555", marginTop: 0 }}>
+    <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px", fontFamily: "'Jost', 'Futura', system-ui, sans-serif", color: "#17161A", lineHeight: 1.55, fontSize: 15 }}>
+      <h1 className="t-display" style={{ fontSize: 44, lineHeight: 1.05, marginBottom: 8 }}>Privacy Policy</h1>
+      <p style={{ fontSize: 12, color: "#5D5850", marginTop: 0 }}>
         Effective Date: {effective} &nbsp;|&nbsp; Last Updated: {lastUpdated}
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>Introduction</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>Introduction</h2>
       <p>
         This Privacy Policy describes how Timetify and its affiliates (&quot;<b>Timetify</b>&quot;,
         &quot;<b>Company</b>&quot;, &quot;<b>we</b>&quot;, &quot;<b>us</b>&quot;, or &quot;<b>our</b>&quot;)
@@ -34,7 +34,7 @@ const Privacy = () => {
         provide.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>1. Scope; Definitions</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>1. Scope; Definitions</h2>
       <p>
         This Policy applies to Processing of Personal Information by Company in connection with the Services.
       </p>
@@ -59,13 +59,13 @@ const Privacy = () => {
         that it can no longer reasonably be associated with you.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>2. Who Is the Controller</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>2. Who Is the Controller</h2>
       <p>
         For Processing subject to the GDPR, UK GDPR, or analogous laws, Timetify is the data controller.
         Contact details for privacy inquiries are in Section 22.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>3. Information We Collect</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>3. Information We Collect</h2>
       <p>
         We collect the following categories of information, to the extent permitted by Applicable Law:
       </p>
@@ -116,7 +116,7 @@ const Privacy = () => {
         surveillance purposes.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>4. Sources of Personal Information</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>4. Sources of Personal Information</h2>
       <p>
         We collect Personal Information (i) directly from you when you register, configure your Account,
         communicate with us, or use the Services; (ii) automatically from your device and your interactions
@@ -125,7 +125,7 @@ const Privacy = () => {
         infrastructure, authentication, analytics, and content-moderation providers.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>5. How We Use Information; Lawful Bases</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>5. How We Use Information; Lawful Bases</h2>
       <p>
         We use Personal Information for the purposes below. Where the GDPR or similar law applies, we also
         identify the lawful basis on which we rely:
@@ -176,7 +176,7 @@ const Privacy = () => {
         Section 16.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>6. AI Features and Automated Processing</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>6. AI Features and Automated Processing</h2>
       <p>
         Some Services use artificial intelligence and machine learning systems
         (&quot;<b>AI Features</b>&quot;) to deliver functionality such as schedule extraction, summarization,
@@ -218,7 +218,7 @@ const Privacy = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>7. How We Share Information</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>7. How We Share Information</h2>
       <p>
         We share Personal Information with the following categories of recipients:
       </p>
@@ -269,7 +269,7 @@ const Privacy = () => {
         under the CCPA/CPRA or similar law, you may exercise opt-out rights as described in Section 16.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>8. Advertising, Analytics, and Promotional Services</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>8. Advertising, Analytics, and Promotional Services</h2>
       <p>
         The Services are currently provided primarily on a non-advertising basis. As the Services evolve,
         we may introduce advertising, sponsorship, affiliate, or promotional features. This Section
@@ -307,7 +307,7 @@ const Privacy = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>9. Payment Information (Future Framework)</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>9. Payment Information (Future Framework)</h2>
       <p>
         The Services are currently provided free of charge. If we introduce paid features in the future,
         payment-related Processing will work as follows:
@@ -340,7 +340,7 @@ const Privacy = () => {
         any paid features become available.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>10. Cookies and Similar Technologies</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>10. Cookies and Similar Technologies</h2>
       <p>
         We and our service providers use cookies, software development kits, pixels, local storage, and
         similar technologies to operate, secure, and improve the Services. These technologies may be used
@@ -365,7 +365,7 @@ const Privacy = () => {
         Disabling certain technologies may limit the functionality available to you.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>11. Sensitive Information; Content You Should Not Upload</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>11. Sensitive Information; Content You Should Not Upload</h2>
       <p>
         To protect you and to limit the categories of data we process, <b>please do not upload or transmit
         through the Services</b>:
@@ -397,7 +397,7 @@ const Privacy = () => {
         to delete or limit Processing of such content where appropriate.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>12. International Data Transfers</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>12. International Data Transfers</h2>
       <p>
         Timetify is based in the United States, and we and our service providers may Process Personal
         Information in the United States and other jurisdictions. Data-protection laws in those
@@ -411,7 +411,7 @@ const Privacy = () => {
         transfer safeguards relevant to you.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>13. Data Retention</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>13. Data Retention</h2>
       <p>
         We retain Personal Information for as long as reasonably necessary for the purposes described in
         this Policy, taking into account:
@@ -457,7 +457,7 @@ const Privacy = () => {
         which are overwritten or expired in the ordinary course.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>14. Account Deletion</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>14. Account Deletion</h2>
       <p>
         You may request deletion of your Account at any time through Account settings or by contacting us at
         help@timetify.net from the email address associated with your Account. We may need to verify your
@@ -484,7 +484,7 @@ const Privacy = () => {
         segregated and Processed only for the limited purposes for which it was retained.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>15. Security</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>15. Security</h2>
       <p>
         We maintain administrative, technical, and organizational safeguards designed to protect Personal
         Information against unauthorized access, disclosure, alteration, or destruction. No system can be
@@ -496,7 +496,7 @@ const Privacy = () => {
         promptly if you believe your Account has been compromised.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>16. Your Privacy Rights</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>16. Your Privacy Rights</h2>
       <p>
         Subject to Applicable Law, you may have the following rights with respect to your Personal
         Information:
@@ -545,7 +545,7 @@ const Privacy = () => {
         PIPEDA and analogous provincial legislation.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>17. Children and Student Users</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>17. Children and Student Users</h2>
       <p>
         The Services are intended for users who are at least thirteen (13) years of age (or sixteen (16)
         within the European Economic Area, or the equivalent minimum age in your jurisdiction). The
@@ -565,14 +565,14 @@ const Privacy = () => {
         without your consent, please contact us at <a href="mailto:help@timetify.net">help@timetify.net</a>.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>18. Third-Party Services</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>18. Third-Party Services</h2>
       <p>
         The Services may link to or integrate with services operated by third parties. Those third parties
         operate under their own privacy policies, and we are not responsible for their practices. We
         encourage you to review the privacy policies of any third-party services with which you interact.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>19. Region-Specific Provisions</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>19. Region-Specific Provisions</h2>
       <p>
         <b>(a) California residents.</b> Under the CCPA/CPRA you have the rights described in Section 16.
         The categories of Personal Information we have collected and disclosed in the preceding twelve (12)
@@ -595,7 +595,7 @@ const Privacy = () => {
         additional obligations on us, we comply with those requirements to the extent legally required.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>20. Changes to This Policy</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>20. Changes to This Policy</h2>
       <p>
         We may update this Policy from time to time. The &quot;Last Updated&quot; date at the top indicates
         when it was last revised. We will communicate material changes by reasonable means, which may
@@ -604,14 +604,14 @@ const Privacy = () => {
         to your rights under Applicable Law.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>21. How We Communicate With You About Privacy</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>21. How We Communicate With You About Privacy</h2>
       <p>
         If we need to communicate with you about privacy or security matters, we may do so through the
         email associated with your Account, through in-product notices, or by other reasonable means.
         Please keep your contact information current.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>22. Contact</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>22. Contact</h2>
       <p>
         Questions, comments, or requests regarding this Policy or your Personal Information may be sent to:
         <br />

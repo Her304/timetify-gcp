@@ -649,7 +649,7 @@ const AppShell = ({
     !!currentUser && currentUser.onboarding_completed === false && !loading && !isChatThread;
 
   return (
-    <div className={`flex flex-col w-full ${currentUser ? "bg-cream" : "bg-white"} ${isLandingRoute ? "min-h-screen" : "h-screen overflow-hidden"}`}>
+    <div className={`flex flex-col w-full bg-cream ${isLandingRoute ? "min-h-screen" : "h-screen overflow-hidden"}`}>
       {currentUser ? (
         <HeaderNavApp
           currentUser={currentUser}
