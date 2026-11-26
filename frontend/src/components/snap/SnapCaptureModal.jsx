@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "@/utils/api";
-import { T, FF, Icon, MonoLabel } from "@/components/shared/brand";
+import { T, FF, Icon } from "@/components/shared/brand";
 
 const MAX_VIDEO_MS = 5000;
 const PHOTO_QUALITY = 0.85;
@@ -383,10 +383,10 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
   const remainingMs = Math.max(0, MAX_VIDEO_MS - recordingMs);
   const liveNow = isLiveNow(course);
   const title = lockedFriend
-    ? `snap to @${lockedFriend.username}`
+    ? `Snap to ${lockedFriend.username}`
     : liveNow
-    ? `snap ${course.course?.toLowerCase()}`
-    : "snap now";
+    ? `Snap ${course.course}`
+    : "New snap";
   const friendOptions = (friendsList || [])
     .map((f) => f.friend_details)
     .filter(Boolean);
@@ -414,21 +414,17 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
         {/* header */}
         <div className="flex items-center justify-between px-5 py-4">
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full grid place-items-center text-white"
+            aria-label="Close"
+            className="w-11 h-11 rounded-full grid place-items-center text-white hover:bg-white/20"
             style={{ background: 'rgba(255,255,255,.12)' }}
           >
-            <Icon name="x" size={14} color="#fff"/>
+            <Icon name="x" size={18} color="#fff" stroke={2}/>
           </button>
-          <span style={{ fontFamily: FF.serif, fontSize: 24, letterSpacing: -0.5, color: '#fff' }}>
-            {title}
-          </span>
-          <button
-            className="w-8 h-8 rounded-full grid place-items-center text-white"
-            style={{ background: 'rgba(255,255,255,.12)' }}
-          >
-            <Icon name="bolt" size={14} color="#fff"/>
-          </button>
+          <h2 className="t-display m-0 text-2xl text-white truncate px-2">{title}</h2>
+          {/* Balances the close button so the title stays centred. */}
+          <span className="w-11 h-11" aria-hidden="true" />
         </div>
 
         {/* body */}
@@ -439,18 +435,17 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
           {!restriction && step === "capture" && (
             <div className="flex flex-col">
               <div className="relative px-3">
-                <div className="aspect-[4/5] rounded-2xl relative flex items-center justify-center overflow-hidden" style={{ background: '#2a2226' }}>
+                <div className="aspect-[4/5] rounded-2xl relative flex items-center justify-center overflow-hidden bg-black">
                   {streamError ? (
                     <div className="text-white text-sm text-center px-6 flex flex-col items-center gap-3">
-                      <p>camera blocked: {streamError}</p>
-                      <p className="text-white/60 text-xs">allow camera access in browser settings, then retry — or pick a file from your library.</p>
+                      <p className="m-0 text-[15px] font-semibold">Timetify can't use your camera</p>
+                      <p className="m-0 text-white/70 text-[13px]">Allow camera access in your browser settings and try again, or pick a photo or video instead.</p>
                       <button
                         type="button"
                         onClick={openLibrary}
-                        className="mt-2 px-4 py-2 rounded-full text-xs font-bold lowercase"
-                        style={{ background: T.coral, color: '#fff' }}
+                        className="mt-2 min-h-[44px] px-5 rounded-full text-[15px] font-semibold bg-white text-ink"
                       >
-                        upload from library
+                        Choose a file
                       </button>
                     </div>
                   ) : (
@@ -468,9 +463,9 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                       className="absolute top-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full flex items-center gap-2 text-xs"
                       style={{ background: 'rgba(0,0,0,.45)', backdropFilter: 'blur(8px)' }}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: T.coral }}/>
-                      <span style={{ fontFamily: FF.mono, letterSpacing: 1, textTransform: 'uppercase' }}>
-                        {course.course?.toLowerCase()} · live
+                      <span className="w-2 h-2 rounded-full" style={{ background: T.marigold }}/>
+                      <span style={{ fontFamily: FF.mono }}>
+                        {course.course} · in class now
                       </span>
                     </div>
                   )}
@@ -478,38 +473,37 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                   {recording && (
                     <div
                       className="absolute top-14 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full flex items-center gap-2 text-xs"
-                      style={{ background: T.coral, color: '#fff', fontFamily: FF.mono, letterSpacing: 1 }}
+                      style={{ background: T.exam, color: '#fff', fontFamily: FF.mono }}
                     >
                       <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                      REC · {(remainingMs / 1000).toFixed(1)}S
+                      Recording · {(remainingMs / 1000).toFixed(1)} s left
                     </div>
                   )}
                 </div>
               </div>
 
               {/* mode chip row */}
-              <div className="flex items-center justify-center gap-5 mt-5"
-                   style={{ fontFamily: FF.mono, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase' }}>
-                <button
-                  onClick={() => switchMode("photo")}
-                  disabled={recording}
-                  style={{ color: mode === "photo" ? T.coral : 'rgba(255,255,255,.5)', fontWeight: mode === "photo" ? 600 : 400 }}
-                >
-                  photo
-                </button>
-                <button
-                  onClick={() => switchMode("video")}
-                  disabled={recording}
-                  style={{ color: mode === "video" ? T.coral : 'rgba(255,255,255,.5)', fontWeight: mode === "video" ? 600 : 400 }}
-                >
-                  video
-                </button>
+              <div role="group" aria-label="Camera mode" className="flex items-center justify-center gap-1 mt-4 mx-auto p-1 rounded-full bg-white/10">
+                {[["photo", "Photo"], ["video", "Video"]].map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mode === m}
+                    onClick={() => switchMode(m)}
+                    disabled={recording}
+                    className={`min-h-[36px] px-4 rounded-full text-[15px] font-semibold transition-colors ${mode === m ? "bg-white text-ink" : "text-white/70 hover:text-white"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
 
               {/* capture controls */}
               <div className="flex items-center justify-center py-5">
                 {mode === "photo" ? (
                   <button
+                    type="button"
+                    aria-label="Take photo"
                     onClick={capturePhoto}
                     disabled={!stream || !!streamError}
                     className="rounded-full grid place-items-center disabled:opacity-50"
@@ -518,24 +512,22 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                       background: 'transparent', border: '3px solid #fff',
                     }}
                   >
-                    <div
-                      className="rounded-full w-full h-full"
-                      style={{ background: T.coral, boxShadow: '0 0 24px rgba(237,106,74,.5)' }}
-                    />
+                    <div className="rounded-full w-full h-full bg-white" />
                   </button>
                 ) : recording ? (
                   <button
+                    type="button"
+                    aria-label="Stop recording"
                     onClick={stopRecording}
                     className="rounded-full grid place-items-center"
                     style={{ width: 78, height: 78, padding: 5, background: 'transparent', border: '3px solid #fff' }}
                   >
-                    <div
-                      className="rounded-md w-1/2 h-1/2"
-                      style={{ background: T.coral }}
-                    />
+                    <div className="rounded-md w-1/2 h-1/2" style={{ background: T.exam }} />
                   </button>
                 ) : (
                   <button
+                    type="button"
+                    aria-label="Start recording"
                     onClick={startRecording}
                     disabled={!stream || !!streamError}
                     className="rounded-full grid place-items-center disabled:opacity-50"
@@ -544,10 +536,7 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                       background: 'transparent', border: '3px solid #fff',
                     }}
                   >
-                    <div
-                      className="rounded-full w-full h-full"
-                      style={{ background: T.coral, boxShadow: '0 0 24px rgba(237,106,74,.5)' }}
-                    />
+                    <div className="rounded-full w-full h-full" style={{ background: T.exam }} />
                   </button>
                 )}
               </div>
@@ -560,24 +549,17 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                   <button
                     type="button"
                     onClick={openLibrary}
-                    className="text-[11px] lowercase hover:opacity-90"
-                    style={{
-                      fontFamily: FF.mono,
-                      letterSpacing: 1,
-                      color: 'rgba(255,255,255,.55)',
-                      textDecoration: 'underline',
-                      textUnderlineOffset: 3,
-                    }}
+                    className="min-h-[44px] text-[15px] font-semibold text-white/75 hover:text-white underline underline-offset-4"
                   >
-                    or upload from library
+                    Or choose a file
                   </button>
                 </div>
               )}
 
               {errorMsg && step === "capture" && (
                 <div
-                  className="mx-5 mb-4 text-xs p-3 rounded-2xl lowercase"
-                  style={{ background: 'rgba(237,106,74,.18)', color: '#fff', border: `1px solid ${T.coral}` }}
+                  role="alert"
+                  className="mx-5 mb-4 text-[15px] px-4 py-3 rounded-2xl bg-exam-light text-exam-dark"
                 >
                   {errorMsg}
                 </div>
@@ -590,7 +572,7 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
               <div className="px-3">
                 <div className="aspect-[4/5] rounded-2xl flex items-center justify-center overflow-hidden bg-black">
                   {mode === "photo" ? (
-                    <img src={previewUrl} alt="preview" className="w-full h-full object-cover" />
+                    <img src={previewUrl} alt="Your snap" className="w-full h-full object-cover" />
                   ) : (
                     <video src={previewUrl} className="w-full h-full object-cover" controls playsInline />
                   )}
@@ -598,18 +580,19 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
               </div>
               <div className="px-5 py-4 flex items-center justify-between gap-3">
                 <button
+                  type="button"
                   onClick={retake}
-                  className="px-5 py-2 rounded-full text-sm font-semibold"
-                  style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}
+                  className="min-h-[44px] px-5 rounded-full text-[15px] font-semibold text-white hover:bg-white/20"
+                  style={{ background: 'rgba(255,255,255,.12)' }}
                 >
-                  retake
+                  Retake
                 </button>
                 <button
+                  type="button"
                   onClick={() => setStep("details")}
-                  className="px-5 py-2 rounded-full text-sm font-bold"
-                  style={{ background: T.coral, color: '#fff' }}
+                  className="min-h-[44px] px-5 rounded-full text-[15px] font-semibold bg-white text-ink hover:bg-sand"
                 >
-                  continue →
+                  Next
                 </button>
               </div>
             </div>
@@ -618,66 +601,58 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
           {!restriction && step === "details" && (
             <div className="p-5 flex flex-col gap-4">
               <div>
-                <MonoLabel color="rgba(255,255,255,.6)">caption</MonoLabel>
+                <label htmlFor="snap-caption" className="text-sm font-semibold text-white">Caption</label>
                 <textarea
+                  id="snap-caption"
                   value={caption}
                   onChange={(e) => setCaption(clampWords(e.target.value, CAPTION_MAX_WORDS))}
                   rows={2}
-                  placeholder="say something…"
-                  className="mt-2 w-full p-3 rounded-2xl outline-none text-sm"
+                  placeholder="Say something…"
+                  className="mt-2 w-full p-3 rounded-2xl outline-none text-base placeholder:text-white/40 focus:border-white"
                   style={{
                     background: 'rgba(255,255,255,.08)', color: '#fff',
                     border: '1px solid rgba(255,255,255,.15)',
                   }}
                 />
-                <div className="text-[10px] text-right" style={{ color: 'rgba(255,255,255,.5)', fontFamily: FF.mono }}>
+                <div className="text-xs text-right mt-1" style={{ color: 'rgba(255,255,255,.6)', fontFamily: FF.mono }}>
                   {countWords(caption)}/{CAPTION_MAX_WORDS} words
                 </div>
               </div>
 
               {lockedFriend ? (
                 <div>
-                  <MonoLabel color="rgba(255,255,255,.6)">audience</MonoLabel>
-                  <div
-                    className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
-                    style={{ background: T.coral, color: "#fff" }}
-                  >
-                    to @{lockedFriend.username}
+                  <span className="text-sm font-semibold text-white">Who sees it</span>
+                  <div className="mt-2 inline-flex items-center gap-2 min-h-[36px] px-3.5 rounded-full text-[15px] font-semibold bg-white text-ink">
+                    Just {lockedFriend.username}
                   </div>
                 </div>
               ) : (
               <div>
-                <MonoLabel color="rgba(255,255,255,.6)">audience</MonoLabel>
-                <div className="mt-2 flex gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-white">Who sees it</span>
+                <div role="group" aria-label="Who sees it" className="mt-2 flex gap-2 flex-wrap">
                   <button
                     onClick={() => setAudienceType("all")}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium"
-                    style={{
-                      background: audienceType === "all" ? T.coral : 'rgba(255,255,255,.08)',
-                      color: '#fff',
-                    }}
+                    type="button"
+                    aria-pressed={audienceType === "all"}
+                    className={`min-h-[40px] px-4 rounded-full text-[15px] font-semibold ${audienceType === "all" ? "bg-white text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
                   >
-                    all friends
+                    All friends
                   </button>
                   <button
                     onClick={() => setAudienceType("selected")}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium"
-                    style={{
-                      background: audienceType === "selected" ? T.coral : 'rgba(255,255,255,.08)',
-                      color: '#fff',
-                    }}
+                    type="button"
+                    aria-pressed={audienceType === "selected"}
+                    className={`min-h-[40px] px-4 rounded-full text-[15px] font-semibold ${audienceType === "selected" ? "bg-white text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
                   >
-                    selected
+                    Some friends
                   </button>
                   <button
                     onClick={() => setAudienceType("group")}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium"
-                    style={{
-                      background: audienceType === "group" ? T.coral : 'rgba(255,255,255,.08)',
-                      color: '#fff',
-                    }}
+                    type="button"
+                    aria-pressed={audienceType === "group"}
+                    className={`min-h-[40px] px-4 rounded-full text-[15px] font-semibold ${audienceType === "group" ? "bg-white text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
                   >
-                    group
+                    A group
                   </button>
                 </div>
                 {audienceType === "group" && (
@@ -687,7 +662,7 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                   >
                     {chatGroups.length === 0 && groups.length === 0 ? (
                       <p className="text-xs p-2" style={{ color: 'rgba(255,255,255,.55)' }}>
-                        no groups yet — start a group chat from /feed or create a snap group in /profile.
+                        No groups yet. Start a group chat from the Feed, or make a snap group on your Profile.
                       </p>
                     ) : (
                       <>
@@ -699,13 +674,10 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                               onClick={() => setSelectedGroup(
                                 picked ? null : { kind: "chat", id: c.id }
                               )}
-                              className="px-2.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5"
-                              style={{
-                                background: picked ? T.coral : 'rgba(255,255,255,.08)',
-                                color: '#fff',
-                                border: picked ? 'none' : '1px solid rgba(255,255,255,.15)',
-                              }}
-                              title="chat group"
+                              type="button"
+                              aria-pressed={picked}
+                              className={`min-h-[40px] px-3.5 rounded-full text-[15px] flex items-center gap-1.5 ${picked ? "bg-white text-ink font-semibold" : "bg-white/10 text-white border border-white/15"}`}
+                              title="Group chat"
                             >
                               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
@@ -722,12 +694,9 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                               onClick={() => setSelectedGroup(
                                 picked ? null : { kind: "snap_group", id: g.id }
                               )}
-                              className="px-2.5 py-1.5 rounded-full text-xs font-medium"
-                              style={{
-                                background: picked ? T.coral : 'rgba(255,255,255,.08)',
-                                color: '#fff',
-                                border: picked ? 'none' : '1px solid rgba(255,255,255,.15)',
-                              }}
+                              type="button"
+                              aria-pressed={picked}
+                              className={`min-h-[40px] px-3.5 rounded-full text-[15px] ${picked ? "bg-white text-ink font-semibold" : "bg-white/10 text-white border border-white/15"}`}
                             >
                               {g.name} · {g.member_count}
                             </button>
@@ -744,22 +713,22 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                   >
                     {friendOptions.length === 0 ? (
                       <p className="text-xs p-2" style={{ color: 'rgba(255,255,255,.55)' }}>
-                        no friends yet — add some to use this option.
+                        No friends yet. Add some to pick who sees it.
                       </p>
                     ) : (
                       friendOptions.map((f) => (
                         <label
                           key={f.id}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-xl cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 min-h-[44px] rounded-xl cursor-pointer"
                           style={{ background: 'rgba(255,255,255,.05)' }}
                         >
                           <input
                             type="checkbox"
                             checked={selectedIds.has(f.id)}
                             onChange={() => toggleFriend(f.id)}
-                            style={{ accentColor: T.coral }}
+                            style={{ accentColor: T.cobalt, width: 18, height: 18 }}
                           />
-                          <span className="text-xs text-white" style={{ fontFamily: FF.mono }}>@{f.username}</span>
+                          <span className="text-[15px] text-white">{f.username}</span>
                         </label>
                       ))
                     )}
@@ -770,8 +739,8 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
 
               {errorMsg && (
                 <div
-                  className="text-xs p-3 rounded-2xl"
-                  style={{ background: T.coralLt + "55", color: T.coralLt, border: `1px solid ${T.coral}` }}
+                  role="alert"
+                  className="text-[15px] px-4 py-3 rounded-2xl bg-exam-light text-exam-dark"
                 >
                   {errorMsg}
                 </div>
@@ -779,11 +748,12 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
 
               <div className="flex items-center justify-between">
                 <button
+                  type="button"
                   onClick={retake}
-                  className="px-5 py-2 rounded-full text-sm font-semibold"
-                  style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}
+                  className="min-h-[44px] px-5 rounded-full text-[15px] font-semibold text-white hover:bg-white/20"
+                  style={{ background: 'rgba(255,255,255,.12)' }}
                 >
-                  retake
+                  Retake
                 </button>
                 <button
                   onClick={submit}
@@ -792,10 +762,9 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
                     || (audienceType === "selected" && selectedIds.size === 0)
                     || (audienceType === "group" && !selectedGroup)
                   }
-                  className="px-5 py-2 rounded-full text-sm font-bold disabled:opacity-50"
-                  style={{ background: T.coral, color: '#fff' }}
+                  className="min-h-[44px] px-6 rounded-full text-[15px] font-semibold bg-cobalt text-white hover:bg-cobalt-dark disabled:opacity-50"
                 >
-                  {submitting ? "posting…" : "post →"}
+                  {submitting ? "Posting…" : "Post"}
                 </button>
               </div>
             </div>
@@ -810,31 +779,29 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
 // snap-posting privileges are revoked. Same shape backend returns from
 // `/api/restrictions/my/` and from 403 `/api/snaps/` responses.
 const formatRestrictionExpiry = (iso) => {
-  if (!iso) return "until an admin lifts it";
+  if (!iso) return "until we lift it";
   const d = new Date(iso);
-  const date = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  return `until ${date}, ${time}`;
+  const date = d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `on ${date} at ${time}`;
 };
 
 const RestrictionBanner = ({ restriction, onClose }) => (
   <div className="p-6 flex flex-col items-center text-center gap-3">
-    <div className="w-14 h-14 rounded-full grid place-items-center" style={{ background: 'rgba(237,106,74,.18)', border: `1px solid ${T.coral}` }}>
-      <Icon name="lock" size={22} color={T.coral} />
-    </div>
-    <div style={{ fontFamily: FF.serif, fontSize: 22, letterSpacing: -0.4, color: '#fff' }}>
-      snap posting restricted
-    </div>
-    <p className="text-sm max-w-xs" style={{ color: 'rgba(255,255,255,.7)' }}>
-      you can't post snaps right now after a moderation action on prior content.
-      this is offense #{restriction.offense_count || "?"} — restriction lifts {formatRestrictionExpiry(restriction.expires_at)}.
+    <span className="w-14 h-14 rounded-full grid place-items-center bg-exam-light text-exam">
+      <Icon name="lock" size={24} stroke={2} />
+    </span>
+    <h3 className="t-display m-0 text-[22px] text-white">You can't post snaps right now</h3>
+    <p className="m-0 text-[15px] max-w-xs text-white/75">
+      This follows a moderation decision about something you posted (offence {restriction.offense_count || "?"}).
+      You can post again {formatRestrictionExpiry(restriction.expires_at)}.
     </p>
     <button
+      type="button"
       onClick={onClose}
-      className="mt-2 px-5 py-2 rounded-full text-sm font-bold lowercase"
-      style={{ background: T.coral, color: "#fff" }}
+      className="mt-2 min-h-[44px] px-6 rounded-full text-[15px] font-semibold bg-white text-ink"
     >
-      got it
+      OK
     </button>
   </div>
 );

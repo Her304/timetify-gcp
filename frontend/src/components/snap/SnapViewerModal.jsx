@@ -18,10 +18,11 @@ const timeAgo = (iso) => {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
   if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return `${m} min ago`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
+  if (h < 24) return `${h} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
 };
 
 const toMinutes = (hhmm) => {
@@ -147,8 +148,8 @@ export default function SnapViewerModal({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (data.detail === "not_friends") setChatError("can't reply — not friends");
-        else if (data.detail === "blocked") setChatError("messaging blocked");
-        else setChatError("couldn't open chat");
+        else if (data.detail === "blocked") setChatError("You can't message each other.");
+        else setChatError("Couldn't open the chat.");
         setReplyOpen(false);
         return;
       }
@@ -180,9 +181,9 @@ export default function SnapViewerModal({
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.detail === "blocked") setChatError("messaging blocked");
-        else if (data.detail === "restricted") setChatError("messaging restricted");
-        else setChatError(data.detail || "send failed");
+        if (data.detail === "blocked") setChatError("You can't message each other.");
+        else if (data.detail === "restricted") setChatError("Messaging is paused on your account.");
+        else setChatError(data.detail || "Couldn't send. Try again.");
         setSending(false);
         return;
       }
@@ -213,13 +214,13 @@ export default function SnapViewerModal({
     }
   };
 
-  const avatarLetter = (current.uploader_username || "?")[0].toLowerCase();
+  const avatarLetter = (current.uploader_username || "?")[0].toUpperCase();
   const mediaUrl = resolveMediaUrl(current.media_url);
   const duringClass = course
     ? wasDuringClass(current.created_at, course.start_time, course.end_time)
     : false;
   const duringClassLabel = duringClass
-    ? `snap from ${(course.base_course || course.course || courseLabel)?.toLowerCase()}`
+    ? `In ${course.base_course || course.course || courseLabel}`
     : null;
 
   return (
@@ -233,27 +234,27 @@ export default function SnapViewerModal({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onSelectPrev && onSelectPrev(); }}
-          title={`@${prevTile.username}`}
+          aria-label={`Previous: ${prevTile.username}'s snaps`}
           className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 hover:opacity-80 transition-opacity"
         >
           <ProfileAvatar
             profilePictureUrl={prevTile.friend?.profile_picture_url}
-            name={prevTile.username[0].toLowerCase()}
-            bg={T.coral} fg="#fff" size={52} ring={T.coral}
+            name={prevTile.username[0].toUpperCase()}
+            size={52} ring="#fff"
           />
         </button>
       ) : onAdd ? (
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onAdd(); }}
-          title="Add a snap"
+          aria-label="Post a snap"
           className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 hover:opacity-80 transition-opacity"
         >
-          <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center" style={{ background: T.coral }}>
+          <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center" style={{ background: T.cobalt }}>
             <ArOnYouIcon className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
             <span
               className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold leading-none"
-              style={{ background: T.lime, color: T.ink, border: '2px solid rgba(0,0,0,0.85)' }}
+              style={{ background: '#fff', color: T.ink, border: '2px solid rgba(0,0,0,0.85)' }}
             >+</span>
           </div>
         </button>
@@ -263,13 +264,13 @@ export default function SnapViewerModal({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onSelectNext && onSelectNext(); }}
-          title={`@${nextTile.username}`}
+          aria-label={`Next: ${nextTile.username}'s snaps`}
           className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 hover:opacity-80 transition-opacity"
         >
           <ProfileAvatar
             profilePictureUrl={nextTile.friend?.profile_picture_url}
-            name={nextTile.username[0].toLowerCase()}
-            bg={T.coral} fg="#fff" size={52} ring={T.coral}
+            name={nextTile.username[0].toUpperCase()}
+            size={52} ring="#fff"
           />
         </button>
       )}
@@ -286,25 +287,30 @@ export default function SnapViewerModal({
       >
         {/* header */}
         <div className="flex items-center gap-3 px-4 py-3">
-          <ProfileAvatar profilePictureUrl={current.uploader_profile_picture_url} name={avatarLetter} bg={T.lime} fg={T.ink} size={38} ring={T.coral}/>
+          <ProfileAvatar
+            profilePictureUrl={current.uploader_profile_picture_url}
+            name={avatarLetter}
+            bg={current.is_mine ? T.cobalt : T.friend}
+            fg={current.is_mine ? T.sand : T.ink}
+            size={40}
+          />
           <div className="flex-1 min-w-0">
-            <div className="text-base font-semibold text-white truncate" style={{ letterSpacing: -0.2 }}>
-              @{current.uploader_username}
-              {current.is_mine && <span className="text-xs ml-1" style={{ color: 'rgba(255,255,255,.5)' }}>(you)</span>}
+            <div className="text-[15px] font-semibold text-white truncate">
+              {current.uploader_username}
+              {current.is_mine && <span className="font-normal text-white/60"> (you)</span>}
             </div>
-            <div className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,.6)', fontFamily: FF.mono }}>
-              {courseLabel?.toLowerCase()} · {timeAgo(current.created_at)}
-              {duringClassLabel && (
-                <span className="ml-1" style={{ color: T.coral }}>· {duringClassLabel}</span>
-              )}
+            <div className="text-[13px] truncate text-white/70">
+              {[String(courseLabel || "").replace(/^@/, "") !== current.uploader_username ? courseLabel : null, timeAgo(current.created_at), duringClassLabel].filter(Boolean).join(" · ")}
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full grid place-items-center"
+            aria-label="Close"
+            className="w-11 h-11 rounded-full grid place-items-center hover:bg-white/25"
             style={{ background: 'rgba(255,255,255,.15)' }}
           >
-            <Icon name="x" size={16} color="#fff"/>
+            <Icon name="x" size={18} color="#fff" stroke={2}/>
           </button>
         </div>
 
@@ -312,7 +318,7 @@ export default function SnapViewerModal({
         <div className="px-3">
           <div className="aspect-[4/5] rounded-2xl relative flex items-center justify-center overflow-hidden bg-black">
             {current.media_type === "photo" ? (
-              <img src={mediaUrl} alt="snap" className="w-full h-full object-contain" />
+              <img src={mediaUrl} alt={current.caption || `Snap from ${current.uploader_username}`} className="w-full h-full object-contain" />
             ) : (
               <video src={mediaUrl} className="w-full h-full object-contain" controls autoPlay playsInline />
             )}
@@ -322,7 +328,8 @@ export default function SnapViewerModal({
                 <button
                   onClick={() => go(-1)}
                   disabled={idx === 0}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full grid place-items-center disabled:opacity-30"
+                  type="button"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full grid place-items-center disabled:opacity-30"
                   style={{ background: 'rgba(0,0,0,.5)', color: '#fff', backdropFilter: 'blur(6px)' }}
                   aria-label="Previous"
                 >
@@ -331,15 +338,16 @@ export default function SnapViewerModal({
                 <button
                   onClick={() => go(1)}
                   disabled={idx === ordered.length - 1}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full grid place-items-center disabled:opacity-30"
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full grid place-items-center disabled:opacity-30"
                   style={{ background: 'rgba(0,0,0,.5)', color: '#fff', backdropFilter: 'blur(6px)' }}
                   aria-label="Next"
                 >
                   <Icon name="chevR" size={18} color="#fff"/>
                 </button>
                 <div
-                  className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px]"
-                  style={{ background: 'rgba(0,0,0,.55)', color: '#fff', fontFamily: FF.mono, letterSpacing: 0.5 }}
+                  className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs"
+                  style={{ background: 'rgba(0,0,0,.55)', color: '#fff', fontFamily: FF.mono }}
                 >
                   {idx + 1} / {ordered.length}
                 </div>
@@ -350,7 +358,7 @@ export default function SnapViewerModal({
 
         {/* caption */}
         {current.caption && (
-          <div className="px-5 py-3 text-base whitespace-pre-wrap" style={{ fontFamily: FF.serif, lineHeight: 1.25, letterSpacing: -0.2, color: '#fff' }}>
+          <div className="px-5 py-3 text-[17px] whitespace-pre-wrap text-white t-display" style={{ lineHeight: 1.3 }}>
             {current.caption}
           </div>
         )}
@@ -361,38 +369,35 @@ export default function SnapViewerModal({
             <button
               onClick={deleteSnap}
               disabled={deleting}
-              className="px-4 py-2 rounded-full text-xs font-semibold disabled:opacity-50 flex items-center gap-1.5 lowercase"
-              style={{ background: 'rgba(237,106,74,.18)', color: T.coral, border: `1px solid ${T.coral}` }}
+              type="button"
+              className="min-h-[44px] px-4 rounded-full text-[15px] font-semibold disabled:opacity-50 flex items-center gap-2 bg-white/10 text-white border border-white/20 hover:bg-exam hover:border-exam"
             >
-              <Icon name="trash" size={12} color={T.coral}/>
-              {deleting ? "deleting…" : "delete"}
+              <Icon name="trash" size={16} color="#fff" stroke={2}/>
+              {deleting ? "Deleting…" : "Delete"}
             </button>
           ) : (
             <>
               <button
                 onClick={openReplyPanel}
                 disabled={chatLoading}
-                className="px-3 py-2 rounded-full text-xs font-medium lowercase flex items-center gap-1.5 disabled:opacity-60 hover:opacity-90 transition-opacity"
-                style={{ background: 'rgba(255,255,255,.08)', color: '#fff', border: '1px solid rgba(255,255,255,.16)' }}
+                type="button"
+                className="min-h-[44px] px-4 rounded-full text-[15px] font-semibold flex items-center gap-2 disabled:opacity-60 bg-white text-ink hover:bg-sand"
               >
-                <Icon name="msg" size={11} color="#fff" />
-                {chatLoading ? "opening…" : `reply to @${current.uploader_username}`}
+                <Icon name="msg" size={16} stroke={2} />
+                {chatLoading ? "Opening…" : `Reply to ${current.uploader_username}`}
               </button>
               {chatError && (
-                <span
-                  className="text-[10px] lowercase px-2 py-1 rounded-full self-center"
-                  style={{ background: 'rgba(237,106,74,.18)', color: '#fff', border: `1px solid ${T.coral}`, fontFamily: FF.mono, letterSpacing: 0.4 }}
-                >
+                <span role="alert" className="text-[13px] px-3 py-1.5 rounded-full self-center bg-exam-light text-exam-dark">
                   {chatError}
                 </span>
               )}
               <button
                 onClick={() => setReportOpen(true)}
-                className="px-3 py-2 rounded-full text-xs font-medium lowercase flex items-center gap-1.5 hover:opacity-90 transition-opacity"
-                style={{ background: 'rgba(255,255,255,.08)', color: '#fff', border: '1px solid rgba(255,255,255,.16)' }}
+                type="button"
+                className="min-h-[44px] px-4 rounded-full text-[15px] font-semibold flex items-center gap-2 bg-white/10 text-white border border-white/20 hover:bg-white/20"
               >
-                <Icon name="flag" size={11} color="#fff" />
-                report
+                <Icon name="flag" size={16} color="#fff" stroke={2} />
+                Report
               </button>
             </>
           )}
@@ -415,10 +420,11 @@ export default function SnapViewerModal({
                   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendReply(); }
                   if (e.key === "Escape") setReplyOpen(false);
                 }}
-                placeholder={`reply to @${current.uploader_username}…`}
+                placeholder={`Reply to ${current.uploader_username}…`}
+                aria-label={`Reply to ${current.uploader_username}`}
                 autoFocus
                 rows={1}
-                className="flex-1 px-4 py-2.5 rounded-2xl text-sm outline-none resize-none"
+                className="flex-1 px-4 py-2.5 rounded-[22px] text-base outline-none resize-none placeholder:text-white/40"
                 style={{
                   background: 'rgba(255,255,255,.10)', color: '#fff',
                   border: '1px solid rgba(255,255,255,.18)', fontFamily: FF.sans,
@@ -428,9 +434,10 @@ export default function SnapViewerModal({
               <button
                 onClick={sendReply}
                 disabled={sending || !replyText.trim() || !sentRoomId}
-                className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-40"
-                style={{ background: T.coral, color: '#fff' }}
-                aria-label="send reply"
+                type="button"
+                className="w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-40 shrink-0"
+                style={{ background: T.cobalt, color: '#fff' }}
+                aria-label="Send reply"
               >
                 {sending ? (
                   <span style={{ fontSize: 11, fontFamily: FF.mono }}>…</span>
@@ -442,21 +449,22 @@ export default function SnapViewerModal({
               </button>
               <button
                 onClick={() => { setReplyOpen(false); setChatError(null); }}
-                className="w-9 h-9 rounded-full flex items-center justify-center"
+                type="button"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
                 style={{ background: 'rgba(255,255,255,.08)', color: '#fff', border: '1px solid rgba(255,255,255,.16)' }}
-                aria-label="close reply"
+                aria-label="Close reply"
               >
-                <Icon name="x" size={14} color="#fff" />
+                <Icon name="x" size={16} color="#fff" stroke={2} />
               </button>
             </div>
             {chatError && (
-              <div className="mt-2 text-[10px] lowercase" style={{ color: T.coral, fontFamily: FF.mono, letterSpacing: 0.4 }}>
+              <div role="alert" className="mt-2 text-[13px] text-[#F7D9DC]">
                 {chatError}
               </div>
             )}
             {replyText.length > MESSAGE_MAX_LEN - 200 && (
-              <div className="mt-1.5 text-[10px] lowercase text-right" style={{ color: 'rgba(255,255,255,.5)', fontFamily: FF.mono }}>
-                {MESSAGE_MAX_LEN - replyText.length} chars left
+              <div className="mt-1.5 text-xs text-right" style={{ color: 'rgba(255,255,255,.6)', fontFamily: FF.mono }}>
+                {MESSAGE_MAX_LEN - replyText.length} characters left
               </div>
             )}
           </div>
@@ -466,21 +474,18 @@ export default function SnapViewerModal({
             timeout in sendReply(). Opacity transition fades it out smoothly
             when sentToast flips back to false. */}
         <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full text-xs lowercase pointer-events-none transition-opacity duration-500"
-          style={{
-            background: 'rgba(0,0,0,.6)', color: '#fff',
-            border: `1px solid ${T.coral}`, fontFamily: FF.mono, letterSpacing: 0.6,
-            opacity: sentToast ? 1 : 0,
-          }}
+          role="status"
+          className="absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-[13px] font-semibold pointer-events-none transition-opacity duration-500 bg-cobalt text-white"
+          style={{ opacity: sentToast ? 1 : 0 }}
         >
-          sent ✓
+          {sentToast ? "Sent" : ""}
         </div>
       </div>
       {reportOpen && (
         <ReportModal
           contentType="snap"
           targetId={current.id}
-          targetLabel={`@${current.uploader_username}'s snap`}
+          targetLabel={`${current.uploader_username}'s snap`}
           onClose={() => setReportOpen(false)}
         />
       )}
