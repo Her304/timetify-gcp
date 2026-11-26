@@ -680,7 +680,7 @@ const AppShell = ({
         <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event" && !isOwnLayoutRoute) || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
           {/* Required by the lazy() route components above. */}
           <Suspense
-            fallback={<p className="text-center text-sm text-ink-60 py-16">loading…</p>}
+            fallback={<p className="text-center text-[15px] text-ink-60 py-16">Loading…</p>}
           >
           <Routes>
             <Route

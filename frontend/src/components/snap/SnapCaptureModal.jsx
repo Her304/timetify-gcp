@@ -119,7 +119,7 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
     e.target.value = ""; // reset so picking the same file twice still fires
     if (!file) return;
     if (file.size > SNAP_MAX_BYTES) {
-      setErrorMsg("file too large — max 20 MB");
+      setErrorMsg("That file is too big. The limit is 20 MB.");
       return;
     }
     const mime = (file.type || "").split(";")[0].trim();
@@ -127,7 +127,7 @@ export default function SnapCaptureModal({ course, friendsList, presetAudience, 
     if (SNAP_MIME_PHOTO.includes(mime)) nextMode = "photo";
     else if (SNAP_MIME_VIDEO.includes(mime)) nextMode = "video";
     else {
-      setErrorMsg("unsupported file type — pick a jpg/png or mp4/mov/webm");
+      setErrorMsg("Pick a JPG or PNG photo, or an MP4, MOV or WebM video.");
       return;
     }
     setErrorMsg(null);

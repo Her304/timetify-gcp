@@ -147,7 +147,7 @@ export default function SnapViewerModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.detail === "not_friends") setChatError("can't reply — not friends");
+        if (data.detail === "not_friends") setChatError("You can only reply to friends.");
         else if (data.detail === "blocked") setChatError("You can't message each other.");
         else setChatError("Couldn't open the chat.");
         setReplyOpen(false);
@@ -155,7 +155,7 @@ export default function SnapViewerModal({
       }
       setSentRoomId(data.id);
     } catch {
-      setChatError("network error");
+      setChatError("Couldn't reach Timetify. Try again.");
       setReplyOpen(false);
     } finally {
       setChatLoading(false);
@@ -192,7 +192,7 @@ export default function SnapViewerModal({
       setSentToast(true);
       window.setTimeout(() => setSentToast(false), 1400);
     } catch {
-      setChatError("network error");
+      setChatError("Couldn't reach Timetify. Try again.");
     } finally {
       setSending(false);
     }
