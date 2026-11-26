@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { T, FF, ProfileAvatar, Icon, MonoLabel } from "@/components/shared/brand";
-import { colorForUser } from "./utils";
+import { T, ProfileAvatar, Icon } from "@/components/shared/brand";
+import { btnClass } from "@/components/shared/ui";
 
 // Unified people finder. Replaces the old chat-only search box: one input that
 // searches everyone, then splits results into known friends (status === 1) and
@@ -8,112 +8,63 @@ import { colorForUser } from "./utils";
 // `value`/`onChange` are owned by the parent so it can hide the default feed
 // while a query is active.
 
-const subtitleFor = (u) =>
-  [u.major, u.university].filter(Boolean).join(" • ");
+const subtitleFor = (u) => [u.major, u.university].filter(Boolean).join(" · ");
+
+const rowCls = "w-full min-h-[68px] px-4 py-3 flex items-center gap-3 bg-white rounded-3xl shadow-float";
+
+function Who({ user, fallback }) {
+  return (
+    <>
+      <ProfileAvatar profilePictureUrl={user.profile_picture_url} name={user.username[0].toUpperCase()} size={44} />
+      <span className="flex-1 min-w-0 flex flex-col">
+        <span className="text-[15px] font-semibold truncate">{user.username}</span>
+        <span className="text-[13px] text-ink-60 truncate">{subtitleFor(user) || fallback}</span>
+      </span>
+    </>
+  );
+}
 
 function FriendRow({ user, onChat, onSnap, busyChat }) {
-  const bg = colorForUser(user.username);
   return (
-    <div className="w-full px-4 py-3 flex items-center gap-3 bg-white border border-ink-8 rounded-2xl">
-      <ProfileAvatar
-        profilePictureUrl={user.profile_picture_url}
-        name={user.username.slice(0, 2).toLowerCase()}
-        bg={bg}
-        fg={bg === T.coral ? "#fff" : T.ink}
-        size={44}
-      />
-      <div className="flex-1 min-w-0">
-        <div
-          className="text-base text-ink leading-tight lowercase truncate"
-          style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}
-        >
-          {user.username}
-        </div>
-        <div
-          className="text-xs text-ink-60 truncate mt-0.5 lowercase"
-          style={{ fontFamily: FF.sans }}
-        >
-          {subtitleFor(user) || "friend"}
-        </div>
-      </div>
+    <li className={rowCls}>
+      <Who user={user} fallback="Friend" />
       <button
         type="button"
         onClick={() => onChat(user)}
         disabled={busyChat}
-        aria-label={`chat with ${user.username}`}
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 disabled:opacity-50"
-        style={{ background: T.ink }}
+        aria-label={`Chat with ${user.username}`}
+        className="w-11 h-11 rounded-full bg-ink text-sand inline-flex items-center justify-center shrink-0 disabled:opacity-50 hover:bg-black"
       >
-        {busyChat ? (
-          <span className="inline-block w-4 h-4 rounded-full border-2 border-cream/40 border-t-cream animate-spin" />
-        ) : (
-          <Icon name="msg" size={16} color={T.cream} />
-        )}
+        {busyChat
+          ? <span className="inline-block w-4 h-4 rounded-full border-2 border-sand/40 border-t-sand animate-spin" />
+          : <Icon name="msg" size={18} stroke={2} />}
       </button>
       <button
         type="button"
         onClick={() => onSnap(user)}
-        aria-label={`send a snap to ${user.username}`}
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-        style={{ background: T.coral }}
+        aria-label={`Send a snap to ${user.username}`}
+        className="w-11 h-11 rounded-full bg-cobalt text-white inline-flex items-center justify-center shrink-0 hover:bg-cobalt-dark"
       >
-        <Icon name="cam" size={16} color="#fff" />
+        <Icon name="cam" size={18} stroke={2} />
       </button>
-    </div>
+    </li>
   );
 }
 
 function StrangerRow({ user, onConnect }) {
-  const bg = colorForUser(user.username);
-  let action;
-  if (user.status === 0) {
-    action = (
-      <span className="text-xs text-ink-60 lowercase pr-2 whitespace-nowrap">
-        pending
-      </span>
-    );
-  } else {
-    action = (
-      <button
-        type="button"
-        onClick={() => onConnect(user.id)}
-        aria-label={`connect with ${user.username}`}
-        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold flex-shrink-0 lowercase"
-        style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-      >
-        <Icon name="plus" size={15} color="#fff" />
-        connect
-      </button>
-    );
-  }
   return (
-    <div className="w-full px-4 py-3 flex items-center gap-3 bg-white border border-ink-8 rounded-2xl">
-      <ProfileAvatar
-        profilePictureUrl={user.profile_picture_url}
-        name={user.username.slice(0, 2).toLowerCase()}
-        bg={bg}
-        fg={bg === T.coral ? "#fff" : T.ink}
-        size={44}
-      />
-      <div className="flex-1 min-w-0">
-        <div
-          className="text-base text-ink leading-tight lowercase truncate"
-          style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}
-        >
-          {user.username}
-        </div>
-        <div
-          className="text-xs text-ink-60 truncate mt-0.5 lowercase"
-          style={{ fontFamily: FF.sans }}
-        >
-          {subtitleFor(user) || "tap connect to add"}
-        </div>
-      </div>
-      {action}
-    </div>
+    <li className={rowCls}>
+      <Who user={user} fallback="Not friends yet" />
+      {user.status === 0 ? (
+        <span className="text-[13px] text-ink-60 pr-2 whitespace-nowrap">Request sent</span>
+      ) : (
+        <button type="button" onClick={() => onConnect(user.id)} aria-label={`Add ${user.username} as a friend`} className={btnClass("primary", "!px-4 shrink-0")}>
+          <Icon name="plus" size={18} stroke={2.4} /> Add
+        </button>
+      )}
+    </li>
   );
 }
-
 
 const NO_HITS = [];
 export default function PeopleSearch({
@@ -186,58 +137,34 @@ export default function PeopleSearch({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col md:flex-row md:items-center gap-2">
-        <div className="flex items-center gap-2 bg-white border border-ink-8 rounded-full px-4 py-2.5 flex-1 min-w-0 md:min-w-[200px]">
-          <Icon name="search" size={14} color={T.ink60} />
+        <label className="flex items-center gap-2.5 bg-white shadow-float rounded-full pl-4 pr-1.5 min-h-[48px] flex-1 min-w-0 md:min-w-[200px]">
+          <Icon name="search" size={18} color={T.ink60} stroke={2} />
+          <span className="sr-only">Search people</span>
           <input
-            type="text"
+            type="search"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="search ppl — friends & new faces"
-            className="flex-1 bg-transparent outline-none text-sm lowercase min-w-0"
-            style={{ fontFamily: FF.sans, color: T.ink }}
+            placeholder="Search friends and new people"
+            className="flex-1 bg-transparent outline-none text-base text-ink placeholder:text-ink-40 min-w-0"
           />
           {value && (
-            <button
-              type="button"
-              onClick={() => onChange("")}
-              className="text-[10px] lowercase px-2 py-0.5 rounded-full whitespace-nowrap"
-              style={{
-                background: T.ink8,
-                color: T.ink60,
-                fontFamily: FF.mono,
-                letterSpacing: 0.4,
-              }}
-            >
-              clear
+            <button type="button" onClick={() => onChange("")} aria-label="Clear search" className="w-9 h-9 rounded-full inline-flex items-center justify-center text-ink-60 hover:bg-ink-8">
+              <Icon name="x" size={16} stroke={2} />
             </button>
           )}
-        </div>
+        </label>
         {(onShowQr || onScanQr) && (
           <div className="flex items-center gap-2">
             {onShowQr && (
-              <button
-                type="button"
-                onClick={onShowQr}
-                aria-label="show my qr code"
-                title="my qr code"
-                className="h-11 px-3.5 rounded-full flex items-center justify-center gap-1.5 flex-1 md:flex-initial bg-white border border-ink-8 text-sm font-semibold lowercase whitespace-nowrap"
-                style={{ color: T.ink, fontFamily: FF.sans }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: T.ink }}>qr_code</span>
-                my qr code
+              <button type="button" onClick={onShowQr} className={btnClass("quiet", "flex-1 md:flex-initial whitespace-nowrap")}>
+                <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 20 }}>qr_code</span>
+                My QR code
               </button>
             )}
             {onScanQr && (
-              <button
-                type="button"
-                onClick={onScanQr}
-                aria-label="scan a qr code"
-                title="scan qr code"
-                className="h-11 px-3.5 rounded-full flex items-center justify-center gap-1.5 flex-1 md:flex-initial text-sm font-semibold lowercase whitespace-nowrap"
-                style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: "#fff" }}>qr_code_scanner</span>
-                scan qr code
+              <button type="button" onClick={onScanQr} className={btnClass("primary", "flex-1 md:flex-initial whitespace-nowrap")}>
+                <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 20 }}>qr_code_scanner</span>
+                Scan a code
               </button>
             )}
           </div>
@@ -245,42 +172,30 @@ export default function PeopleSearch({
       </div>
 
       {q && (
-        <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-2">
-            <MonoLabel fs={11}>your friends · {friends.length}</MonoLabel>
+        <div className="flex flex-col gap-5">
+          <section aria-labelledby="ps-friends" className="flex flex-col gap-2.5">
+            <h2 id="ps-friends" className="t-display m-0 text-[22px]">Your friends <span className="font-sans text-[15px] font-normal text-ink-60">{friends.length}</span></h2>
             {friends.length === 0 ? (
-              <div className="bg-white border border-ink-8 rounded-2xl p-5 text-center">
-                <p className="text-ink-60 text-sm lowercase">
-                  no friends match "{q}"
-                </p>
-              </div>
+              <p className="m-0 text-[15px] text-ink-60">No friends match “{q}”.</p>
             ) : (
-              friends.map((u) => (
-                <FriendRow
-                  key={u.id}
-                  user={u}
-                  onChat={onChat}
-                  onSnap={onSnap}
-                  busyChat={creatingDmFor === u.username}
-                />
-              ))
+              <ul className="m-0 p-0 list-none flex flex-col gap-2">
+                {friends.map((u) => (
+                  <FriendRow key={u.id} user={u} onChat={onChat} onSnap={onSnap} busyChat={creatingDmFor === u.username} />
+                ))}
+              </ul>
             )}
           </section>
 
-          <div className="border-t border-ink-15" />
-
-          <section className="flex flex-col gap-2">
-            <MonoLabel fs={11}>add new people · {strangers.length}</MonoLabel>
-            {strangers.length === 0 ? (
-              <div className="bg-white border border-ink-8 rounded-2xl p-5 text-center">
-                <p className="text-ink-60 text-sm lowercase">
-                  no new people match "{q}"
-                </p>
-              </div>
+          <section aria-labelledby="ps-new" className="flex flex-col gap-2.5">
+            <h2 id="ps-new" className="t-display m-0 text-[22px]">New people <span className="font-sans text-[15px] font-normal text-ink-60">{strangers.length}</span></h2>
+            {q.length < MIN_QUERY_LENGTH ? (
+              <p className="m-0 text-[15px] text-ink-60">Type at least {MIN_QUERY_LENGTH} letters to search everyone.</p>
+            ) : strangers.length === 0 ? (
+              <p className="m-0 text-[15px] text-ink-60">No one new matches “{q}”.</p>
             ) : (
-              strangers.map((u) => (
-                <StrangerRow key={u.id} user={u} onConnect={onConnect} />
-              ))
+              <ul className="m-0 p-0 list-none flex flex-col gap-2">
+                {strangers.map((u) => <StrangerRow key={u.id} user={u} onConnect={onConnect} />)}
+              </ul>
             )}
           </section>
         </div>

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import jsQR from "jsqr";
 import { authenticatedFetch } from "@/utils/api";
-import { T, FF, Icon, MonoLabel, ProfileAvatar } from "@/components/shared/brand";
+import { Icon, ProfileAvatar } from "@/components/shared/brand";
+import Sheet from "@/components/shared/Sheet";
+import { btnClass } from "@/components/shared/ui";
 
 // Pull the invite code out of a scanned QR payload. QRs encode the full
 // `<origin>/invite/<code>` link, but we also tolerate a bare path or raw code so
@@ -18,44 +20,13 @@ function extractInviteCode(text) {
 // friend request. Both reuse the /api/invite/* endpoints from the invite feature.
 export default function QrModal({ mode, currentUser, onClose, onFriendAdded, sendFriendRequest }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div
-        className="w-full max-w-sm flex flex-col overflow-hidden rounded-3xl"
-        style={{ background: T.ink, color: "#fff", maxHeight: "95vh" }}
-      >
-        <div className="flex items-center justify-between px-5 py-4">
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full grid place-items-center"
-            style={{ background: "rgba(255,255,255,.12)" }}
-            aria-label="close"
-          >
-            <Icon name="x" size={14} color="#fff" />
-          </button>
-          <span style={{ fontFamily: FF.serif, fontSize: 22, letterSpacing: -0.5, color: "#fff" }}>
-            {mode === "show" ? "my qr code" : "scan qr code"}
-          </span>
-          <span className="w-8 h-8 grid place-items-center">
-            <span className="material-symbols-outlined" style={{ fontSize: 20, color: "rgba(255,255,255,.6)" }}>
-              {mode === "show" ? "qr_code" : "qr_code_scanner"}
-            </span>
-          </span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 pb-6">
-          {mode === "show" ? (
-            <ShowQr currentUser={currentUser} />
-          ) : (
-            <ScanQr
-              currentUser={currentUser}
-              onClose={onClose}
-              onFriendAdded={onFriendAdded}
-              sendFriendRequest={sendFriendRequest}
-            />
-          )}
-        </div>
-      </div>
-    </div>
+    <Sheet title={mode === "show" ? "Your QR code" : "Scan a friend's code"} onClose={onClose} size="sm">
+      {mode === "show" ? (
+        <ShowQr currentUser={currentUser} />
+      ) : (
+        <ScanQr currentUser={currentUser} onClose={onClose} onFriendAdded={onFriendAdded} sendFriendRequest={sendFriendRequest} />
+      )}
+    </Sheet>
   );
 }
 
@@ -80,20 +51,12 @@ function ShowQr({ currentUser }) {
 
   return (
     <div className="flex flex-col items-center gap-4 pt-2">
-      <div className="w-56 h-56 rounded-2xl bg-white flex items-center justify-center overflow-hidden">
-        {qrUrl ? (
-          <img src={qrUrl} alt="your invite qr code" className="w-full h-full object-contain" />
-        ) : (
-          <div className="w-full h-full bg-white/10 animate-pulse" />
-        )}
+      <div className="w-56 h-56 rounded-3xl bg-white shadow-float flex items-center justify-center overflow-hidden">
+        {qrUrl ? <img src={qrUrl} alt="Your invite QR code" className="w-full h-full object-contain" /> : <div className="w-full h-full bg-ink-8 animate-pulse" />}
       </div>
       <div className="text-center">
-        <div className="text-2xl leading-none lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.5, color: "#fff" }}>
-          @{currentUser?.username}
-        </div>
-        <p className="text-xs mt-2 lowercase" style={{ color: "rgba(255,255,255,.6)", fontFamily: FF.mono, letterSpacing: 0.4 }}>
-          have a friend scan this to add you
-        </p>
+        <div className="t-display text-[28px] leading-none">{currentUser?.username}</div>
+        <p className="m-0 mt-2 text-[15px] text-ink-60">A friend scans this to add you.</p>
       </div>
     </div>
   );
@@ -185,7 +148,7 @@ function ScanQr({ currentUser, onClose, onFriendAdded, sendFriendRequest }) {
         }
         scanLoop();
       } catch (err) {
-        setStreamError(err.message || "could not access camera.");
+        setStreamError(err.message || "Camera unavailable");
       }
     })();
     return () => { cancelled = true; stopCamera(); };
@@ -225,80 +188,37 @@ function ScanQr({ currentUser, onClose, onFriendAdded, sendFriendRequest }) {
   if (streamError) {
     return (
       <Centered>
-        <p className="text-sm text-center px-2">camera blocked: {streamError}</p>
-        <p className="text-xs text-center mt-2" style={{ color: "rgba(255,255,255,.6)" }}>
-          allow camera access in your browser settings, then reopen.
-        </p>
+        <p className="m-0 text-[15px] font-semibold text-center">Timetify can't use your camera</p>
+        <p className="m-0 mt-1 text-[13px] text-ink-60 text-center">Allow camera access in your browser settings, then open this again.</p>
       </Centered>
     );
   }
 
   if (phase === "found" && inviter) {
-    const subtitle = [inviter.major, inviter.university].filter(Boolean).join(" • ");
+    const subtitle = [inviter.major, inviter.university].filter(Boolean).join(" · ");
     return (
       <div className="flex flex-col items-center gap-4 pt-2">
-        <ProfileAvatar
-          profilePictureUrl={inviter.profile_picture_url}
-          name={inviter.username?.charAt(0).toLowerCase()}
-          bg={T.coral}
-          fg="#fff"
-          size={88}
-        />
+        <ProfileAvatar profilePictureUrl={inviter.profile_picture_url} name={(inviter.username || "?")[0].toUpperCase()} size={88} />
         <div className="text-center">
-          <div className="text-2xl leading-none lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.5, color: "#fff" }}>
-            {inviter.username}
-          </div>
-          {subtitle && (
-            <p className="text-sm mt-1.5 lowercase" style={{ color: "rgba(255,255,255,.75)" }}>{subtitle}</p>
-          )}
-          {inviter.grad_year && (
-            <p className="text-xs mt-1 lowercase" style={{ color: "rgba(255,255,255,.55)", fontFamily: FF.mono, letterSpacing: 0.4 }}>
-              class of {inviter.grad_year}
-            </p>
-          )}
+          <div className="t-display text-[28px] leading-none">{inviter.username}</div>
+          {subtitle && <p className="m-0 mt-1.5 text-[15px] text-ink-60">{subtitle}</p>}
+          {inviter.grad_year && <p className="m-0 mt-0.5 text-[15px] text-ink-60">Class of {inviter.grad_year}</p>}
         </div>
         {inviter.status === 1 ? (
-          <div className="w-full flex flex-col items-center gap-3 pt-2">
-            <p className="text-sm lowercase" style={{ color: "rgba(255,255,255,.7)" }}>
-              you&apos;re already friends
-            </p>
-            <button
-              onClick={onClose}
-              className="w-full py-3 rounded-full text-sm font-bold lowercase"
-              style={{ background: T.coral, color: "#fff" }}
-            >
-              done
-            </button>
-          </div>
+          <>
+            <p className="m-0 text-[15px] text-ink-60">You're already friends.</p>
+            <button type="button" onClick={onClose} className={btnClass("primary", "w-full")}>Done</button>
+          </>
         ) : inviter.status === 0 ? (
-          <div className="w-full flex flex-col items-center gap-3 pt-2">
-            <p className="text-sm lowercase" style={{ color: "rgba(255,255,255,.7)" }}>
-              a friend request is already pending
-            </p>
-            <button
-              onClick={onClose}
-              className="w-full py-3 rounded-full text-sm font-bold lowercase"
-              style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}
-            >
-              close
-            </button>
-          </div>
+          <>
+            <p className="m-0 text-[15px] text-ink-60">There's already a friend request waiting.</p>
+            <button type="button" onClick={onClose} className={btnClass("quiet", "w-full")}>Close</button>
+          </>
         ) : (
-          <div className="w-full flex items-center gap-2 pt-2">
-            <button
-              onClick={onClose}
-              className="flex-1 py-3 rounded-full text-sm font-semibold lowercase"
-              style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}
-            >
-              cancel
-            </button>
-            <button
-              onClick={addFriend}
-              disabled={adding}
-              className="flex-1 py-3 rounded-full text-sm font-bold lowercase disabled:opacity-60"
-              style={{ background: T.coral, color: "#fff" }}
-            >
-              {adding ? "sending…" : "send request"}
+          <div className="w-full flex gap-2.5">
+            <button type="button" onClick={onClose} className={btnClass("outline")}>Cancel</button>
+            <button type="button" onClick={addFriend} disabled={adding} className={btnClass("primary", "flex-1")}>
+              {adding ? "Sending…" : "Send friend request"}
             </button>
           </div>
         )}
@@ -309,70 +229,47 @@ function ScanQr({ currentUser, onClose, onFriendAdded, sendFriendRequest }) {
   if (phase === "requested" && inviter) {
     return (
       <Centered>
-        <div className="w-14 h-14 rounded-full grid place-items-center mb-3" style={{ background: "rgba(201,238,111,.2)" }}>
-          <Icon name="check" size={24} color={T.lime} stroke={2.5} />
-        </div>
-        <div className="text-xl lowercase text-center" style={{ fontFamily: FF.serif, letterSpacing: -0.4, color: "#fff" }}>
-          friend request sent to @{inviter.username}
-        </div>
-        <p className="text-xs mt-2 text-center lowercase" style={{ color: "rgba(255,255,255,.6)", fontFamily: FF.mono, letterSpacing: 0.4 }}>
-          you&apos;ll be connected once they accept
-        </p>
-        <button
-          onClick={() => { onFriendAdded && onFriendAdded(); onClose(); }}
-          className="mt-5 px-6 py-2.5 rounded-full text-sm font-bold lowercase"
-          style={{ background: T.coral, color: "#fff" }}
-        >
-          done
-        </button>
+        <span className="w-14 h-14 rounded-full bg-cobalt-light text-cobalt inline-flex items-center justify-center mb-3"><Icon name="check" size={26} stroke={2.5} /></span>
+        <p className="m-0 t-display text-[22px] text-center">Request sent to {inviter.username}</p>
+        <p className="m-0 mt-1 text-[15px] text-ink-60 text-center">You'll be friends once they accept.</p>
+        <button type="button" onClick={() => { onFriendAdded && onFriendAdded(); onClose(); }} className={btnClass("primary", "mt-5")}>Done</button>
       </Centered>
     );
   }
 
   if (phase === "self" || phase === "notfound" || phase === "error") {
     const msg =
-      phase === "self" ? "that's your own qr code."
-      : phase === "error" ? "couldn't send the request — try again."
-      : "that's not a timetify invite code.";
+      phase === "self" ? "That's your own QR code."
+      : phase === "error" ? "Couldn't send the request. Try again."
+      : "That isn't a Timetify invite code.";
     return (
       <Centered>
-        <p className="text-sm text-center px-2">{msg}</p>
-        <button
-          onClick={rescan}
-          className="mt-4 px-6 py-2.5 rounded-full text-sm font-bold lowercase"
-          style={{ background: T.coral, color: "#fff" }}
-        >
-          scan again
-        </button>
+        <p className="m-0 text-[15px] text-center">{msg}</p>
+        <button type="button" onClick={rescan} className={btnClass("primary", "mt-4")}>Scan again</button>
       </Centered>
     );
   }
 
   // ── Live viewfinder (scanning / looking_up) ───────────────────────────────
   return (
-    <div className="flex flex-col items-center gap-4 pt-2">
-      <div className="w-full aspect-square rounded-2xl relative overflow-hidden" style={{ background: "#2a2226" }}>
+    <div className="flex flex-col items-center gap-3 pt-1">
+      <div className="w-full aspect-square rounded-3xl relative overflow-hidden bg-ink">
         <video ref={videoRef} className="w-full h-full object-cover" playsInline muted autoPlay />
         <canvas ref={canvasRef} className="hidden" />
-        {/* scan reticle */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-2/3 h-2/3 rounded-2xl" style={{ border: "3px solid rgba(255,255,255,.7)" }} />
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+          <div className="w-2/3 h-2/3 rounded-3xl border-[3px] border-white/80" />
         </div>
         {phase === "looking_up" && (
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(0,0,0,.45)" }}>
-            <span className="text-sm lowercase" style={{ fontFamily: FF.mono, letterSpacing: 1 }}>reading…</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-ink/50">
+            <span className="text-[15px] font-semibold text-white">Reading…</span>
           </div>
         )}
       </div>
-      <MonoLabel color="rgba(255,255,255,.6)">point at a friend&apos;s qr code</MonoLabel>
+      <p className="m-0 text-[15px] text-ink-60">Point your camera at a friend's QR code.</p>
     </div>
   );
 }
 
 function Centered({ children }) {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[240px] py-6 text-white">
-      {children}
-    </div>
-  );
+  return <div className="flex flex-col items-center justify-center min-h-[240px] py-6">{children}</div>;
 }

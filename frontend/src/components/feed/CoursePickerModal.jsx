@@ -1,56 +1,32 @@
-import { FF, MonoLabel } from "@/components/shared/brand";
+import Sheet from "@/components/shared/Sheet";
+import { btnClass } from "@/components/shared/ui";
 
-export default function CoursePickerModal({
-  myCourses,
-  personalSchedule,
-  onPick,
-  onClose,
-}) {
+const DAY = { MON: "Mon", TUE: "Tue", WED: "Wed", THU: "Thu", FRI: "Fri", SAT: "Sat", SUN: "Sun" };
+const hm = (t) => String(t || "").slice(0, 5);
+
+// Which class a snap is for, when it isn't obvious from the time of day.
+export default function CoursePickerModal({ myCourses, personalSchedule, onPick, onClose }) {
   return (
-    <div
-      className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-cream w-full max-w-sm p-5 rounded-2xl shadow-xl border border-ink-8"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4">
-          <MonoLabel>step 1</MonoLabel>
-          <h3
-            className="text-2xl text-ink leading-none mt-1"
-            style={{ fontFamily: FF.serif, letterSpacing: -0.5 }}
-          >
-            pick a class to snap
-          </h3>
-        </div>
-        <div className="flex flex-col gap-2">
-          {myCourses.map((c) => (
+    <Sheet title="Which class is this snap for?" onClose={onClose} size="sm" zIndex={40}>
+      <ul className="m-0 p-0 list-none flex flex-col gap-2">
+        {myCourses.map((c) => (
+          <li key={c.id}>
             <button
-              key={c.id}
               type="button"
               onClick={() => onPick(c)}
-              className="bg-white hover:bg-cream border border-ink-8 hover:border-coral rounded-xl p-3 text-left transition-colors"
+              className="w-full min-h-[60px] bg-white shadow-float rounded-2xl px-4 py-3 text-left hover:bg-paper transition-colors flex flex-col"
             >
-              <div className="text-sm font-semibold text-ink lowercase">{c.course}</div>
-              <div
-                className="text-[11px] text-ink-60 mt-0.5"
-                style={{ fontFamily: FF.mono }}
-              >
-                {personalSchedule.length === 0 && c.day ? `${c.day.toLowerCase()} · ` : ""}
-                {c.time} · {c.location}
-              </div>
+              <span className="text-[15px] font-semibold">{c.course}</span>
+              <span className="text-[13px] text-ink-60">
+                {personalSchedule.length === 0 && c.day ? `${DAY[String(c.day).toUpperCase().slice(0, 3)] || c.day} · ` : ""}
+                <span className="font-mono">{hm(c.start_time)}–{hm(c.end_time)}</span>
+                {c.location ? ` · ${c.location}` : ""}
+              </span>
             </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-4 w-full text-xs text-ink-60 hover:text-ink lowercase"
-        >
-          cancel
-        </button>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onClose} className={btnClass("quiet", "w-full mt-4")}>Cancel</button>
+    </Sheet>
   );
 }

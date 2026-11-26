@@ -1,20 +1,15 @@
-import { T, FF } from "@/components/shared/brand";
-
+// Pill toggle for the Feed filters and the phone inbox tabs.
 const FilterChip = ({ value, label, dot, active, onSelect }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={() => onSelect(value)}
-    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm transition-colors whitespace-nowrap"
-    style={{
-      background: active ? T.ink : "#fff",
-      color: active ? T.cream : T.ink,
-      border: active ? "none" : `1px solid ${T.ink15}`,
-      fontFamily: FF.sans,
-      fontWeight: 500,
-    }}
+    className={`min-h-[40px] inline-flex items-center gap-2 px-4 rounded-full text-[15px] font-semibold whitespace-nowrap transition-colors ${
+      active ? "bg-ink text-sand" : "bg-white text-ink border border-ink-15 hover:bg-paper"
+    }`}
   >
-    {dot && <span className="w-1.5 h-1.5 rounded-full" style={{ background: dot }} />}
-    <span className="lowercase">{label}</span>
+    {dot && <span className="w-2 h-2 rounded-full" style={{ background: dot }} aria-hidden="true" />}
+    {label}
   </button>
 );
 
