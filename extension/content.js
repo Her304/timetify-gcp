@@ -20,7 +20,7 @@
   // After the extension updates or is reloaded, Chrome cuts the scripts
   // already running in open tabs off from it (chrome.runtime goes away). The
   // only fix is a page refresh, so say that instead of a TypeError.
-  const STALE = "timetify sync was updated — refresh this page (⌘R / ctrl+R) and try again.";
+  const STALE = "Timetify Sync was updated. Refresh this page (⌘R or Ctrl+R) and try again.";
   const send = (msg) => new Promise((resolve, reject) => {
     if (!globalThis.chrome || !chrome.runtime || !chrome.runtime.id) return reject(new Error(STALE));
     try {
@@ -57,110 +57,110 @@
       :host { all: initial; }
       * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
       .fab { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; border: 0; border-radius: 999px;
-             padding: 12px 18px 12px 14px; background: #1d1b16; color: #f7f2e7; font-size: 14px; cursor: pointer;
+             padding: 12px 18px 12px 14px; background: #17161A; color: #F4EFE4; font-size: 14px; cursor: pointer;
              box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; align-items: center; gap: 8px; }
       .fab:hover { background: #000; }
-      .fab .dot { width: 18px; height: 18px; border-radius: 6px; background: #ed6a4a; color: #fff; font: 700 12px/18px Georgia, serif; text-align: center; }
+      .fab .dot { width: 18px; height: 18px; border-radius: 6px; background: #1E48B8; color: #fff; font: 600 12px/18px Georgia, serif; text-align: center; }
       .panel { position: fixed; right: 20px; bottom: 76px; z-index: 2147483000; width: min(420px, calc(100vw - 32px));
-               height: min(600px, calc(100vh - 100px)); display: flex; flex-direction: column; background: #fffdf8; color: #1d1b16;
-               border: 1px solid rgba(29,27,22,.12); border-radius: 24px; box-shadow: 0 16px 48px rgba(0,0,0,.2); overflow: hidden; }
+               height: min(600px, calc(100vh - 100px)); display: flex; flex-direction: column; background: #FFFBF3; color: #17161A;
+               border: 1px solid rgba(23,22,26,.12); border-radius: 24px; box-shadow: 0 16px 48px rgba(0,0,0,.2); overflow: hidden; }
       .panel[hidden] { display: none; }
       .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0; }
-      .eyebrow { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.6px; text-transform: lowercase; color: rgba(29,27,22,.5); }
-      .x { border: 0; background: none; font-size: 18px; line-height: 1; color: rgba(29,27,22,.45); cursor: pointer; padding: 4px; }
+      .eyebrow { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(23,22,26,.5); }
+      .x { border: 0; background: none; font-size: 18px; line-height: 1; color: rgba(23,22,26,.45); cursor: pointer; padding: 4px; }
       .steps { display: flex; gap: 4px; padding: 10px 18px 0; }
-      .steps span { flex: 1; height: 3px; border-radius: 3px; background: rgba(29,27,22,.1); transition: background .3s; }
-      .steps span.on { background: #ed6a4a; }
+      .steps span { flex: 1; height: 3px; border-radius: 3px; background: rgba(23,22,26,.1); transition: background .3s; }
+      .steps span.on { background: #1E48B8; }
       .screen { flex: 1; overflow: auto; padding: 14px 18px 0; animation: enter .28s ease-out; }
       @keyframes enter { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
-      .foot { padding: 12px 18px 16px; display: flex; gap: 8px; border-top: 1px solid rgba(29,27,22,.06); }
+      .foot { padding: 12px 18px 16px; display: flex; gap: 8px; border-top: 1px solid rgba(23,22,26,.06); }
       .foot:empty { display: none; }
       h2 { margin: 0 0 6px; font: 400 26px/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.5px; }
-      p { margin: 0 0 12px; font-size: 13px; color: rgba(29,27,22,.65); line-height: 1.45; }
+      p { margin: 0 0 12px; font-size: 13px; color: rgba(23,22,26,.65); line-height: 1.45; }
       .center { text-align: center; padding-top: 36px; }
-      button.primary { flex: 2; border: 0; border-radius: 999px; padding: 11px 14px; background: #1d1b16; color: #f7f2e7; font-size: 14px; cursor: pointer; }
-      button.primary.coral { background: #ed6a4a; color: #fff; }
-      button.ghost { flex: 1; border: 1px solid rgba(29,27,22,.18); border-radius: 999px; padding: 11px 14px; background: #fff; color: #1d1b16; font-size: 14px; cursor: pointer; }
+      button.primary { flex: 2; border: 0; border-radius: 999px; padding: 11px 14px; background: #17161A; color: #F4EFE4; font-size: 14px; cursor: pointer; }
+      button.primary.coral { background: #1E48B8; color: #fff; }
+      button.ghost { flex: 1; border: 1px solid rgba(23,22,26,.18); border-radius: 999px; padding: 11px 14px; background: #fff; color: #17161A; font-size: 14px; cursor: pointer; }
       button:disabled { opacity: .45; cursor: default; }
       /* fetch */
-      .spinner { width: 44px; height: 44px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid rgba(237,106,74,.18); border-top-color: #ed6a4a; animation: spin .9s linear infinite; }
+      .spinner { width: 44px; height: 44px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid rgba(30,72,184,.18); border-top-color: #1E48B8; animation: spin .9s linear infinite; }
       @keyframes spin { to { transform: rotate(360deg); } }
       .checks { list-style: none; padding: 0; margin: 18px auto 0; max-width: 270px; text-align: left; font-size: 13px; }
-      .checks li { display: flex; gap: 8px; align-items: center; padding: 5px 0; color: rgba(29,27,22,.45); transition: color .2s; }
-      .checks li.now { color: #1d1b16; }
-      .checks li.ok { color: #1d1b16; }
+      .checks li { display: flex; gap: 8px; align-items: center; padding: 5px 0; color: rgba(23,22,26,.45); transition: color .2s; }
+      .checks li.now { color: #17161A; }
+      .checks li.ok { color: #17161A; }
       .tick { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 1.5px solid currentColor; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
-      .ok .tick { background: #2f7a3a; border-color: #2f7a3a; color: #fff; }
-      .now .tick { border-color: #ed6a4a; border-top-color: transparent; animation: spin .8s linear infinite; }
+      .ok .tick { background: #0F6A66; border-color: #0F6A66; color: #fff; }
+      .now .tick { border-color: #1E48B8; border-top-color: transparent; animation: spin .8s linear infinite; }
       /* confirm */
-      .course { border: 1px solid rgba(29,27,22,.08); background: #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+      .course { border: 1px solid rgba(23,22,26,.08); background: #fff; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
       .course.off { opacity: .55; }
       .row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-      .row input { margin-top: 3px; accent-color: #ed6a4a; }
-      .code { font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 1px; color: rgba(29,27,22,.5); }
+      .row input { margin-top: 3px; accent-color: #1E48B8; }
+      .code { font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 1px; color: rgba(23,22,26,.5); }
       .name { font-size: 14px; font-weight: 600; margin-top: 3px; }
-      .meta { font-size: 12px; color: rgba(29,27,22,.55); margin-top: 3px; }
-      select { width: 100%; margin-top: 8px; font-size: 12px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(29,27,22,.15); background: #fffdf8; color: #1d1b16; }
+      .meta { font-size: 12px; color: rgba(23,22,26,.55); margin-top: 3px; }
+      select { width: 100%; margin-top: 8px; font-size: 12px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(23,22,26,.15); background: #FFFBF3; color: #17161A; }
       /* notice */
       .facts { list-style: none; padding: 0; margin: 4px 0 14px; }
-      .facts li { display: flex; gap: 10px; padding: 9px 0; font-size: 13px; line-height: 1.4; border-bottom: 1px solid rgba(29,27,22,.06); }
+      .facts li { display: flex; gap: 10px; padding: 9px 0; font-size: 13px; line-height: 1.4; border-bottom: 1px solid rgba(23,22,26,.06); }
       .facts b { font-weight: 600; }
       .ico { width: 22px; flex: none; text-align: center; }
-      .callout { background: #f3efff; border: 1px solid #ddd3ff; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #3b3270; }
+      .callout { background: #E3E9FA; border: 1px solid #CBD5F4; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #17388F; }
       /* syncing */
-      .bar { height: 8px; border-radius: 8px; background: rgba(29,27,22,.08); overflow: hidden; margin: 6px 0 14px; }
-      .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ed6a4a, #f39a6b); border-radius: 8px; transition: width .5s ease; }
+      .bar { height: 8px; border-radius: 8px; background: rgba(23,22,26,.08); overflow: hidden; margin: 6px 0 14px; }
+      .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1E48B8, #4A6FD0); border-radius: 8px; transition: width .5s ease; }
       .tasks { list-style: none; padding: 0; margin: 0; }
-      .tasks li { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(29,27,22,.06); color: rgba(29,27,22,.5); }
-      .tasks li.now, .tasks li.ok { color: #1d1b16; }
-      .tasks li.warn { color: #b4532a; }
-      .warn .tick { background: #f6e0d6; border-color: #e6a68c; color: #b4532a; }
-      .tasks .sub { margin-left: auto; font-size: 11px; color: rgba(29,27,22,.45); }
-      .hint { font-size: 11.5px; color: rgba(29,27,22,.45); margin-top: 12px; }
+      .tasks li { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(23,22,26,.06); color: rgba(23,22,26,.5); }
+      .tasks li.now, .tasks li.ok { color: #17161A; }
+      .tasks li.warn { color: #B4232F; }
+      .warn .tick { background: #F7D9DC; border-color: #E9A0A7; color: #B4232F; }
+      .tasks .sub { margin-left: auto; font-size: 11px; color: rgba(23,22,26,.45); }
+      .hint { font-size: 11.5px; color: rgba(23,22,26,.45); margin-top: 12px; }
       /* done */
-      .badge { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: #ed6a4a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 0 0 10px rgba(237,106,74,.12); animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
-      .badge.soft { background: #f0b44c; box-shadow: 0 0 0 10px rgba(240,180,76,.15); }
+      .badge { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: #1E48B8; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 0 0 10px rgba(30,72,184,.12); animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
+      .badge.soft { background: #FFB627; box-shadow: 0 0 0 10px rgba(255,182,39,.15); }
       @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
       .stats { display: flex; gap: 8px; margin: 16px 0; }
-      .stat { flex: 1; background: #fff; border: 1px solid rgba(29,27,22,.08); border-radius: 14px; padding: 10px 6px; text-align: center; }
+      .stat { flex: 1; background: #fff; border: 1px solid rgba(23,22,26,.08); border-radius: 14px; padding: 10px 6px; text-align: center; }
       .stat b { display: block; font: 400 24px/1 Georgia, serif; }
-      .stat span { font-size: 11px; color: rgba(29,27,22,.55); }
+      .stat span { font-size: 11px; color: rgba(23,22,26,.55); }
       .todo { text-align: left; background: #fff7ed; border: 1px solid #f6dcc0; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: #7a4a1d; margin-bottom: 8px; }
       .todo ul { margin: 4px 0 0; padding-left: 18px; }
-      .fine { font-size: 11px; color: rgba(29,27,22,.45); margin-top: 10px; }
+      .fine { font-size: 11px; color: rgba(23,22,26,.45); margin-top: 10px; }
       .fine a { color: inherit; }
-      .home { margin-left: auto; margin-right: 6px; border: 0; background: none; font-size: 12px; color: rgba(29,27,22,.5); cursor: pointer; text-decoration: underline; }
+      .home { margin-left: auto; margin-right: 6px; border: 0; background: none; font-size: 12px; color: rgba(23,22,26,.5); cursor: pointer; text-decoration: underline; }
       .home[hidden] { display: none; }
       /* start screen */
-      .choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 1px solid rgba(29,27,22,.1); background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
-      .choice:hover { border-color: #ed6a4a; }
+      .choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 1px solid rgba(23,22,26,.1); background: #fff; border-radius: 18px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
+      .choice:hover { border-color: #1E48B8; }
       .choice .big { font-size: 26px; line-height: 1; }
-      .choice b { display: block; font-size: 15px; margin-bottom: 3px; color: #1d1b16; }
-      .choice span { font-size: 12.5px; color: rgba(29,27,22,.6); line-height: 1.4; }
+      .choice b { display: block; font-size: 15px; margin-bottom: 3px; color: #17161A; }
+      .choice span { font-size: 12.5px; color: rgba(23,22,26,.6); line-height: 1.4; }
       /* exams */
-      .label { font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 1.4px; text-transform: lowercase; color: rgba(29,27,22,.5); margin: 14px 0 8px; }
+      .label { font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(23,22,26,.5); margin: 14px 0 8px; }
       .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-      .pill { border: 1px solid rgba(29,27,22,.18); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; color: #1d1b16; }
-      .pill.on { background: #1d1b16; color: #f7f2e7; border-color: #1d1b16; }
-      .xrow { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(29,27,22,.06); font-size: 14px; }
-      .xrow input[type=checkbox] { accent-color: #ed6a4a; }
+      .pill { border: 1px solid rgba(23,22,26,.18); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; color: #17161A; }
+      .pill.on { background: #17161A; color: #F4EFE4; border-color: #17161A; }
+      .xrow { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(23,22,26,.06); font-size: 14px; }
+      .xrow input[type=checkbox] { accent-color: #1E48B8; }
       .xrow .c { font-weight: 600; min-width: 64px; }
-      .xrow .t { flex: 1; font-size: 12px; color: rgba(29,27,22,.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .sec { width: 64px; font-size: 12px; padding: 5px 7px; border-radius: 8px; border: 1px solid rgba(29,27,22,.15); background: #fffdf8; }
+      .xrow .t { flex: 1; font-size: 12px; color: rgba(23,22,26,.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sec { width: 64px; font-size: 12px; padding: 5px 7px; border-radius: 8px; border: 1px solid rgba(23,22,26,.15); background: #FFFBF3; }
       .add { display: flex; gap: 6px; margin-top: 10px; }
-      .add input { flex: 1; font-size: 13px; padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(29,27,22,.15); background: #fff; }
+      .add input { flex: 1; font-size: 13px; padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(23,22,26,.15); background: #fff; }
       .add input.sec { flex: none; }
-      .add button { border: 1px solid rgba(29,27,22,.18); background: #fff; border-radius: 10px; padding: 0 12px; cursor: pointer; }
-      .exam { background: #fff; border: 1px solid rgba(29,27,22,.08); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+      .add button { border: 1px solid rgba(23,22,26,.18); background: #fff; border-radius: 10px; padding: 0 12px; cursor: pointer; }
+      .exam { background: #fff; border: 1px solid rgba(23,22,26,.08); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
       .exam .when { font: 400 18px/1.2 Georgia, serif; margin-top: 2px; }
-      .exam .where { font-size: 12px; color: rgba(29,27,22,.6); margin-top: 2px; }
+      .exam .where { font-size: 12px; color: rgba(23,22,26,.6); margin-top: 2px; }
       .exam.muted { opacity: .6; }
       .exam .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-      .exam .opts button { text-align: left; border: 1px solid rgba(29,27,22,.15); background: #fffdf8; border-radius: 10px; padding: 7px 9px; font-size: 12.5px; cursor: pointer; }
+      .exam .opts button { text-align: left; border: 1px solid rgba(23,22,26,.15); background: #FFFBF3; border-radius: 10px; padding: 7px 9px; font-size: 12.5px; cursor: pointer; }
     </style>
-    <button class="fab" type="button"><span class="dot">t</span>sync to timetify</button>
+    <button class="fab" type="button"><span class="dot">t</span>Sync to Timetify</button>
     <div class="panel" hidden>
-      <div class="top"><span class="eyebrow">timetify sync</span><button class="home" type="button" hidden>start over</button><button class="x" type="button" aria-label="close">✕</button></div>
+      <div class="top"><span class="eyebrow">Timetify Sync</span><button class="home" type="button" hidden>Start over</button><button class="x" type="button" aria-label="Close">✕</button></div>
       <div class="steps"><span></span><span></span><span></span><span></span></div>
       <div class="screen"></div>
       <div class="foot"></div>
@@ -198,10 +198,10 @@
   function fetchScreen() {
     show(0, (s) => {
       const box = el("div", "center");
-      box.append(el("div", "spinner"), el("h2", null, "finding ur courses"),
-        el("p", null, "reading this term from mylearningspace…"));
+      box.append(el("div", "spinner"), el("h2", null, "Finding your courses"),
+        el("p", null, "Reading this term from MyLearningSpace…"));
       const checks = el("ul", "checks");
-      const rows = ["this term's courses", "course outlines", "due dates"].map((t) => {
+      const rows = ["This term's courses", "Course outlines", "Due dates"].map((t) => {
         const li = el("li"); li.append(el("span", "tick"), el("span", null, t)); checks.append(li); return li;
       });
       box.append(checks);
@@ -213,21 +213,21 @@
           rows[0].className = "ok"; rows[0].lastChild.textContent = `${plural(p.count, "course")} this term`;
           rows[1].className = "now"; rows[2].className = "now";
         }
-        if (p.step === "details") rows[1].lastChild.textContent = `course outlines (${p.done}/${p.total})`;
+        if (p.step === "details") rows[1].lastChild.textContent = `Course outlines (${p.done}/${p.total})`;
       }).then((res) => {
         state = res;
         rows[1].className = "ok"; rows[2].className = "ok";
         setTimeout(() => (state.courses.length ? confirmScreen() : emptyScreen()), 450);
-      }).catch((e) => errorScreen("couldn't read mylearningspace", e.message, fetchScreen));
+      }).catch((e) => errorScreen("Couldn't read MyLearningSpace", e.message, fetchScreen));
     });
   }
 
   function emptyScreen() {
     show(0, (s, f) => {
       const box = el("div", "center");
-      box.append(el("h2", null, "no courses this term"), el("p", null, "we didn't find any courses running right now in mylearningspace."));
+      box.append(el("h2", null, "No courses this term"), el("p", null, "We didn't find any courses running right now in MyLearningSpace."));
       s.append(box);
-      f.append(btn("ghost", "close", () => { closePanel(); }));
+      f.append(btn("ghost", "Close", () => { closePanel(); }));
     });
   }
 
@@ -242,15 +242,15 @@
       c.on = !!usable.length || c.items.some((i) => i.date);
     }
     show(1, (s, f) => {
-      s.append(el("h2", null, "pick what to send"), el("p", null, "we picked the ones with an outline or due dates. change anything."));
+      s.append(el("h2", null, "Pick what to send"), el("p", null, "We picked the ones with an outline or due dates. Change anything you like."));
       const next = btn("primary", "", noticeScreen);
       const count = () => {
         const n = state.courses.filter((c) => c.on).length;
-        next.textContent = n ? `next · ${plural(n, "course")} →` : "pick a course";
+        next.textContent = n ? `Next · ${plural(n, "course")} →` : "Pick a course";
         next.disabled = !n;
       };
       for (const c of state.courses) s.append(courseCard(c, count));
-      f.append(btn("ghost", "close", () => { closePanel(); }), next);
+      f.append(btn("ghost", "Close", () => { closePanel(); }), next);
       count();
     });
   }
@@ -271,13 +271,13 @@
     // came by email or sit behind a link), or none.
     const sel = el("select");
     for (const o of c.outlines) {
-      const opt = el("option", null, `📄 ${o.title}.${o.ext}${o.supported ? "" : " — .doc can't be read, save as .docx/pdf"}`);
+      const opt = el("option", null, `📄 ${o.title}.${o.ext}${o.supported ? "" : " — .doc can't be read, save it as .docx or PDF"}`);
       opt.value = o.key; opt.disabled = !o.supported;
       sel.append(opt);
     }
-    const pickLocal = el("option", null, c.localFile ? `📄 ${c.localFile.file.name} · this computer` : "pick a file from this computer…");
+    const pickLocal = el("option", null, c.localFile ? `📄 ${c.localFile.file.name} · this computer` : "Pick a file from this computer…");
     pickLocal.value = "__local";
-    const none = el("option", null, c.outlines.length ? "don't use an outline" : "no outline in d2l — add class times later");
+    const none = el("option", null, c.outlines.length ? "Don't use an outline" : "No outline in D2L — add class times later");
     none.value = "";
     sel.append(pickLocal, none);
     sel.value = c.pick;
@@ -307,29 +307,29 @@
     const outlines = chosen.filter((c) => c.pick && (c.pick !== "__local" || c.localFile)).length;
     const dated = chosen.reduce((n, c) => n + c.items.filter((i) => i.date).length, 0);
     show(2, (s, f) => {
-      s.append(el("h2", null, "quick heads-up"), el("p", null, "here's what happens next."));
+      s.append(el("h2", null, "Quick heads-up"), el("p", null, "Here's what happens next."));
       const facts = el("ul", "facts");
       const fact = (ico, strong, rest) => {
         const li = el("li"); const t = el("div");
         t.append(el("b", null, strong), document.createTextNode(` ${rest}`));
         li.append(el("span", "ico", ico), t); facts.append(li);
       };
-      fact("📚", plural(chosen.length, "course"), `+ ${plural(dated, "due date")} go to timetify.`);
-      if (outlines) fact("✨", `ai reads ${plural(outlines, "outline")}`, `for class times, rooms + exams — about 20s each.`);
-      fact("👀", "nothing's saved yet.", "u check everything on timetify first, then save.");
-      fact("🔒", "only course stuff.", "no grades, messages or classmates.");
+      fact("📚", plural(chosen.length, "course"), `and ${plural(dated, "due date")} go to Timetify.`);
+      if (outlines) fact("✨", `AI reads ${plural(outlines, "outline")}`, `for class times, rooms and exams, about 20 s each.`);
+      fact("👀", "Nothing's saved yet.", "You check everything on Timetify first, then save.");
+      fact("🔒", "Only course details.", "No grades, messages or classmates.");
       s.append(facts);
       const where = el("p", "fine");
       const change = el("a", null, "change"); change.href = "#";
       change.addEventListener("click", (e) => { e.preventDefault(); send({ type: "openOptions" }).catch(() => {}); });
-      where.append(document.createTextNode("sending to "), el("b", "where", "timetify"), document.createTextNode(" ("), change, document.createTextNode(")"));
+      where.append(document.createTextNode("Sending to "), el("b", "where", "Timetify"), document.createTextNode(" ("), change, document.createTextNode(")"));
       const callout = el("div", "callout");
       callout.hidden = true;
-      callout.textContent = "first time only: a small timetify window opens so u can connect ur account. it closes by itself, and u won't see it again.";
+      callout.textContent = "First time only: a small Timetify window opens so you can connect your account. It closes by itself, and you won't see it again.";
       s.append(callout, where);
       send({ type: "whereTo" }).then((w) => { where.querySelector(".where").textContent = w.label; }).catch(() => {});
       send({ type: "connected" }).then((r) => { callout.hidden = r.connected; }).catch(() => { callout.hidden = false; });
-      f.append(btn("ghost", "back", confirmScreen), btn("primary coral", "start sync →", () => syncScreen(chosen)));
+      f.append(btn("ghost", "Back", confirmScreen), btn("primary coral", "Start sync →", () => syncScreen(chosen)));
     });
   }
 
@@ -342,11 +342,11 @@
     let done = 0;
     let bar, tasks, headline;
     show(3, (s) => {
-      headline = el("h2", null, "syncing…");
-      s.append(headline, el("p", null, "keep this tab open. u can keep using mylearningspace."));
+      headline = el("h2", null, "Syncing…");
+      s.append(headline, el("p", null, "Keep this tab open. You can keep using MyLearningSpace."));
       const b = el("div", "bar"); bar = el("i"); b.append(bar); s.append(b);
       tasks = el("ul", "tasks"); s.append(tasks);
-      s.append(el("div", "hint", "outlines take ~20s each — the ai is reading the whole thing."));
+      s.append(el("div", "hint", "Outlines take about 20 s each. The AI reads the whole thing."));
     });
     const tick = () => { bar.style.width = `${Math.round((++done / total) * 100)}%`; };
     const task = (text, sub = "") => {
@@ -359,10 +359,10 @@
       };
     };
 
-    const connect = task("connecting to timetify");
-    const stage = task(`sending ${plural(chosen.length, "course")} + due dates`);
-    const outlineTasks = new Map(withOutline.map((c) => [c.id, task(`${shortName(c)} outline`, "waiting")]));
-    const check = task("double-checking with myls", "waiting");
+    const connect = task("Connecting to Timetify");
+    const stage = task(`Sending ${plural(chosen.length, "course")} and due dates`);
+    const outlineTasks = new Map(withOutline.map((c) => [c.id, task(`${shortName(c)} outline`, "Waiting")]));
+    const check = task("Double-checking with MyLS", "Waiting");
     const results = { outlinesRead: 0, failed: [], unchecked: [], tidied: 0 };
 
     try {
@@ -382,12 +382,12 @@
       stage.ok(); tick();
 
       // Two at a time: each parse is ~20s, and one failing shouldn't sink the rest.
-      headline.textContent = "reading outlines…";
+      headline.textContent = "Reading outlines…";
       const queue = [...withOutline];
       const worker = async () => {
         for (let c = queue.shift(); c; c = queue.shift()) {
           const t = outlineTasks.get(c.id);
-          t.now("reading…");
+          t.now("Reading…");
           try {
             let buf, ext;
             if (c.pick === "__local") {
@@ -398,10 +398,10 @@
             }
             await send({ type: "outline", importId: staged.id, course: c.id, ext, b64: toBase64(buf) });
             results.outlinesRead++;
-            t.ok("read");
+            t.ok("Read");
           } catch (e) {
             results.failed.push({ course: c, why: e.message });
-            t.warn("couldn't read");
+            t.warn("Couldn't read");
           }
           tick();
         }
@@ -410,7 +410,7 @@
 
       // Second pass: line the outline up against MyLS. MyLS wins on dates;
       // the ai only decides what the fixed rules couldn't match.
-      headline.textContent = "double-checking…";
+      headline.textContent = "Double-checking…";
       check.now(`0/${chosen.length}`);
       let checked = 0;
       const checkQueue = [...chosen];
@@ -428,14 +428,14 @@
       };
       await Promise.all([checker(), checker(), checker()]);
       if (results.unchecked.length) check.warn(`${results.unchecked.length} not checked`);
-      else check.ok(results.tidied ? `${results.tidied} tidied up` : "all lined up");
+      else check.ok(results.tidied ? `${results.tidied} tidied up` : "All lined up");
       tick();
       bar.style.width = "100%";
       running = false;
       setTimeout(() => doneScreen(chosen, staged.review_url, results), 500);
     } catch (e) {
       running = false;
-      errorScreen("sync didn't finish", e.message, noticeScreen);
+      errorScreen("Sync didn't finish", e.message, noticeScreen);
     }
   }
 
@@ -454,23 +454,23 @@
       const box = el("div", "center");
       box.style.paddingTop = "18px";
       box.append(el("div", clean ? "badge" : "badge soft", clean ? "✓" : "✎"),
-        el("h2", null, clean ? "ready for review" : "almost there"),
+        el("h2", null, clean ? "Ready for review" : "Almost there"),
         el("p", null, clean
-          ? "everything's on timetify, waiting for u. nothing's saved till u confirm."
-          : "most of it's in. a couple of things need u on the review page."));
+          ? "Everything's on Timetify, waiting for you. Nothing is saved until you confirm."
+          : "Most of it is in. A couple of things need you on the review page."));
       const stats = el("div", "stats");
-      for (const [n, label] of [[chosen.length, "courses"], [results.outlinesRead, "outlines read"], [dated, "due dates"]]) {
+      for (const [n, label] of [[chosen.length, "Courses"], [results.outlinesRead, "Outlines read"], [dated, "Due dates"]]) {
         const st = el("div", "stat"); st.append(el("b", null, String(n)), el("span", null, label)); stats.append(st);
       }
       box.append(stats);
       s.append(box);
       if (!clean) {
         const todo = el("div", "todo");
-        todo.append(el("b", null, "to finish on timetify:"));
+        todo.append(el("b", null, "To finish on Timetify:"));
         const ul = el("ul");
-        for (const fl of results.failed) ul.append(el("li", null, `${shortName(fl.course)}: we couldn't read the outline — add class times, or sync again later`));
-        for (const c of noTimes.filter((x) => !failedIds.has(x.id))) ul.append(el("li", null, `${shortName(c)}: no outline — add when it meets`));
-        for (const c of results.unchecked) ul.append(el("li", null, `${shortName(c)}: couldn't double-check against myls — look over its due dates`));
+        for (const fl of results.failed) ul.append(el("li", null, `${shortName(fl.course)}: we couldn't read the outline. Add class times, or sync again later.`));
+        for (const c of noTimes.filter((x) => !failedIds.has(x.id))) ul.append(el("li", null, `${shortName(c)}: no outline. Add when it meets.`));
+        for (const c of results.unchecked) ul.append(el("li", null, `${shortName(c)}: couldn't double-check against MyLS. Look over its due dates.`));
         todo.append(ul);
         s.append(todo);
       }
@@ -479,10 +479,10 @@
           await send({ type: "open", url: reviewUrl });
           closePanel();
         } catch (e) {
-          review.textContent = `couldn't open it: ${e.message}`;
+          review.textContent = `Couldn't open it: ${e.message}`;
         }
       });
-      f.append(btn("ghost", "close", () => { closePanel(); }), review);
+      f.append(btn("ghost", "Close", () => { closePanel(); }), review);
     });
   }
 
@@ -490,8 +490,8 @@
 
   function homeScreen() {
     show(-1, (s) => {
-      s.append(el("h2", null, "what do u want to do?"),
-        el("p", null, "both end on timetify, where u check everything before it's saved."));
+      s.append(el("h2", null, "What do you want to do?"),
+        el("p", null, "Both end on Timetify, where you check everything before it's saved."));
       const choice = (icon, title, sub, go) => {
         const b = btn("choice", null, go);
         const t = el("div");
@@ -500,8 +500,8 @@
         return b;
       };
       s.append(
-        choice("📚", "record my courses", "courses, outlines + due dates from mylearningspace.", fetchScreen),
-        choice("📝", "find my exam schedule", "official final exam dates, times + rooms for ur courses.", examSetupScreen),
+        choice("📚", "Record my courses", "Courses, outlines and due dates from MyLearningSpace.", fetchScreen),
+        choice("📝", "Find my exam schedule", "Official final exam dates, times and rooms for your courses.", examSetupScreen),
       );
     });
   }
@@ -545,15 +545,15 @@
     const { examCampus } = await chrome.storage.local.get("examCampus").catch(() => ({}));
     if (examCampus && !exam.campus) exam.campus = examCampus;
     show(0, (s, f) => {
-      s.append(el("h2", null, "ur exam schedule"), el("p", null, "we'll read ur school's official final exam schedule."));
-      s.append(el("div", "label", "school"));
+      s.append(el("h2", null, "Your exam schedule"), el("p", null, "We'll read your school's official final exam schedule."));
+      s.append(el("div", "label", "School"));
       const uni = el("div", "pills");
       for (const [k, u] of Object.entries(UNIS)) {
         const b = btn("pill on", u.name, () => {});
         b.dataset.k = k;
         uni.append(b);
       }
-      s.append(uni, el("div", "label", "campus"));
+      s.append(uni, el("div", "label", "Campus"));
       const pills = el("div", "pills");
       const next = btn("primary", "next →", () => {
         chrome.storage.local.set({ examCampus: exam.campus }).catch(() => {});
@@ -570,7 +570,7 @@
       }
       s.append(pills);
       paint();
-      f.append(btn("ghost", "back", homeScreen), next);
+      f.append(btn("ghost", "Back", homeScreen), next);
     });
   }
 
@@ -578,7 +578,7 @@
     if (!exam.rows) {
       show(1, (s) => {
         const box = el("div", "center");
-        box.append(el("div", "spinner"), el("p", null, "getting ur courses from mylearningspace…"));
+        box.append(el("div", "spinner"), el("p", null, "Getting your courses from MyLearningSpace…"));
         s.append(box);
       });
       try {
@@ -597,13 +597,13 @@
       }
     }
     show(1, (s, f) => {
-      s.append(el("h2", null, "which courses?"),
-        el("p", null, `${termLabel(exam.term)} · from ur mylearningspace courses. ur section picks the right exam slot when sections differ.`));
+      s.append(el("h2", null, "Which courses?"),
+        el("p", null, `${termLabel(exam.term)} · from your MyLearningSpace courses. Your section picks the right exam slot when sections differ.`));
       const list = el("div");
       const go = btn("primary", "", examLookupScreen);
       const count = () => {
         const n = exam.rows.filter((r) => r.on).length;
-        go.textContent = n ? `find ${n} exam${n === 1 ? "" : "s"} →` : "pick a course";
+        go.textContent = n ? `Find ${n} exam${n === 1 ? "" : "s"} →` : "Pick a course";
         go.disabled = !n;
       };
       const paint = () => {
@@ -612,7 +612,7 @@
           const row = el("div", "xrow");
           const cb = el("input"); cb.type = "checkbox"; cb.checked = r.on;
           cb.addEventListener("change", () => { r.on = cb.checked; count(); });
-          const sec = el("input", "sec"); sec.placeholder = "section"; sec.value = r.section || "";
+          const sec = el("input", "sec"); sec.placeholder = "Section"; sec.value = r.section || "";
           sec.addEventListener("input", () => { r.section = sec.value.toUpperCase(); });
           row.append(cb, el("span", "c", r.code), el("span", "t", r.name || ""), sec);
           list.append(row);
@@ -621,23 +621,23 @@
       };
       s.append(list);
       const add = el("div", "add");
-      const code = el("input"); code.placeholder = "add a course, e.g. CP104";
-      const sec = el("input", "sec"); sec.placeholder = "section";
+      const code = el("input"); code.placeholder = "Add a course, e.g. CP104";
+      const sec = el("input", "sec"); sec.placeholder = "Section";
       const addIt = () => {
         const c = normCode(code.value);
-        if (!/^[A-Z]{2,5}\d{3,4}[A-Z]?$/.test(c)) { code.style.borderColor = "#ed6a4a"; return; }
+        if (!/^[A-Z]{2,5}\d{3,4}[A-Z]?$/.test(c)) { code.style.borderColor = "#1E48B8"; return; }
         code.style.borderColor = "";
         const hit = exam.rows.find((r) => r.code === c);
         if (hit) { hit.on = true; if (sec.value) hit.section = sec.value.toUpperCase(); }
-        else exam.rows.push({ code: c, section: sec.value.toUpperCase(), name: "added by u", on: true });
+        else exam.rows.push({ code: c, section: sec.value.toUpperCase(), name: "Added by you", on: true });
         code.value = ""; sec.value = "";
         paint();
       };
       code.addEventListener("keydown", (e) => { if (e.key === "Enter") addIt(); });
-      add.append(code, sec, btn(null, "add", addIt));
+      add.append(code, sec, btn(null, "Add", addIt));
       s.append(add);
       paint();
-      f.append(btn("ghost", "back", examSetupScreen), go);
+      f.append(btn("ghost", "Back", examSetupScreen), go);
     });
   }
 
@@ -647,7 +647,7 @@
     show(2, (s) => {
       const box = el("div", "center");
       box.append(el("div", "spinner"), el("h2", null, "opening the schedule"),
-        el("p", null, `taking u to laurier's ${campusName} exam schedule for ${termLabel(exam.term)}. if laurier asks u to sign in, do it — we'll bring u back here.`));
+        el("p", null, `Taking you to Laurier's ${campusName} exam schedule for ${termLabel(exam.term)}. If Laurier asks you to sign in, do it. We'll bring you back here.`));
       s.append(box);
     });
     // Without site access to students.wlu.ca (e.g. Chrome's "On click" setting)
@@ -655,8 +655,8 @@
     // raw file. Say so here, before leaving.
     const access = await send({ type: "examAccess" }).catch(() => ({ ok: true }));
     if (!access.ok) {
-      return errorScreen("timetify sync can't open laurier's site",
-        "on chrome://extensions → timetify lms sync → details → site access, pick \"on all sites\" (or add students.wlu.ca), then try again.",
+      return errorScreen("Timetify Sync can't open Laurier's site",
+        "On chrome://extensions → Timetify LMS Sync → Details → Site access, pick \"On all sites\" (or add students.wlu.ca), then try again.",
         examLookupScreen);
     }
     // This tab goes to Laurier's schedule file itself: a normal, visible page
@@ -671,43 +671,43 @@
       } });
     } catch (e) {
       document.documentElement.dataset.timetify = `pending save failed: ${e.message}`;
-      return errorScreen("couldn't start the lookup", STALE, examLookupScreen);
+      return errorScreen("Couldn't start the lookup", STALE, examLookupScreen);
     }
     document.documentElement.dataset.timetify = "pending saved, leaving for laurier";
     location.assign(`https://students.wlu.ca/academics/exams/assets/resources/${exam.campus}${exam.term}E.txt`);
   }
 
   const fmtDate = (iso) => iso
-    ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()
-    : "date tba";
+    ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })
+    : "Date TBA";
 
   function examResultsScreen(res) {
     const results = res.results || [];
     const staged = results.filter((r) => r.status === "found" && r.timetify_course);
     show(3, (s, f) => {
-      s.append(el("h2", null, staged.length ? "found ur exams" : "here's what we found"),
+      s.append(el("h2", null, staged.length ? "Found your exams" : "Here's what we found"),
         el("p", null, staged.length
-          ? "these go to the review page on timetify. nothing's saved till u confirm."
-          : "nothing to add to ur timetify yet — see below."));
+          ? "These go to the review page on Timetify. Nothing is saved until you confirm."
+          : "Nothing to add to your Timetify yet. See below."));
       for (const r of results) {
         const card = el("div", "exam");
         card.append(el("div", "code", `${r.code}${r.section ? ` · ${r.section}` : ""}`));
         if (r.status === "found") {
-          card.append(el("div", "when", `${fmtDate(r.date)} · ${(r.time_text || "time tba").toLowerCase()}`),
-            el("div", "where", r.room ? `room ${r.room}` : "room tba — laurier posts rooms closer to exams"));
+          card.append(el("div", "when", `${fmtDate(r.date)} · ${(r.time_text || "Time TBA")}`),
+            el("div", "where", r.room ? `Room ${r.room}` : "Room TBA. Laurier posts rooms closer to exams."));
           if (!r.timetify_course) card.classList.add("muted");
         } else if (r.status === "skipped") {
           card.classList.add("muted");
-          card.append(el("div", "when", `${fmtDate(r.date)} · ${(r.time_text || "time tba").toLowerCase()}`),
-            el("div", "where", "not on ur timetify yet — skipped. record ur courses first, then run this again."));
+          card.append(el("div", "when", `${fmtDate(r.date)} · ${(r.time_text || "Time TBA")}`),
+            el("div", "where", "Not on your Timetify yet, so skipped. Record your courses first, then run this again."));
         } else if (r.status === "not_listed") {
           card.classList.add("muted");
-          card.append(el("div", "where", "no final on this campus's schedule (labs + some courses don't have one)."));
+          card.append(el("div", "where", "No final on this campus's schedule (labs and some courses don't have one)."));
         } else if (r.status === "pick_section") {
-          card.append(el("div", "where", "sections write at different times — which is urs?"));
+          card.append(el("div", "where", "Sections write at different times. Which is yours?"));
           const opts = el("div", "opts");
           for (const o of r.options || []) {
-            opts.append(btn(null, `section ${o.sections.join(", ")} · ${fmtDate(o.date)} · ${String(o.time_text || "").toLowerCase()}`, () => {
+            opts.append(btn(null, `Section ${o.sections.join(", ")} · ${fmtDate(o.date)} · ${String(o.time_text || "")}`, () => {
               const row = exam.rows.find((x) => x.code === r.code);
               if (row) row.section = o.sections[0];
               examLookupScreen();
@@ -717,15 +717,15 @@
         }
         s.append(card);
       }
-      s.append(el("div", "fine", "rooms + changes: run this again closer to exams to pick them up."));
+      s.append(el("div", "fine", "Rooms and changes: run this again closer to exams to pick them up."));
       if (res.review_url && staged.length) {
-        const review = btn("primary coral", `add ${staged.length} exam${staged.length === 1 ? "" : "s"} on timetify →`, async () => {
+        const review = btn("primary coral", `Add ${staged.length} exam${staged.length === 1 ? "" : "s"} on Timetify →`, async () => {
           try { await send({ type: "open", url: res.review_url }); closePanel(); }
-          catch (e) { review.textContent = `couldn't open it: ${e.message}`; }
+          catch (e) { review.textContent = `Couldn't open it: ${e.message}`; }
         });
-        f.append(btn("ghost", "back", examCoursesScreen), review);
+        f.append(btn("ghost", "Back", examCoursesScreen), review);
       } else {
-        f.append(btn("ghost", "back", examCoursesScreen), btn("primary", "done", () => { closePanel(); }));
+        f.append(btn("ghost", "Back", examCoursesScreen), btn("primary", "Done", () => { closePanel(); }));
       }
     });
   }
@@ -737,7 +737,7 @@
       const box = el("div", "center");
       box.append(el("div", "badge soft", "!"), el("h2", null, heading), el("p", null, message));
       s.append(box);
-      f.append(btn("ghost", "close", () => { closePanel(); }), btn("primary", "try again", retry));
+      f.append(btn("ghost", "Close", () => { closePanel(); }), btn("primary", "Try again", retry));
     });
   }
 
@@ -759,7 +759,7 @@
     Object.assign(exam, { uni: r.uni, campus: r.campus, term: r.term });
     exam.rows = exam.rows || r.courses.map((c) => ({ ...c, name: c.name || "", on: true }));
     panel.hidden = false;
-    if (r.error) errorScreen("couldn't read the schedule", r.error, examLookupScreen);
+    if (r.error) errorScreen("Couldn't read the schedule", r.error, examLookupScreen);
     else examResultsScreen(r.data);
   }).catch(() => {});
   $(".x").addEventListener("click", () => { closePanel(); });
