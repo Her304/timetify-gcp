@@ -95,7 +95,7 @@ const mergeRefinedCourses = (existing, refined) => {
 };
 
 // --- Exams/assignments the outline gives no date for ----------------------
-// These don't block saving. The review page asks "do u have the date?":
+// These don't block saving. The review page asks "Do you have it?":
 // yes → the student types it (a real date); no → we offer the AI's
 // suggested_date, saved as an estimate (shown in-app, kept out of the
 // calendar export); still no → saved as date TBA (null). `date_mode` is

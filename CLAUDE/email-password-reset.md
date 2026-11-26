@@ -1,14 +1,14 @@
 # Email & Password Reset
 
 - Resend via Anymail (`EMAIL_BACKEND`). Sender split: `DEFAULT_FROM_EMAIL`/`MODERATION_FROM_EMAIL` = `report@timetify.net`; `WELCOME_FROM_EMAIL` = `hello@timetify.net`.
-- Branded HTML templates in `backend/templates/emails/`: `layout.html` (shared shell) → `welcome.html` (sent from `RegisterView` via `main/account_email.py`) and `transactional.html` (generic; wired into every `moderation_email.py` send via `_send()`). Brand: coral `#ED6A4A` / lilac `#C8B0DF` / lime `#C9EE6F`, ink/cream/paper, Bricolage Grotesque + Geist + Geist Mono — matches `Landing.jsx`, not the old `#607196` palette.
+- Branded HTML templates in `backend/templates/emails/`: `layout.html` (shared shell) → `welcome.html` (sent from `RegisterView` via `main/account_email.py`) and `transactional.html` (generic; wired into every `moderation_email.py` send via `_send()`). Brand: Overprint (see `DESIGN.md`) — cream ground, white card, cobalt `#1E48B8` pill button with sentence-case labels, ink `#17161A`, Fraunces + Jost + DM Mono via Google Fonts (emails only; the site self-hosts).
 - Password reset is a React flow (`/reset-password`, `/reset-password/:uid/:token` — `ForgotPassword.jsx` / `ResetPasswordConfirm.jsx`) backed by JSON endpoints (`api/password-reset/`, `api/password-reset/confirm/<uidb64>/<token>/` in `main/views.py`), not Django server-rendered pages — keeps the whole flow on `timetify.net` instead of full-navigating to the backend's Cloud Run hostname.
 - `registration/password_reset_email.html`/`.txt` (the emailed link only) are still Django templates, rendered directly by `send_password_reset_email()` (`main/account_email.py`).
 - **`build_password_reset_link()`** (`main/account_email.py`) builds the emailed link from `CANONICAL_DOMAIN` (prod, `DEBUG=False`) or `FRONTEND_URL` (local dev) — never whichever Cloud Run hostname the request hit — pointed at the React confirm route.
 
 ## Account edits (username / email) — profile page
 
-Both edited from `profile.jsx` ("settings & such"). Different trust models:
+Both edited from the Account card on `profile.jsx` (`AccountCard`, keyed on the account so a save or server refresh resets it). Different trust models:
 
 - **Username** — editable, applied immediately (no verification). Writable in `UserSerializer`; `validate_username` reuses `AbstractUser`'s format validators and enforces **case-insensitive uniqueness excluding self** (`username__iexact`, mirroring login). Sent via the normal `PATCH /api/user/`; JWTs are keyed by user id so a rename doesn't invalidate sessions. On a real change, `UserSerializer.update` fires a **best-effort security heads-up** email to the account's confirmed `user.email` (`send_username_change_notification()` in `main/account_email.py`, template `emails/username_changed.html`) — old→new name plus a reset-password nudge in case the rename wasn't the owner. Failures log, never block the PATCH.
 - **Email** — `read_only` in `UserSerializer`; changing it requires verifying the **new** address:
