@@ -437,7 +437,7 @@ def _create_class(principal, arguments):
 
 
 _EVENT_KEYS = ('name', 'date', 'start_time', 'end_time', 'location',
-               'is_repeating', 'repeat_days', 'on_conflict')
+               'is_repeating', 'repeat_days', 'color', 'on_conflict')
 
 
 def _resolve_invitees(user, raw_names):
@@ -506,7 +506,8 @@ def _create_event(principal, arguments):
         raise ToolError("on_conflict must be one of: fail, skip, keep_both")
 
     payload = {k: arguments.get(k) for k in
-               ('name', 'date', 'start_time', 'end_time', 'location', 'is_repeating', 'repeat_days')
+               ('name', 'date', 'start_time', 'end_time', 'location', 'is_repeating', 'repeat_days',
+                'color')
                if arguments.get(k) is not None}
     # Still forced, not defaulted: an agent never makes an event public or opens
     # it to join requests. Invites are fine alongside PRIVATE — an invite row
@@ -551,6 +552,7 @@ def _create_event(principal, arguments):
         'location': data.get('location', ''),
         'is_repeating': data.get('is_repeating', False),
         'repeat_days': data.get('repeat_days', ''),
+        'color': data.get('color', Event.COLOR_COBALT),
         'visibility': 'PRIVATE',
         'invites': invite_names,
         'creates_chat_room': create_chat,
@@ -794,6 +796,14 @@ register(Tool(
             'location': {'type': 'string'},
             'is_repeating': {'type': 'boolean'},
             'repeat_days': {'type': 'string', 'description': 'Comma-separated weekdays when is_repeating is true.'},
+            'color': {
+                'type': 'string',
+                'enum': ['cobalt', 'plum', 'berry', 'moss', 'brass', 'graphite'],
+                'description': "Colour on the user's calendar. Default 'cobalt' (study "
+                               "sessions). The app suggests plum for clubs and societies, "
+                               "berry for social plans and birthdays, moss for sport, brass "
+                               "for work shifts and graphite for personal appointments.",
+            },
             'on_conflict': {
                 'type': 'string',
                 'enum': ['fail', 'skip', 'keep_both'],

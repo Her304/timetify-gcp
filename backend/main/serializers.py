@@ -928,7 +928,7 @@ class EventSerializer(serializers.ModelSerializer):
         model = Event
         fields = [
             'id', 'creator', 'creator_username', 'creator_profile_picture_url',
-            'name', 'date', 'start_time', 'end_time', 'location',
+            'name', 'color', 'date', 'start_time', 'end_time', 'location',
             'is_repeating', 'repeat_days', 'visibility', 'allow_join_requests',
             'chat_room', 'is_mine', 'my_invite_status', 'my_invite_id', 'invites',
             'created_at', 'updated_at',
@@ -991,7 +991,7 @@ class EventCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
         fields = [
-            'id', 'name', 'date', 'start_time', 'end_time', 'location',
+            'id', 'name', 'color', 'date', 'start_time', 'end_time', 'location',
             'is_repeating', 'repeat_days', 'visibility', 'allow_join_requests',
             'invite_user_ids', 'create_chat',
         ]

@@ -2,6 +2,9 @@ import { useEffect, useId, useRef } from "react";
 import { Icon } from "./brand";
 import { btnClass } from "./ui";
 
+// Sheets open right now, innermost last.
+const openSheets = [];
+
 // The one pop-up shell: a bottom sheet on phones, a centred card from `sm`
 // up. Escape and the backdrop close it; focus moves into it on open and back
 // to whatever had it on close. `title` is the visible heading (also the
@@ -25,12 +28,15 @@ export default function Sheet({
   const headingId = useId();
 
   useEffect(() => {
+    const me = {};
+    openSheets.push(me);
     const prev = document.activeElement;
     // Focus the panel itself (not the first input) so a sheet doesn't pop the
     // phone keyboard open on arrival.
     ref.current?.focus({ preventScroll: true });
     const onKey = (e) => {
-      if (e.key === "Escape") {
+      // Only the top sheet answers Escape (a clash sheet over event details).
+      if (e.key === "Escape" && openSheets[openSheets.length - 1] === me) {
         e.stopPropagation();
         onClose?.();
       }
@@ -39,6 +45,7 @@ export default function Sheet({
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     return () => {
+      openSheets.splice(openSheets.indexOf(me), 1);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
       if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
