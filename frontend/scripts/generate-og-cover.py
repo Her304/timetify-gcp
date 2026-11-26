@@ -36,8 +36,9 @@ PANEL = (46, 85, 190)  # sand at 8% over cobalt
 
 def fraunces(size):
     f = ImageFont.truetype(str(FONTS / "fraunces-latin.woff2"), size)
-    # opsz, wght, SOFT — the brand's display cut is SemiBold with SOFT 100.
-    f.set_variation_by_axes([min(144, size), 600, 100])
+    # Axes: opsz, wght (SOFT is pinned at 100 in the shipped file — see
+    # CLAUDE/seo.md). The brand's display cut is SemiBold.
+    f.set_variation_by_axes([min(144, size), 600])
     return f
 
 

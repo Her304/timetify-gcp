@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Timetify LMS Sync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Send your MyLearningSpace (D2L) courses, outlines, due dates and official exam schedule to Timetify to review.",
   "permissions": [
     "identity",
