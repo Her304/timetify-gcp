@@ -11,29 +11,29 @@
        it registered with. Nothing to warn about, so the copy just says what
        happens. {% endcomment %}
     <div class="center" style="margin-bottom:1.75rem">
-      <div class="eyebrow">timetify sync</div>
-      <h1 class="title lower">connect ur lms to timetify?</h1>
-      <p class="muted lower">
-        signed in as <span class="strong">{{ request.user.username }}</span>
+      <div class="eyebrow">Timetify Sync</div>
+      <h1 class="title">Connect your LMS to Timetify?</h1>
+      <p class="muted">
+        Signed in as <span class="strong">{{ request.user.username }}</span>
       </p>
     </div>
     <div class="panel" style="margin-bottom:1.25rem">
       <ul class="scopes">
-        <li><span class="scope-dot"></span><span class="scope-label">sends ur courses, outlines + due dates from mylearningspace</span></li>
-        <li><span class="scope-dot"></span><span class="scope-label">nothing's saved until u review it on timetify</span></li>
-        <li><span class="scope-dot"></span><span class="scope-label">can't see ur grades, messages or friends</span></li>
+        <li><span class="scope-dot"></span><span class="scope-label">Sends your courses, outlines and due dates from MyLearningSpace</span></li>
+        <li><span class="scope-dot"></span><span class="scope-label">Nothing is saved until you review it on Timetify</span></li>
+        <li><span class="scope-dot"></span><span class="scope-label">Can't see your grades, messages or friends</span></li>
       </ul>
     </div>
-    <p class="fine lower" style="margin-bottom:1.25rem">
-      u only do this once. disconnect any time in settings → connected apps.
+    <p class="fine" style="margin-bottom:1.25rem">
+      You only do this once. Disconnect any time from Profile → Connect an AI agent → Connected apps.
     </p>
     {% else %}
 
     <div class="center" style="margin-bottom:1.75rem">
-      <div class="eyebrow">authorize</div>
-      <h1 class="title lower">{{ client.name|default:"an ai agent" }}</h1>
-      <p class="muted lower">
-        signed in as <span class="strong">{{ request.user.username }}</span>
+      <div class="eyebrow">Authorize</div>
+      <h1 class="title">{{ client.name|default:"An AI agent" }}</h1>
+      <p class="muted">
+        Signed in as <span class="strong">{{ request.user.username }}</span>
       </p>
     </div>
 
@@ -43,37 +43,37 @@
        code will actually be sent — so it is shown at equal weight and the name
        is explicitly labelled unverified. {% endcomment %}
     <div class="panel" style="margin-bottom:1.25rem">
-      <div class="eyebrow eyebrow--faint">check this before allowing</div>
-      <p class="lower" style="margin:0 0 .5rem">
-        this app is <span class="strong">not verified by timetify</span> — it
+      <div class="eyebrow eyebrow--faint">Check this before allowing</div>
+      <p style="margin:0 0 .5rem">
+        This app is <span class="strong">not verified by Timetify</span>. It
         chose its own name.
       </p>
-      <p class="lower" style="margin:0">
-        approving sends your access to
-        <span class="strong">{{ redirect_host }}</span>. if you don't recognise
-        that, press cancel.
+      <p style="margin:0">
+        Approving sends your access to
+        <span class="strong">{{ redirect_host }}</span>. If you don't recognise
+        that, press Cancel.
       </p>
     </div>
 
     <div class="panel" style="margin-bottom:1.25rem">
-      <div class="eyebrow eyebrow--faint">it will be able to</div>
+      <div class="eyebrow eyebrow--faint">It will be able to</div>
       <ul class="scopes">
         {% for row in scope_rows %}
         <li>
           <span class="scope-dot{% if row.is_write %} scope-dot--write{% endif %}"></span>
           <span class="scope-label">
             {{ row.label }}
-            {% if row.is_write %}<span class="badge-write">can change things</span>{% endif %}
+            {% if row.is_write %}<span class="badge-write">Can change things</span>{% endif %}
           </span>
         </li>
         {% endfor %}
       </ul>
     </div>
 
-    <p class="fine lower" style="margin-bottom:1.25rem">
-      it can't post snaps, send messages, or see anyone else's data. anything it
-      creates has to be confirmed first. you can disconnect it any time from
-      settings.
+    <p class="fine" style="margin-bottom:1.25rem">
+      It can't post snaps, send messages or see anyone else's data. Anything it
+      creates has to be confirmed first. You can disconnect it any time from
+      your Profile.
     </p>
     {% endif %}
 
@@ -84,7 +84,7 @@
         <input type="hidden" name="{{ key }}" value="{{ value }}">
         {% endfor %}
         <input type="hidden" name="action" value="deny">
-        <button type="submit" class="btn btn--ghost">{% if first_party %}not now{% else %}cancel{% endif %}</button>
+        <button type="submit" class="btn btn--ghost">{% if first_party %}Not now{% else %}Cancel{% endif %}</button>
       </form>
 
       <form method="post">
@@ -93,7 +93,7 @@
         <input type="hidden" name="{{ key }}" value="{{ value }}">
         {% endfor %}
         <input type="hidden" name="action" value="approve">
-        <button type="submit" class="btn btn--primary">{% if first_party %}connect{% else %}allow{% endif %}</button>
+        <button type="submit" class="btn btn--primary">{% if first_party %}Connect{% else %}Allow{% endif %}</button>
       </form>
     </div>
   </div>

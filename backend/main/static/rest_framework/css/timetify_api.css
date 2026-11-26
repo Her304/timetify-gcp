@@ -1,25 +1,25 @@
 /* Timetify browsable-API theme — aligns DRF's default page with the app's design language.
-   Brand: coral #ED6A4A  lilac #C8B0DF  lime #C9EE6F  ink #1F1A22  cream #F8F4ED  paper #FCFAF5 */
+   Brand (Overprint): cobalt #1E48B8  marigold #FFB627  ink #17161A  cream #FFFBF3  paper #FBF9F4 */
 
 :root {
-  --tt-coral: #ED6A4A;
-  --tt-coral-dark: #C04A2E;
-  --tt-coral-light: #F9D9CC;
-  --tt-lilac: #C8B0DF;
-  --tt-lime: #C9EE6F;
-  --tt-ink: #1F1A22;
-  --tt-ink-60: rgba(31, 26, 34, 0.6);
-  --tt-ink-40: rgba(31, 26, 34, 0.4);
-  --tt-ink-15: rgba(31, 26, 34, 0.15);
-  --tt-ink-08: rgba(31, 26, 34, 0.08);
-  --tt-cream: #F8F4ED;
-  --tt-paper: #FCFAF5;
+  --tt-coral: #1E48B8; /* cobalt; name kept so the rules below read the same */
+  --tt-coral-dark: #17388F;
+  --tt-coral-light: #E3E9FA;
+  --tt-lilac: #C6B4FF;
+  --tt-lime: #FFCB57;
+  --tt-ink: #17161A;
+  --tt-ink-60: rgba(23, 22, 26, 0.6);
+  --tt-ink-40: rgba(23, 22, 26, 0.4);
+  --tt-ink-15: rgba(23, 22, 26, 0.15);
+  --tt-ink-08: rgba(23, 22, 26, 0.08);
+  --tt-cream: #FFFBF3;
+  --tt-paper: #FBF9F4;
 }
 
 html, body {
   background: var(--tt-cream) !important;
   color: var(--tt-ink);
-  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  font-family: 'Jost', 'Futura', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
 }
 
 .wrapper { background: var(--tt-cream); }
@@ -41,7 +41,7 @@ html, body {
   padding: 14px 0;
 }
 .tt-api-wordmark {
-  font-family: 'Bricolage Grotesque', Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-weight: 600;
   font-size: 20px;
   line-height: 1;
@@ -52,7 +52,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   line-height: 1;
-  font-family: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 11px;
   font-weight: 500;
   text-transform: uppercase;
@@ -86,7 +86,7 @@ html, body {
   margin-bottom: 16px;
 }
 .page-header h1 {
-  font-family: 'Bricolage Grotesque', Georgia, serif;
+  font-family: 'Fraunces', Georgia, serif;
   font-weight: 600;
   color: var(--tt-ink);
 }
@@ -135,7 +135,7 @@ html, body {
 .dropdown-menu {
   border-radius: 12px !important;
   border: 1px solid var(--tt-ink-08);
-  box-shadow: 0 4px 16px rgba(31,26,34,0.08);
+  box-shadow: 0 4px 16px rgba(23, 22, 26, 0.08);
 }
 .dropdown-menu > li > a:hover { background: var(--tt-cream) !important; color: var(--tt-ink) !important; }
 
@@ -149,7 +149,7 @@ pre.prettyprint {
   border: 0 !important;
   border-radius: 12px !important;
   padding: 16px !important;
-  font-family: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace !important;
+  font-family: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace !important;
   font-size: 12.5px;
   line-height: 1.6;
 }

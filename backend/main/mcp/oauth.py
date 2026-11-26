@@ -340,7 +340,7 @@ def authorize(request):
                                 password=src.get('password', ''))
             if user is None or not user.is_active:
                 return render(request, 'oauth/login.html',
-                              {**ctx, 'error': 'that username or password did not work.'}, status=401)
+                              {**ctx, 'error': 'That username or password didn\'t work.'}, status=401)
             django_login(request, user)
             if not (first_party and _already_granted(user, client, granted)):
                 return render(request, 'oauth/consent.html', ctx)

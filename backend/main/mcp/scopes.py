@@ -38,16 +38,16 @@ DEFAULT = (SCHEDULE_READ, AVAILABILITY_READ)
 
 WRITE_SCOPES = frozenset({SCHEDULE_WRITE, EVENTS_WRITE, COURSES_IMPORT})
 
-# Shown next to each checkbox in the Settings card; keep in the app's low-caps
-# voice since these strings render directly.
+# Shown on the OAuth consent screen, one per requested scope. Sentence case,
+# matching the labels on the Profile AI-agent card (AgentAccessSection.jsx).
 DESCRIPTIONS = {
-    SCHEDULE_READ:     "read today's classes",
-    AVAILABILITY_READ: "read your free/busy times",
-    UNREAD_READ:       "read your unread message count",
-    FRIENDS_READ:      "find free time you share with friends",
-    SCHEDULE_WRITE:    "add classes to your timetable",
-    EVENTS_WRITE:      "add events to your calendar",
-    COURSES_IMPORT:    "send courses and deadlines from your school's lms for you to review",
+    SCHEDULE_READ:     "Read today's classes",
+    AVAILABILITY_READ: "Read when you're free or busy",
+    UNREAD_READ:       "Read your unread message count",
+    FRIENDS_READ:      "Find free time you share with friends",
+    SCHEDULE_WRITE:    "Add classes to your timetable",
+    EVENTS_WRITE:      "Add events to your calendar",
+    COURSES_IMPORT:    "Send courses and deadlines from your school's LMS for you to review",
 }
 
 

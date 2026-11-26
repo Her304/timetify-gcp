@@ -377,15 +377,15 @@ class FirstPartyConsentTests(TestCase):
         with self.settings(LMS_EXTENSION_IDS=[EXT_ID]):
             r = self.authorize(self.ext, EXT_REDIRECT)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'connect ur lms to timetify?')
-        self.assertNotContains(r, 'not verified by timetify')
+        self.assertContains(r, 'Connect your LMS to Timetify?')
+        self.assertNotContains(r, 'not verified by Timetify')
         self.assertNotContains(r, 'anything it likes')  # self-chosen name isn't shown
 
     def test_unlisted_extension_and_other_clients_keep_the_warning(self):
         with self.settings(LMS_EXTENSION_IDS=[]):
-            self.assertContains(self.authorize(self.ext, EXT_REDIRECT), 'not verified by timetify')
+            self.assertContains(self.authorize(self.ext, EXT_REDIRECT), 'not verified by Timetify')
         with self.settings(LMS_EXTENSION_IDS=[EXT_ID]):
-            self.assertContains(self.authorize(self.other, 'https://evil.example/cb'), 'not verified by timetify')
+            self.assertContains(self.authorize(self.other, 'https://evil.example/cb'), 'not verified by Timetify')
 
     def test_reconnect_with_live_grant_skips_consent(self):
         oauth._issue_tokens(self.user, self.ext, ['courses:import'], '')
