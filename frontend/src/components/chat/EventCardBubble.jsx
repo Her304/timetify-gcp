@@ -1,28 +1,25 @@
 import { useState } from "react";
-import { T, FF, Icon, MonoLabel } from "@/components/shared/brand";
+import { Icon, Lens } from "@/components/shared/brand";
+import { eventColor } from "@/components/shared/tokens";
 import { authenticatedFetch } from "@/utils/api";
-
-const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 
 const fmtDate = (iso) => {
   if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  return `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 };
+const hm = (t) => String(t || "").slice(0, 5);
 
-const fmtTime = (hhmm) => {
-  if (!hhmm) return "";
-  const [h, m] = String(hhmm).split(":").map(Number);
-  const period = h < 12 ? "am" : "pm";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, "0")}${period}`;
-};
-
+// An event posted into a chat (the /create wizard). The host sees "You're
+// hosting"; everyone else answers Going / Can't go right here. Until you
+// answer it's an invite: dashed marigold with the lens, like on the Week
+// screen. Once you're in, it takes the event's solid colour.
 export default function EventCardBubble({ msg, currentUserId }) {
   const meta = msg.metadata || {};
   const isCreator = msg.sender_id === currentUserId;
 
-  // rsvpStatus: null = unknown/pending, 'ACCEPTED', 'DECLINED'
+  // null = not answered yet, 'ACCEPTED', 'DECLINED'
   const [rsvpStatus, setRsvpStatus] = useState(meta.my_rsvp_status || null);
   const [loading, setLoading] = useState(false);
 
@@ -30,131 +27,77 @@ export default function EventCardBubble({ msg, currentUserId }) {
     if (loading || isCreator) return;
     setLoading(true);
     try {
-      const res = await authenticatedFetch(
-        `${import.meta.env.VITE_API_URL}/api/events/${meta.event_id}/rsvp/`,
-        { method: "POST", body: JSON.stringify({ status: newStatus }) }
-      );
+      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/events/${meta.event_id}/rsvp/`, {
+        method: "POST",
+        body: JSON.stringify({ status: newStatus }),
+      });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         setRsvpStatus(data.status || newStatus);
       }
     } catch {
-      // silent — button snaps back visually on next render
+      // Nothing changed; the buttons stay as they were.
     } finally {
       setLoading(false);
     }
   };
 
+  const going = isCreator || rsvpStatus === "ACCEPTED";
+  const invite = !isCreator && !rsvpStatus;
+  const bg = eventColor(meta.color);
+
   return (
-    <div className="flex flex-col items-start px-1 my-0.5">
+    <div className="flex flex-col items-start px-1 my-1">
       <div
-        className="rounded-2xl overflow-hidden max-w-[300px] w-full"
-        style={{ border: `1px solid ${T.ink08}`, background: "#fff" }}
+        className={`rounded-3xl overflow-hidden max-w-[320px] w-full bg-white ${invite ? "border-2 border-dashed border-marigold" : "border border-ink-15"}`}
       >
-        {/* Coloured header strip */}
         <div
-          className="px-3.5 pt-3 pb-2 flex items-start gap-2.5"
-          style={{ background: T.lilac + "44" }}
+          className={`px-4 pt-3.5 pb-3 flex items-start gap-3 ${going ? "text-white" : "text-ink"}`}
+          style={going ? { background: bg } : invite ? { background: "#FFF6E0" } : { background: "#F4EFE4" }}
         >
-          <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
-            style={{ background: T.lilac }}
+          <span
+            className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 ${going ? "bg-white/20" : invite ? "bg-marigold" : "bg-chip"}`}
+            aria-hidden="true"
           >
-            <Icon name="calendar" size={16} color={T.ink} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div
-              className="text-sm font-medium lowercase leading-tight truncate"
-              style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-            >
-              {meta.name || "event"}
-            </div>
-            <div
-              className="text-[10px] mt-0.5 uppercase"
-              style={{ fontFamily: FF.mono, color: T.ink60, letterSpacing: 0.5 }}
-            >
-              by @{meta.creator_username || msg.sender_username}
-            </div>
-          </div>
+            {invite ? <Lens size={16} /> : <Icon name="calendar" size={18} stroke={2} />}
+          </span>
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="t-display text-lg leading-tight break-words">{meta.name || "Event"}</span>
+            <span className={`text-[13px] ${going ? "text-white/85" : "text-ink-60"}`}>
+              {isCreator ? "You're hosting" : `From ${meta.creator_username || msg.sender_username}`}
+            </span>
+          </span>
         </div>
 
-        {/* Details */}
-        <div className="px-3.5 py-2.5 flex flex-col gap-1.5">
-          <div className="flex items-center gap-2">
-            <Icon name="clock" size={12} color={T.ink40} />
-            <span
-              className="text-[12px] lowercase"
-              style={{ fontFamily: FF.sans, color: T.ink }}
-            >
-              {fmtDate(meta.date)} · {fmtTime(meta.start_time)}–{fmtTime(meta.end_time)}
-            </span>
-          </div>
+        <div className="px-4 py-3 flex flex-col gap-1.5 text-[15px]">
+          <span className="flex items-center gap-2">
+            <Icon name="clock" size={16} stroke={2} color="#5D5850" />
+            <span>{fmtDate(meta.date)} · <span className="font-mono">{hm(meta.start_time)}–{hm(meta.end_time)}</span></span>
+          </span>
           {meta.location && (
-            <div className="flex items-center gap-2">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={T.ink40} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                <circle cx="12" cy="9" r="2.5"/>
+            <span className="flex items-center gap-2 min-w-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D5850" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+                <circle cx="12" cy="9" r="2.5" />
               </svg>
-              <span
-                className="text-[12px] lowercase truncate"
-                style={{ fontFamily: FF.sans, color: T.ink }}
-              >
-                {meta.location}
-              </span>
-            </div>
+              <span className="truncate">{meta.location}</span>
+            </span>
           )}
         </div>
 
-        {/* RSVP row — creator sees a "you're going" chip; invitees see buttons */}
-        <div
-          className="px-3.5 pb-3 flex items-center gap-2"
-        >
-          {isCreator ? (
-            <span
-              className="text-[10px] uppercase px-2.5 py-1 rounded-full"
-              style={{
-                background: T.lime,
-                color: T.ink,
-                fontFamily: FF.mono,
-                letterSpacing: 0.6,
-              }}
-            >
-              you're going
-            </span>
-          ) : rsvpStatus === "ACCEPTED" ? (
+        <div className="px-4 pb-3.5 flex items-center gap-2">
+          {isCreator ? null : rsvpStatus === "ACCEPTED" ? (
             <>
-              <span
-                className="text-[10px] uppercase px-2.5 py-1 rounded-full"
-                style={{ background: T.lime, color: T.ink, fontFamily: FF.mono, letterSpacing: 0.6 }}
-              >
-                going ✓
-              </span>
-              <button
-                type="button"
-                onClick={() => handleRsvp("DECLINED")}
-                disabled={loading}
-                className="text-[11px] lowercase disabled:opacity-40"
-                style={{ color: T.ink40, fontFamily: FF.sans }}
-              >
-                can't go
+              <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full bg-due-light text-due">Going</span>
+              <button type="button" onClick={() => handleRsvp("DECLINED")} disabled={loading} className="min-h-[40px] px-2 text-[13px] font-semibold text-ink-60 hover:text-ink disabled:opacity-40">
+                Can't go after all
               </button>
             </>
           ) : rsvpStatus === "DECLINED" ? (
             <>
-              <span
-                className="text-[10px] uppercase px-2.5 py-1 rounded-full"
-                style={{ background: T.ink08, color: T.ink60, fontFamily: FF.mono, letterSpacing: 0.6 }}
-              >
-                can't go
-              </span>
-              <button
-                type="button"
-                onClick={() => handleRsvp("ACCEPTED")}
-                disabled={loading}
-                className="text-[11px] lowercase disabled:opacity-40"
-                style={{ color: T.coral, fontFamily: FF.sans }}
-              >
-                actually going
+              <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full bg-chip text-ink-60">Can't go</span>
+              <button type="button" onClick={() => handleRsvp("ACCEPTED")} disabled={loading} className="min-h-[40px] px-2 text-[13px] font-semibold text-cobalt hover:text-ink disabled:opacity-40">
+                I can go now
               </button>
             </>
           ) : (
@@ -163,29 +106,22 @@ export default function EventCardBubble({ msg, currentUserId }) {
                 type="button"
                 onClick={() => handleRsvp("ACCEPTED")}
                 disabled={loading}
-                className="flex-1 py-1.5 rounded-xl text-[12px] lowercase font-medium disabled:opacity-40 transition-opacity"
-                style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
+                className="flex-1 min-h-[44px] rounded-full text-[15px] font-semibold bg-cobalt text-white hover:bg-cobalt-dark disabled:opacity-40"
               >
-                {loading ? "…" : "going"}
+                {loading ? "…" : "Going"}
               </button>
               <button
                 type="button"
                 onClick={() => handleRsvp("DECLINED")}
                 disabled={loading}
-                className="flex-1 py-1.5 rounded-xl text-[12px] lowercase disabled:opacity-40 transition-opacity"
-                style={{ background: T.cream, color: T.ink, fontFamily: FF.sans, border: `1px solid ${T.ink08}` }}
+                className="flex-1 min-h-[44px] rounded-full text-[15px] font-semibold bg-white border border-ink-15 text-ink hover:bg-paper disabled:opacity-40"
               >
-                {loading ? "…" : "can't go"}
+                {loading ? "…" : "Can't go"}
               </button>
             </>
           )}
         </div>
       </div>
-
-      {/* Tiny timestamp below the card */}
-      <MonoLabel fs={9} style={{ marginTop: 3, marginLeft: 4 }}>
-        {meta.name ? "/create" : "event"}
-      </MonoLabel>
     </div>
   );
 }

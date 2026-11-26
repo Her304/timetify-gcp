@@ -4065,6 +4065,7 @@ class EventListCreateView(APIView):
                         'end_time': str(event.end_time),
                         'location': loc,
                         'creator_username': me.username,
+                        'color': event.color,
                     },
                 )
 

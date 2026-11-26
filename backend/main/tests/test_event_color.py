@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from main.mcp.auth import Principal
 from main.mcp.tools import REGISTRY
-from main.models import Event
+from main.models import ChatRoom, ChatRoomMember, Event, Message
 from main.views import _redact_event_payload
 
 User = get_user_model()
@@ -63,6 +63,14 @@ class EventColorApiTests(TestCase):
         res = self.api.patch(reverse('event-detail', args=[evt_id]), {'location': 'Library'}, format='json')
         self.assertEqual(res.status_code, 200, res.content)
         self.assertEqual(Event.objects.get(pk=evt_id).color, 'berry')
+
+    def test_chat_event_card_carries_the_colour(self):
+        room = ChatRoom.objects.create(room_type=ChatRoom.ROOM_GROUP, name='Chess', created_by=self.user)
+        ChatRoomMember.objects.create(room=room, user=self.user, is_admin=True)
+        res = self.create(color='plum', source_chat_room_id=room.pk)
+        self.assertEqual(res.status_code, 201, res.content)
+        card = Message.objects.get(room=room, message_type=Message.MSG_EVENT_CARD)
+        self.assertEqual(card.metadata['color'], 'plum')
 
     def test_redacted_busy_block_carries_no_colour(self):
         evt = Event.objects.create(creator=self.user, name='Therapy', color='graphite', date=DATE,

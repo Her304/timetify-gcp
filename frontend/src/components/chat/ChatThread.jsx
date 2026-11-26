@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { T, FF, MonoLabel, ProfileAvatar, Icon } from "@/components/shared/brand";
+import { T, FF, Lens, ProfileAvatar, Icon } from "@/components/shared/brand";
 import { authenticatedFetch } from "@/utils/api";
 import SnapViewerModal from "@/components/snap/SnapViewerModal";
 import ReportModal from "@/components/shared/ReportModal";
@@ -33,8 +33,8 @@ function SnapReplyCard({ snap, mine }) {
     <div
       className="mb-1 flex items-stretch gap-2 rounded-xl overflow-hidden max-w-[240px]"
       style={{
-        background: mine ? 'rgba(237,106,74,.12)' : T.ink08,
-        border: `1px solid ${mine ? 'rgba(237,106,74,.35)' : T.ink15}`,
+        background: mine ? T.cobaltLt : T.paper,
+        border: `1px solid ${mine ? T.cobaltLine : T.ink15}`,
       }}
     >
       <div
@@ -54,11 +54,11 @@ function SnapReplyCard({ snap, mine }) {
         )}
       </div>
       <div className="flex-1 py-1.5 pr-2 min-w-0">
-        <div className="text-[9px] uppercase tracking-widest leading-none" style={{ color: T.ink60, fontFamily: FF.mono }}>
-          {expired ? 'snap · expired' : `snap · ${snap.course_code || ''}`.trim()}
+        <div className="text-[11px] leading-none" style={{ color: T.ink60, fontFamily: FF.mono }}>
+          {expired ? 'Snap · expired' : `Snap · ${snap.course_code || ''}`.trim()}
         </div>
-        <div className="text-[11px] mt-0.5 lowercase truncate" style={{ color: T.ink, fontFamily: FF.sans }}>
-          {expired ? 'this snap is no longer available' : (snap.caption_preview || `@${snap.uploader_username}`)}
+        <div className="text-[13px] mt-0.5 truncate" style={{ color: T.ink, fontFamily: FF.sans }}>
+          {expired ? 'This snap is no longer available' : (snap.caption_preview || snap.uploader_username)}
         </div>
       </div>
     </div>
@@ -75,21 +75,18 @@ function MessageReplyCard({ parent, mine }) {
     <div
       className="mb-1 px-2.5 py-1.5 rounded-xl max-w-[280px] flex items-center gap-1.5"
       style={{
-        background: mine ? 'rgba(237,106,74,.10)' : T.ink08,
-        borderLeft: `2px solid ${mine ? T.coral : T.ink40}`,
+        background: mine ? T.cobaltLt : T.paper,
+        borderLeft: `3px solid ${mine ? T.cobalt : T.ink40}`,
       }}
     >
-      <span
-        className="text-[9px] uppercase tracking-widest flex-shrink-0"
-        style={{ color: T.ink60, fontFamily: FF.mono }}
-      >
-        ↩ @{parent.sender_username}
+      <span className="text-[12px] font-semibold flex-shrink-0" style={{ color: T.ink60 }}>
+        {parent.sender_username}
       </span>
       <span
-        className="text-[11px] truncate lowercase"
-        style={{ color: removed ? T.ink40 : T.ink, fontFamily: FF.sans, fontStyle: removed ? 'italic' : 'normal' }}
+        className="text-[13px] truncate"
+        style={{ color: removed ? T.ink60 : T.ink, fontStyle: removed ? 'italic' : 'normal' }}
       >
-        {removed ? '[message removed]' : parent.content_preview}
+        {removed ? 'Message removed' : parent.content_preview}
       </span>
     </div>
   );
@@ -101,27 +98,22 @@ const SENDER_RUN_GAP_MS = 2 * 60 * 1000;
 const TEXTAREA_LINE_PX = 22;
 const TEXTAREA_MAX_LINES = 5;
 
-// All avatars are coral — flat, not hashed per-user.
-const colorForUser = () => T.coral;
-
+// 24-hour, like the rest of the app ("09:05").
 const formatBubbleTime = (iso) => {
   const d = new Date(iso);
-  const hh = d.getHours();
-  const mm = d.getMinutes().toString().padStart(2, "0");
-  const period = hh < 12 ? "am" : "pm";
-  const h12 = hh % 12 === 0 ? 12 : hh % 12;
-  return `${h12}:${mm} ${period}`;
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
 const formatLastSeen = (iso) => {
   if (!iso) return null;
   const ageMs = Date.now() - new Date(iso).getTime();
-  if (ageMs < 5 * 60 * 1000) return "active now";
+  if (ageMs < 5 * 60 * 1000) return "Active now";
   const mins = Math.floor(ageMs / 60000);
-  if (mins < 60) return `active ${mins}m ago`;
+  if (mins < 60) return `Active ${mins} min ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `active ${hrs}h ago`;
-  return `last seen ${formatBubbleTime(iso)}`;
+  if (hrs < 24) return `Active ${hrs} h ago`;
+  const d = new Date(iso);
+  return `Last seen ${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
 };
 
 // In group chats only. Mono-styled `avatar · username` line above the first
@@ -131,17 +123,8 @@ const SenderLabel = ({ username, profilePictureUrl }) => {
   if (!username) return null;
   return (
     <div className="flex items-center gap-1.5 mt-1 mb-0.5 ml-1">
-      <ProfileAvatar
-        profilePictureUrl={profilePictureUrl}
-        name={username.slice(0, 2).toLowerCase()}
-        bg={colorForUser(username)}
-        fg={colorForUser(username) === T.coral ? "#fff" : T.ink}
-        size={18}
-      />
-      <span
-        className="text-[10px] lowercase"
-        style={{ color: T.ink60, fontFamily: FF.mono, letterSpacing: 0.5 }}
-      >
+      <ProfileAvatar profilePictureUrl={profilePictureUrl} name={username[0].toUpperCase()} size={20} />
+      <span className="text-[12px] font-semibold" style={{ color: T.ink60 }}>
         {username}
       </span>
     </div>
@@ -193,10 +176,10 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
         {msg.reply_to && <MessageReplyCard parent={msg.reply_to} mine={mine} />}
         {msg.replied_snap && <SnapReplyCard snap={msg.replied_snap} mine={mine} />}
         <div
-          className="px-3 py-2 rounded-2xl max-w-[78%] italic text-sm leading-snug"
-          style={{ color: T.ink40, background: T.ink08, fontFamily: FF.sans }}
+          className="px-3.5 py-2 rounded-[20px] max-w-[78%] italic text-[15px] leading-snug border border-ink-15"
+          style={{ color: T.ink60, background: T.paper }}
         >
-          [message removed]
+          Message removed
         </div>
       </div>
     );
@@ -211,9 +194,9 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
       {msg.replied_snap && <SnapReplyCard snap={msg.replied_snap} mine={mine} />}
       <div className={`flex items-end gap-1.5 max-w-[88%] ${mine ? "flex-row-reverse" : ""}`}>
         <div
-          className="px-3.5 py-2 rounded-2xl whitespace-pre-wrap break-words text-[15px] leading-snug"
+          className={`px-3.5 py-2 rounded-[20px] whitespace-pre-wrap break-words text-[15px] leading-snug ${mine ? "rounded-br-md" : "rounded-bl-md border border-ink-15"}`}
           style={{
-            background: mine ? T.coral : T.ink08,
+            background: mine ? T.cobalt : "#fff",
             color: mine ? "#fff" : T.ink,
             opacity: msg.__pending ? 0.6 : 1,
             fontFamily: FF.sans,
@@ -233,15 +216,15 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="message options"
-              className="w-7 h-7 rounded-full flex items-center justify-center opacity-30 group-hover:opacity-80 transition-opacity"
+              aria-label="Message options"
+              className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 group-hover:opacity-90 focus-visible:opacity-100 transition-opacity"
               style={{ background: "transparent" }}
             >
               <Icon name="dots" size={14} color={T.ink60} stroke={2.4} />
             </button>
             {menuOpen && (
               <div
-                className={`absolute z-20 ${mine ? "right-0" : "left-0"} top-full mt-1 min-w-[140px] rounded-xl shadow-lg overflow-hidden`}
+                className={`absolute z-20 ${mine ? "right-0" : "left-0"} top-full mt-1 min-w-[170px] rounded-2xl shadow-float overflow-hidden`}
                 style={{ background: "#fff", border: `1px solid ${T.ink15}` }}
               >
                 <button
@@ -250,11 +233,11 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
                     setMenuOpen(false);
                     onReply?.(msg);
                   }}
-                  className="w-full px-3 py-2 text-xs text-left lowercase flex items-center gap-2 hover:bg-ink-8"
-                  style={{ color: T.ink, fontFamily: FF.sans }}
+                  className="w-full min-h-[44px] px-3.5 text-[15px] text-left flex items-center gap-2.5 hover:bg-paper"
+                  style={{ color: T.ink }}
                 >
-                  <Icon name="chevL" size={12} color={T.ink} />
-                  reply
+                  <Icon name="chevL" size={16} color={T.ink} stroke={2} />
+                  Reply
                 </button>
                 {!mine && (
                   <button
@@ -263,11 +246,11 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
                       setMenuOpen(false);
                       onReport?.(msg);
                     }}
-                    className="w-full px-3 py-2 text-xs text-left lowercase flex items-center gap-2 hover:bg-ink-8"
-                    style={{ color: T.coralDk || T.coral, fontFamily: FF.sans }}
+                    className="w-full min-h-[44px] px-3.5 text-[15px] text-left flex items-center gap-2.5 hover:bg-exam-light"
+                    style={{ color: T.exam }}
                   >
-                    <Icon name="flag" size={12} color={T.coralDk || T.coral} />
-                    report message
+                    <Icon name="flag" size={16} color={T.exam} stroke={2} />
+                    Report
                   </button>
                 )}
               </div>
@@ -276,10 +259,7 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
         )}
       </div>
       {showTime && (
-        <span
-          className="text-[10px] mt-1 px-1 uppercase"
-          style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.6 }}
-        >
+        <span className="text-[11px] mt-1 px-1" style={{ color: T.ink60, fontFamily: FF.mono }}>
           {formatBubbleTime(msg.created_at)}
         </span>
       )}
@@ -287,10 +267,10 @@ const Bubble = ({ msg, mine, showTime, showSender, onRetry, onReport, onReply })
         <button
           type="button"
           onClick={() => onRetry && onRetry(msg)}
-          className="text-[10px] mt-0.5 px-1 lowercase hover:underline"
-          style={{ color: T.coral, fontFamily: FF.mono, letterSpacing: 0.4 }}
+          className="min-h-[32px] text-[13px] mt-0.5 px-1 font-semibold hover:underline"
+          style={{ color: T.exam }}
         >
-          ↻ retry
+          Not sent · Try again
         </button>
       )}
     </div>
@@ -806,21 +786,21 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
       style={{ maxWidth: 1100, minHeight: "calc(100dvh - 120px)" }}
     >
       <div
-        className="flex flex-col flex-1 bg-white border border-ink-8 rounded-2xl overflow-hidden md:max-w-[640px] shadow-sm"
+        className="flex flex-col flex-1 bg-white rounded-3xl overflow-hidden md:max-w-[640px] shadow-float"
         style={{ minHeight: "calc(100dvh - 120px)", maxHeight: "calc(100dvh - 120px)" }}
       >
       {/* Header */}
       <div
-        className="flex items-center gap-3 px-4 py-3 border-b"
-        style={{ borderColor: T.ink08, background: "#fff" }}
+        className="flex items-center gap-3 px-3 py-3 border-b"
+        style={{ borderColor: T.ink15, background: "#fff" }}
       >
         <button
           type="button"
           onClick={() => navigate("/feed")}
-          className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-ink-8 transition-colors"
-          aria-label="back"
+          className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-ink-8 transition-colors shrink-0"
+          aria-label="Back to Feed"
         >
-          <Icon name="chevL" size={20} color={T.ink} />
+          <Icon name="chevL" size={22} color={T.ink} stroke={2} />
         </button>
         {isGroup ? (
           <button
@@ -842,64 +822,44 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
                 >
                   <ProfileAvatar
                     profilePictureUrl={m.profile_picture_url}
-                    name={m.username.slice(0, 2).toLowerCase()}
-                    bg={colorForUser(m.username)}
-                    fg={colorForUser(m.username) === T.coral ? "#fff" : T.ink}
+                    name={m.username[0].toUpperCase()}
                     size={24}
-                    ring={T.cream}
+                    ring="#fff"
                   />
                 </div>
               ))}
             </div>
             <div className="flex-1 min-w-0">
-              <div
-                className="text-lg leading-none lowercase truncate"
-                style={{ fontFamily: FF.serif, letterSpacing: -0.4, color: T.ink }}
-              >
-                {room?.name || "group"}
-              </div>
-              <MonoLabel fs={10} ls={0.8} style={{ marginTop: 4 }}>
-                {(room?.members || []).length} members · tap for info
-              </MonoLabel>
+              <div className="t-display text-xl leading-tight truncate">{room?.name || "Group"}</div>
+              <div className="text-[13px] text-ink-60">{(room?.members || []).length} members · Tap for info</div>
             </div>
           </button>
         ) : otherUser ? (
           <>
             <ProfileAvatar
               profilePictureUrl={otherUser.profile_picture_url}
-              name={otherUser.username.slice(0, 2).toLowerCase()}
-              bg={colorForUser(otherUser.username)}
-              fg={colorForUser(otherUser.username) === T.coral ? "#fff" : T.ink}
+              name={otherUser.username[0].toUpperCase()}
               size={40}
             />
             <div className="flex-1 min-w-0">
-              <div
-                className="text-lg leading-none lowercase truncate"
-                style={{ fontFamily: FF.serif, letterSpacing: -0.4, color: T.ink }}
-              >
-                {otherUser.username}
-              </div>
-              {lastSeenLabel && (
-                <MonoLabel fs={10} ls={0.8} style={{ marginTop: 4 }}>
-                  {lastSeenLabel}
-                </MonoLabel>
-              )}
+              <div className="t-display text-xl leading-tight truncate">{otherUser.username}</div>
+              {lastSeenLabel && <div className="text-[13px] text-ink-60">{lastSeenLabel}</div>}
             </div>
             <button
               type="button"
               onClick={() => setFindTimeOpen(true)}
-              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold lowercase transition-colors hover:opacity-80"
-              style={{ background: T.lime, color: T.ink, fontFamily: FF.sans }}
-              title="find a time to study together"
+              className="flex-shrink-0 min-h-[44px] flex items-center gap-1.5 px-3.5 rounded-full text-[15px] font-semibold transition-colors bg-marigold text-ink hover:bg-[#F5A800]"
+              title="Find a time to study together"
             >
-              <Icon name="clock" size={14} color={T.ink} />
-              find a time
+              <Icon name="clock" size={18} color={T.ink} stroke={2} />
+              <span className="hidden sm:inline">Find a time</span>
+              <span className="sm:hidden">Time</span>
             </button>
           </>
         ) : loading ? (
-          <div className="text-sm text-ink-60 lowercase">loading…</div>
+          <div className="text-[15px] text-ink-60">Loading…</div>
         ) : (
-          <div className="text-sm text-ink-60 lowercase">chat</div>
+          <div className="text-[15px] text-ink-60">Chat</div>
         )}
       </div>
 
@@ -907,43 +867,34 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
       <div
         ref={scrollContainerRef}
         className="flex-1 overflow-y-auto"
-        style={{ background: "#fff" }}
+        style={{ background: T.cream }}
       >
         {loading ? (
           <div className="h-full flex items-center justify-center">
-            <span className="text-sm text-ink-60 lowercase">loading…</span>
+            <span className="text-[15px] text-ink-60">Loading…</span>
           </div>
         ) : error ? (
           <div className="h-full flex items-center justify-center px-6 text-center">
             <div>
-              <div
-                className="text-2xl lowercase mb-2"
-                style={{ fontFamily: FF.serif, letterSpacing: -0.5, color: T.ink }}
-              >
-                {error === "forbidden" ? "not your chat" : "chat not found"}
+              <div className="t-display text-2xl mb-2">
+                {error === "forbidden" ? "This chat isn't yours" : "Chat not found"}
               </div>
               <button
                 type="button"
                 onClick={() => navigate("/feed")}
-                className="mt-3 px-4 py-2 rounded-full text-sm lowercase"
-                style={{ background: T.ink, color: T.cream, fontFamily: FF.sans }}
+                className="mt-3 min-h-[44px] px-5 rounded-full text-[15px] font-semibold bg-ink text-sand"
               >
-                back to feed
+                Back to Feed
               </button>
             </div>
           </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex items-center justify-center px-6 text-center">
             <div>
-              <div className="text-4xl mb-2">👋</div>
-              <div
-                className="text-xl lowercase"
-                style={{ fontFamily: FF.serif, letterSpacing: -0.4, color: T.ink }}
-              >
-                {isGroup
-                  ? `say hi in ${room?.name || "this group"}`
-                  : `say hi to @${otherUser?.username}`}
+              <div className="t-display text-2xl">
+                {isGroup ? `Say hello in ${room?.name || "this group"}` : `Say hello to ${otherUser?.username}`}
               </div>
+              <p className="m-0 mt-1 text-[15px] text-ink-60">Type / to plan an event together.</p>
             </div>
           </div>
         ) : (
@@ -982,8 +933,8 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
             {!olderExhausted && (
               <div ref={topSentinelRef} className="h-4 flex items-center justify-center">
                 {olderLoading && (
-                  <span className="text-[10px] text-ink-40 lowercase" style={{ fontFamily: FF.mono }}>
-                    loading older…
+                  <span className="text-[13px] text-ink-60">
+                    Loading earlier messages…
                   </span>
                 )}
               </div>
@@ -998,8 +949,8 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
         <ChatRestrictionBanner restriction={restriction} />
       ) : (
         <div
-          className="border-t px-3 py-2 relative"
-          style={{ borderColor: T.ink08, background: "#fff" }}
+          className="border-t px-3 py-2.5 relative"
+          style={{ borderColor: T.ink15, background: "#fff" }}
         >
           {slashMenuOpen && !wizardOpen && (
             <SlashCommandMenu
@@ -1021,35 +972,25 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
           )}
           {replyDraft && (
             <div
-              className="mb-1.5 px-2.5 py-1.5 rounded-xl flex items-center gap-2"
-              style={{ background: T.cream, borderLeft: `2px solid ${T.coral}` }}
+              className="mb-2 pl-3 pr-1 py-1 rounded-2xl flex items-center gap-2"
+              style={{ background: T.cobaltLt, borderLeft: `3px solid ${T.cobalt}` }}
             >
-              <span
-                className="text-[9px] uppercase tracking-widest flex-shrink-0"
-                style={{ color: T.ink60, fontFamily: FF.mono }}
-              >
-                ↩ replying to @{replyDraft.sender_username}
+              <span className="text-[13px] font-semibold flex-shrink-0" style={{ color: T.ink60 }}>
+                Replying to {replyDraft.sender_username}
               </span>
               <span
-                className="text-[11px] truncate lowercase flex-1 min-w-0"
-                style={{
-                  color: replyDraft.is_removed ? T.ink40 : T.ink,
-                  fontFamily: FF.sans,
-                  fontStyle: replyDraft.is_removed ? "italic" : "normal",
-                }}
+                className="text-[13px] truncate flex-1 min-w-0"
+                style={{ color: replyDraft.is_removed ? T.ink60 : T.ink, fontStyle: replyDraft.is_removed ? "italic" : "normal" }}
               >
-                {replyDraft.is_removed ? "[message removed]" : (replyDraft.content || "").slice(0, 60)}
+                {replyDraft.is_removed ? "Message removed" : (replyDraft.content || "").slice(0, 60)}
               </span>
               <button
                 type="button"
                 onClick={() => setReplyDraft(null)}
-                aria-label="cancel reply"
-                className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 hover:bg-ink-8"
-                style={{ color: T.ink60 }}
+                aria-label="Cancel reply"
+                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 hover:bg-white/60"
               >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={T.ink60} strokeWidth="2.4" strokeLinecap="round">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
+                <Icon name="x" size={16} color={T.ink60} stroke={2} />
               </button>
             </div>
           )}
@@ -1061,17 +1002,18 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
               onKeyDown={onKeyDown}
               placeholder={
                 isGroup
-                  ? `message ${room?.name || "the group"}`
-                  : `message @${otherUser?.username || ""}`
+                  ? `Message ${room?.name || "the group"}`
+                  : `Message ${otherUser?.username || ""}`
               }
               rows={1}
               disabled={loading || error}
-              className="flex-1 resize-none px-3 py-2 rounded-2xl outline-none text-[15px] leading-snug placeholder:text-ink-40 disabled:opacity-50"
+              aria-label="Message"
+              className="flex-1 resize-none px-4 py-2.5 rounded-[22px] outline-none text-base leading-snug placeholder:text-ink-40 disabled:opacity-50 focus:border-cobalt"
               style={{
                 fontFamily: FF.sans,
-                background: T.cream,
+                background: T.paper,
                 color: T.ink,
-                border: `1px solid ${T.ink08}`,
+                border: `1px solid ${T.ink15}`,
                 maxHeight: TEXTAREA_LINE_PX * TEXTAREA_MAX_LINES + 16,
               }}
             />
@@ -1079,9 +1021,9 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
               type="button"
               onClick={handleSend}
               disabled={!canSend}
-              className="w-10 h-10 rounded-full flex items-center justify-center transition-opacity disabled:opacity-30"
-              style={{ background: T.coral, color: "#fff" }}
-              aria-label="send"
+              className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity disabled:opacity-30 shrink-0"
+              style={{ background: T.cobalt, color: "#fff" }}
+              aria-label="Send"
             >
               {sending ? (
                 <span className="inline-block w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
@@ -1096,12 +1038,11 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
             <div
               className="text-right text-[10px] mt-1 px-1"
               style={{
-                color: charsLeft <= 50 ? T.coralDk : T.ink40,
+                color: charsLeft <= 50 ? T.exam : T.ink60,
                 fontFamily: FF.mono,
-                letterSpacing: 0.4,
               }}
             >
-              {charsLeft} chars left
+              {charsLeft} characters left
             </div>
           )}
         </div>
@@ -1144,7 +1085,7 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
       </aside>
       {snapViewerOpen && (
         <SnapViewerModal
-          courseLabel={`@${otherUser?.username || ""}`}
+          courseLabel={otherUser?.username || ""}
           snaps={theirSnapsToday}
           onClose={() => setSnapViewerIdx(null)}
           onChanged={() => setSnapViewerIdx(null)}
@@ -1154,7 +1095,7 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
         <ReportModal
           contentType="chat_message"
           targetId={reportingMsg.id}
-          targetLabel={`message from @${reportingMsg.sender_username || otherUser?.username || ""}`}
+          targetLabel={`a message from ${reportingMsg.sender_username || otherUser?.username || ""}`}
           onClose={() => setReportingMsg(null)}
         />
       )}
@@ -1192,110 +1133,59 @@ export const ChatThread = ({ currentUser, allClasses = [], snapsByCourse = {} })
 
 // Side cards live below so the main component stays focused on chat behavior.
 
-const CARD_BASE =
-  "bg-white border border-ink-8 rounded-2xl p-4 flex flex-col gap-3";
+const hm = (t) => String(t || "").slice(0, 5);
+
+const SideCard = ({ title, count, children }) => (
+  <section className="bg-white rounded-3xl shadow-float p-5 flex flex-col gap-3">
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="t-display m-0 text-xl">{title}</h2>
+      {count > 0 && <span className="text-[13px] text-ink-60">{count}</span>}
+    </div>
+    {children}
+  </section>
+);
+
+// A class you share today: marigold + the lens, solid while it's on.
+const SharedClassRow = ({ c, live, members }) => (
+  <div className={`rounded-2xl px-3.5 py-3 flex items-start gap-3 ${live ? "bg-marigold" : "bg-marigold-light"}`}>
+    <span className="w-6 h-6 mt-0.5 rounded-full bg-white/70 inline-flex items-center justify-center shrink-0" aria-hidden="true"><Lens size={12} /></span>
+    <span className="min-w-0 flex-1 flex flex-col">
+      <span className="flex items-center gap-2">
+        <span className="text-[15px] font-semibold truncate flex-1">{c.course || c.course_id}</span>
+        {live && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-marigold-dark shrink-0">Now</span>}
+        {members && <span className="text-[13px] text-marigold-dark shrink-0">{members} of you</span>}
+      </span>
+      <span className="text-[13px] text-marigold-dark">
+        <span className="font-mono">{hm(c.start_time)}–{hm(c.end_time)}</span>{c.location ? ` · ${c.location}` : ""}
+      </span>
+    </span>
+  </div>
+);
 
 const SharedClassesCard = ({ otherUser, classes, happeningNowKey }) => {
   if (!otherUser) return null;
   return (
-    <div className={CARD_BASE}>
-      <div className="flex items-baseline justify-between">
-        <MonoLabel fs={10}>our class today</MonoLabel>
-        {classes.length > 0 && (
-          <span
-            className="text-[10px] uppercase"
-            style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.6 }}
-          >
-            {classes.length}
-          </span>
-        )}
-      </div>
+    <SideCard title="Shared classes today" count={classes.length}>
       {classes.length === 0 ? (
-        <p
-          className="text-xs lowercase"
-          style={{ color: T.ink40, fontFamily: FF.sans }}
-        >
-          no shared class today
-        </p>
+        <p className="m-0 text-[15px] text-ink-60">No shared class today.</p>
       ) : (
         <div className="flex flex-col gap-2">
           {classes.map((c) => {
             const key = c.base_course || c.course_id;
-            const live = happeningNowKey === key;
-            return (
-              <div
-                key={`${key}-${c.start_time}`}
-                className="rounded-xl px-3 py-2.5 border"
-                style={{
-                  background: live ? T.coral : T.cream,
-                  color: live ? "#fff" : T.ink,
-                  borderColor: live ? T.coral : T.ink08,
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="text-sm font-semibold lowercase truncate flex-1"
-                    style={{ fontFamily: FF.serif, letterSpacing: -0.2 }}
-                  >
-                    {c.course || c.course_id}
-                  </div>
-                  {live && (
-                    <span
-                      className="text-[9px] uppercase px-1.5 py-0.5 rounded-full"
-                      style={{
-                        background: "#fff",
-                        color: T.coralDk,
-                        fontFamily: FF.mono,
-                        letterSpacing: 0.8,
-                      }}
-                    >
-                      now
-                    </span>
-                  )}
-                </div>
-                <div
-                  className="text-[11px] mt-1"
-                  style={{
-                    fontFamily: FF.mono,
-                    color: live ? "rgba(255,255,255,0.85)" : T.ink60,
-                    letterSpacing: 0.3,
-                  }}
-                >
-                  {c.start_time}–{c.end_time}
-                  {c.location ? ` · ${c.location}` : ""}
-                </div>
-              </div>
-            );
+            return <SharedClassRow key={`${key}-${c.start_time}`} c={c} live={happeningNowKey === key} />;
           })}
         </div>
       )}
-    </div>
+    </SideCard>
   );
 };
 
 const TheirSnapsCard = ({ otherUser, snaps, onOpenViewer }) => {
   if (!otherUser) return null;
-  const hasAny = snaps.length > 0;
   return (
-    <div className={CARD_BASE}>
-      <div className="flex items-baseline justify-between">
-        <MonoLabel fs={10}>their snaps today</MonoLabel>
-        {hasAny && (
-          <span
-            className="text-[10px] uppercase"
-            style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.6 }}
-          >
-            {snaps.length}
-          </span>
-        )}
-      </div>
-      {!hasAny ? (
-        <p
-          className="text-xs lowercase"
-          style={{ color: T.ink40, fontFamily: FF.sans }}
-        >
-          no snaps from @{otherUser.username} today
-        </p>
+    <SideCard title="Their snaps today" count={snaps.length}>
+      {snaps.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-60">No snaps from {otherUser.username} today.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {snaps.map((s, i) => (
@@ -1303,36 +1193,16 @@ const TheirSnapsCard = ({ otherUser, snaps, onOpenViewer }) => {
               key={s.id}
               type="button"
               onClick={() => onOpenViewer(i)}
-              className="relative rounded-xl overflow-hidden bg-ink-8 aspect-[4/5] hover:opacity-90 transition-opacity"
-              style={{ border: `1px solid ${T.ink08}` }}
-              aria-label={`open snap ${i + 1}`}
+              className="relative rounded-2xl overflow-hidden bg-ink aspect-[4/5] hover:opacity-90 transition-opacity"
+              aria-label={`Open snap ${i + 1}${s.course_code ? `, ${s.course_code}` : ""}`}
             >
               {s.media_type === "video" ? (
-                <video
-                  src={resolveMediaUrl(s.media_url)}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  muted
-                  playsInline
-                  preload="metadata"
-                />
+                <video src={resolveMediaUrl(s.media_url)} className="absolute inset-0 w-full h-full object-cover" muted playsInline preload="metadata" />
               ) : (
-                <img
-                  src={resolveMediaUrl(s.media_url)}
-                  alt=""
-                  className="absolute inset-0 w-full h-full object-cover"
-                  loading="lazy"
-                />
+                <img src={resolveMediaUrl(s.media_url)} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
               )}
               {s.course_code && (
-                <span
-                  className="absolute bottom-1 left-1 right-1 text-[9px] uppercase px-1 py-0.5 rounded text-center truncate"
-                  style={{
-                    background: "rgba(0,0,0,0.45)",
-                    color: "#fff",
-                    fontFamily: FF.mono,
-                    letterSpacing: 0.5,
-                  }}
-                >
+                <span className="absolute bottom-1 left-1 right-1 text-[11px] px-1 py-0.5 rounded-md text-center truncate bg-ink/60 text-white font-mono">
                   {s.course_code}
                 </span>
               )}
@@ -1340,83 +1210,45 @@ const TheirSnapsCard = ({ otherUser, snaps, onOpenViewer }) => {
           ))}
         </div>
       )}
-    </div>
+    </SideCard>
   );
 };
 
 const GroupMembersCard = ({ room, currentUserId, onOpenInfo }) => {
   const members = room?.members || [];
   return (
-    <div className={CARD_BASE}>
-      <div className="flex items-baseline justify-between">
-        <MonoLabel fs={10}>members</MonoLabel>
-        <span
-          className="text-[10px] uppercase"
-          style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.6 }}
-        >
-          {members.length}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5">
+    <SideCard title="Members" count={members.length}>
+      <ul className="m-0 p-0 list-none flex flex-col gap-2">
         {members.map((m) => (
-          <div key={m.id} className="flex items-center gap-2">
+          <li key={m.id} className="flex items-center gap-2.5">
             <ProfileAvatar
               profilePictureUrl={m.profile_picture_url}
-              name={m.username.slice(0, 2).toLowerCase()}
-              bg={colorForUser(m.username)}
-              fg={colorForUser(m.username) === T.coral ? "#fff" : T.ink}
-              size={26}
+              name={m.username[0].toUpperCase()}
+              size={32}
+              bg={m.id === currentUserId ? T.cobalt : T.friend}
+              fg={m.id === currentUserId ? T.sand : T.ink}
             />
-            <span
-              className="text-sm lowercase truncate flex-1"
-              style={{ fontFamily: FF.sans, color: T.ink }}
-            >
+            <span className="text-[15px] truncate flex-1">
               {m.username}
-              {m.id === currentUserId && (
-                <span
-                  className="text-[10px] ml-1.5"
-                  style={{ color: T.ink40 }}
-                >
-                  (you)
-                </span>
-              )}
+              {m.id === currentUserId && <span className="text-ink-60"> (you)</span>}
             </span>
-            {m.is_admin && (
-              <span
-                className="text-[9px] uppercase px-1.5 py-0.5 rounded-full"
-                style={{
-                  background: T.lime, color: T.ink,
-                  fontFamily: FF.mono, letterSpacing: 0.6,
-                }}
-              >
-                admin
-              </span>
-            )}
-          </div>
+            {m.is_admin && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-chip text-ink-60">Admin</span>}
+          </li>
         ))}
-      </div>
-      <button
-        type="button"
-        onClick={onOpenInfo}
-        className="text-[11px] lowercase mt-1 self-start"
-        style={{ color: T.coralDk || T.coral, fontFamily: FF.mono, letterSpacing: 0.4 }}
-      >
-        manage group →
+      </ul>
+      <button type="button" onClick={onOpenInfo} className="self-start min-h-[44px] text-[15px] font-semibold text-cobalt hover:text-ink">
+        Manage group
       </button>
-    </div>
+    </SideCard>
   );
 };
 
 const GroupSharedClassesCard = ({ room, allClasses, myUsername }) => {
-  // Show classes today that ≥2 group members are enrolled in. Uses the same
-  // allClasses shape WeekView feeds in (entries carry `day` MON..SUN and
-  // `owner` = username/Me).
+  // Classes today that 2+ group members take. Uses App's allClasses rows
+  // (`day` MON..SUN, `owner` = username or "Me").
   const today = DAYS_SHORT[new Date().getDay()];
   const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
-  const memberUsernames = useMemo(() => {
-    const set = new Set((room?.members || []).map((m) => m.username));
-    return set;
-  }, [room]);
+  const memberUsernames = useMemo(() => new Set((room?.members || []).map((m) => m.username)), [room]);
 
   const sharedToday = useMemo(() => {
     if (!Array.isArray(allClasses) || allClasses.length === 0 || memberUsernames.size === 0) return [];
@@ -1430,8 +1262,7 @@ const GroupSharedClassesCard = ({ room, allClasses, myUsername }) => {
       const rec = byCourse.get(key) || { cls: c, owners: new Set(), count: 0 };
       rec.owners.add(owner);
       rec.count = rec.owners.size;
-      // Prefer the entry owned by me for display (so times line up with
-      // viewer's own schedule); fallback to the first one we saw.
+      // Prefer my own row so the times match my schedule.
       if (owner === myUsername) rec.cls = c;
       byCourse.set(key, rec);
     }
@@ -1442,127 +1273,45 @@ const GroupSharedClassesCard = ({ room, allClasses, myUsername }) => {
   }, [allClasses, today, memberUsernames, myUsername]);
 
   return (
-    <div className={CARD_BASE}>
-      <div className="flex items-baseline justify-between">
-        <MonoLabel fs={10}>our class today</MonoLabel>
-        {sharedToday.length > 0 && (
-          <span
-            className="text-[10px] uppercase"
-            style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.6 }}
-          >
-            {sharedToday.length}
-          </span>
-        )}
-      </div>
+    <SideCard title="Shared classes today" count={sharedToday.length}>
       {sharedToday.length === 0 ? (
-        <p className="text-xs lowercase" style={{ color: T.ink40, fontFamily: FF.sans }}>
-          no shared class today
-        </p>
+        <p className="m-0 text-[15px] text-ink-60">No shared class today.</p>
       ) : (
         <div className="flex flex-col gap-2">
           {sharedToday.map((c) => {
             const key = c.base_course || c.course_id;
             const live = toMins(c.start_time) <= nowMins && nowMins < toMins(c.end_time);
-            return (
-              <div
-                key={`${key}-${c.start_time}`}
-                className="rounded-xl px-3 py-2.5 border"
-                style={{
-                  background: live ? T.coral : T.cream,
-                  color: live ? "#fff" : T.ink,
-                  borderColor: live ? T.coral : T.ink08,
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <div
-                    className="text-sm font-semibold lowercase truncate flex-1"
-                    style={{ fontFamily: FF.serif, letterSpacing: -0.2 }}
-                  >
-                    {c.course || c.course_id}
-                  </div>
-                  {live && (
-                    <span
-                      className="text-[9px] uppercase px-1.5 py-0.5 rounded-full"
-                      style={{
-                        background: "#fff",
-                        color: T.coralDk,
-                        fontFamily: FF.mono, letterSpacing: 0.8,
-                      }}
-                    >
-                      now
-                    </span>
-                  )}
-                  <span
-                    className="text-[9px] uppercase px-1.5 py-0.5 rounded-full"
-                    style={{
-                      background: live ? "rgba(255,255,255,0.2)" : T.ink08,
-                      color: live ? "#fff" : T.ink60,
-                      fontFamily: FF.mono, letterSpacing: 0.6,
-                    }}
-                  >
-                    {c._members} in
-                  </span>
-                </div>
-                <div
-                  className="text-[11px] mt-1"
-                  style={{
-                    fontFamily: FF.mono,
-                    color: live ? "rgba(255,255,255,0.85)" : T.ink60,
-                    letterSpacing: 0.3,
-                  }}
-                >
-                  {c.start_time}–{c.end_time}
-                  {c.location ? ` · ${c.location}` : ""}
-                </div>
-              </div>
-            );
+            return <SharedClassRow key={`${key}-${c.start_time}`} c={c} live={live} members={c._members} />;
           })}
         </div>
       )}
-    </div>
+    </SideCard>
   );
 };
 
-// Replacement for the input bar when chat is disabled. We render the same
-// shape (border-top, white background) so the layout doesn't jump when the
-// restriction lands mid-session.
+// Stands in for the input bar when chat is disabled; same footprint, so the
+// layout doesn't jump when a restriction lands mid-session.
 const ChatRestrictionBanner = ({ restriction }) => {
   const blocked = restriction.restriction_type === "blocked";
   let copy;
   if (blocked) {
-    copy = "you and this user can't message each other.";
+    copy = "You and this person can't message each other.";
   } else if (restriction.expires_at) {
     const d = new Date(restriction.expires_at);
-    const date = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-    copy = `chat is restricted after a moderation action. you can send messages again on ${date}, ${time}.`;
+    const date = d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    copy = `Messaging is paused after a moderation decision. You can send messages again on ${date} at ${time}.`;
   } else {
-    copy = "chat is restricted indefinitely after a moderation action. message an admin to lift this.";
+    copy = "Messaging is paused after a moderation decision. Contact us to have it lifted.";
   }
   return (
-    <div
-      className="border-t px-4 py-4 flex items-start gap-3"
-      style={{ borderColor: T.ink08, background: "#fff" }}
-    >
-      <div
-        className="w-9 h-9 rounded-full grid place-items-center flex-shrink-0"
-        style={{ background: 'rgba(237,106,74,.14)', border: `1px solid ${T.coral}` }}
-      >
-        <Icon name="lock" size={16} color={T.coral} />
-      </div>
+    <div className="border-t border-ink-15 px-4 py-4 flex items-start gap-3 bg-white">
+      <span className="w-10 h-10 rounded-full bg-exam-light text-exam inline-flex items-center justify-center shrink-0">
+        <Icon name="lock" size={18} stroke={2} />
+      </span>
       <div className="flex-1">
-        <div
-          className="text-sm lowercase mb-1"
-          style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-        >
-          {blocked ? "blocked" : "messaging restricted"}
-        </div>
-        <p
-          className="text-xs lowercase"
-          style={{ color: T.ink60, fontFamily: FF.sans, lineHeight: 1.45 }}
-        >
-          {copy}
-        </p>
+        <p className="m-0 text-[15px] font-semibold">{blocked ? "Blocked" : "Messaging paused"}</p>
+        <p className="m-0 text-[13px] text-ink-60 leading-snug">{copy}</p>
       </div>
     </div>
   );

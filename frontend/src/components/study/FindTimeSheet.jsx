@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
-import { T, FF, MonoLabel, PillBtn, Icon } from "@/components/shared/brand";
+import { Lens } from "@/components/shared/brand";
+import Sheet from "@/components/shared/Sheet";
+import { btnClass } from "@/components/shared/ui";
 import { authenticatedFetch } from "@/utils/api";
 
-const fmtDay = (iso) => new Date(iso).toLocaleDateString(undefined, {
-  weekday: "long", month: "short", day: "numeric"
-}).toLowerCase();
-
-const fmtTime = (iso) => new Date(iso).toLocaleTimeString(undefined, {
-  hour: "numeric", minute: "2-digit"
-}).toLowerCase();
-
+const fmtDay = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+const fmtTime = (iso) => {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
 const fmtDuration = (mins) => {
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 };
 
 /**
@@ -49,7 +48,7 @@ export default function FindTimeSheet({ userIds = [], roomId, onClose, onInviteS
         const data = await res.json();
         if (!cancelled) setGaps(data.gaps || []);
       } catch {
-        if (!cancelled) setErr("couldn't load free times");
+        if (!cancelled) setErr("Couldn't load your free times. Try again.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,7 +75,7 @@ export default function FindTimeSheet({ userIds = [], roomId, onClose, onInviteS
       onInviteSent?.(msg);
       onClose();
     } catch {
-      setErr("couldn't send invite");
+      setErr("Couldn't send the invite. Try again.");
       setSending(null);
     }
   };
@@ -90,113 +89,45 @@ export default function FindTimeSheet({ userIds = [], roomId, onClose, onInviteS
   }, {});
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/30 z-40"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Sheet */}
-      <div
-        className="fixed bottom-0 left-0 right-0 z-50 rounded-t-3xl overflow-hidden flex flex-col"
-        style={{ background: "#fff", maxHeight: "80dvh" }}
-      >
-        {/* Handle */}
-        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
-          <div className="w-10 h-1 rounded-full" style={{ background: T.ink15 }} />
+    <Sheet title="Find a time" eyebrow="Next 7 days · 30 minutes or more" onClose={onClose}>
+      {loading ? (
+        <div className="flex flex-col gap-3">
+          {[1, 2, 3].map((i) => <div key={i} className="h-16 rounded-2xl bg-ink-8 animate-pulse" />)}
         </div>
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 flex-shrink-0 border-b" style={{ borderColor: T.ink08 }}>
-          <div>
-            <h2 className="text-xl leading-none lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.5, color: T.ink }}>
-              find a time
-            </h2>
-            <MonoLabel fs={10} style={{ marginTop: 4 }}>next 7 days · 30 min+ gaps</MonoLabel>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-ink-8 transition-colors"
-            aria-label="close"
-          >
-            <Icon name="x" size={18} color={T.ink} />
-          </button>
+      ) : err ? (
+        <p role="alert" className="m-0 text-[15px] text-ink-60 text-center py-8">{err}</p>
+      ) : gaps.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-60 text-center py-10">You're not both free for 30 minutes in the next week.</p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {Object.entries(byDay).map(([day, dayGaps]) => (
+            <section key={day} className="flex flex-col gap-2">
+              <h3 className="m-0 font-mono text-[11px] tracking-[0.06em] uppercase text-ink-60">{day}</h3>
+              <ul className="m-0 p-0 list-none flex flex-col gap-2">
+                {dayGaps.map((gap) => (
+                  <li key={gap._idx} className="flex items-center gap-3 p-3 rounded-2xl bg-marigold-light">
+                    <span className="w-8 h-8 rounded-full bg-marigold inline-flex items-center justify-center shrink-0" aria-hidden="true"><Lens size={14} /></span>
+                    <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="text-[15px] font-semibold font-mono">{fmtTime(gap.start)}–{fmtTime(gap.end)}</span>
+                      <span className="text-[13px] text-marigold-dark">
+                        {fmtDuration(gap.duration_minutes)} free together{gap.suggested_course ? ` · ${gap.suggested_course.course_id}` : ""}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={sending !== null}
+                      onClick={() => sendInvite(gap, gap._idx)}
+                      className={btnClass("primary", "!px-4 shrink-0")}
+                    >
+                      {sending === gap._idx ? "Sending…" : "Invite"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
-
-        {/* Body */}
-        <div className="overflow-y-auto flex-1 px-5 py-4">
-          {loading ? (
-            <div className="flex flex-col gap-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-16 rounded-2xl animate-pulse" style={{ background: T.ink08 }} />
-              ))}
-            </div>
-          ) : err ? (
-            <p className="text-sm text-ink-60 lowercase text-center py-8" style={{ fontFamily: FF.sans }}>{err}</p>
-          ) : gaps.length === 0 ? (
-            <div className="text-center py-10">
-              <div className="text-3xl mb-3">😬</div>
-              <p className="text-sm text-ink-60 lowercase" style={{ fontFamily: FF.sans }}>
-                no shared free slots in the next 7 days
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {Object.entries(byDay).map(([day, dayGaps]) => (
-                <div key={day}>
-                  <MonoLabel fs={10} style={{ marginBottom: 8 }}>{day}</MonoLabel>
-                  <div className="flex flex-col gap-2">
-                    {dayGaps.map((gap) => (
-                      <div
-                        key={gap._idx}
-                        className="flex items-center gap-3 p-3 rounded-2xl border"
-                        style={{ borderColor: T.ink08, background: T.cream }}
-                      >
-                        {/* Time + duration */}
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold lowercase leading-tight" style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}>
-                            {fmtTime(gap.start)} – {fmtTime(gap.end)}
-                          </div>
-                          <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span
-                              className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
-                              style={{ background: T.lilac, color: T.ink, fontFamily: FF.mono }}
-                            >
-                              {fmtDuration(gap.duration_minutes)}
-                            </span>
-                            {gap.suggested_course && (
-                              <span
-                                className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
-                                style={{ background: T.lime, color: T.ink, fontFamily: FF.mono }}
-                              >
-                                {gap.suggested_course.course_id}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Send invite button */}
-                        <button
-                          type="button"
-                          disabled={sending !== null}
-                          onClick={() => sendInvite(gap, gap._idx)}
-                          className="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold lowercase transition-opacity disabled:opacity-50"
-                          style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-                        >
-                          {sending === gap._idx ? "sending…" : "invite"}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </>
+      )}
+    </Sheet>
   );
 }

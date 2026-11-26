@@ -1,37 +1,37 @@
 import { useState } from "react";
-import { T, FF, MonoLabel, PillBtn, Chip } from "@/components/shared/brand";
+import { Lens } from "@/components/shared/brand";
 import { authenticatedFetch } from "@/utils/api";
 
-const fmt = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, {
-    weekday: "short", month: "short", day: "numeric",
-    hour: "numeric", minute: "2-digit",
-  }).toLowerCase();
+const two = (n) => String(n).padStart(2, "0");
+const fmtWhen = (startIso, endIso) => {
+  if (!startIso) return "";
+  const s = new Date(startIso);
+  const day = s.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const t = (d) => `${two(d.getHours())}:${two(d.getMinutes())}`;
+  return { day, time: endIso ? `${t(s)}–${t(new Date(endIso))}` : t(s) };
 };
-
 const fmtDuration = (start, end) => {
   if (!start || !end) return "";
   const mins = Math.round((new Date(end) - new Date(start)) / 60000);
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 };
 
 /**
- * Rich bubble for message_type === 'study_invite'.
- * Shows proposed time, duration, course chip, and accept/decline controls.
- * Calls PATCH /api/chats/<roomId>/messages/<msgId>/invite/ on action.
+ * Bubble for message_type === 'study_invite': a free time we share, the
+ * suggested course, and Yes / No for the person invited. Free-together time
+ * is marigold with the lens, like on the Week screen.
+ * PATCH /api/chats/<roomId>/messages/<msgId>/invite/ to answer.
  */
 export default function StudyInviteBubble({ msg, mine, roomId, onUpdated }) {
-  const meta      = msg.metadata || {};
+  const meta = msg.metadata || {};
   const invStatus = meta.status || "pending";
-  const [busy, setBusy]   = useState(false);
-  const [err, setErr]     = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
 
-  // Sender can't accept/decline their own invite
+  // The sender can't answer their own invite.
   const canRespond = !mine && invStatus === "pending";
 
   const respond = async (action) => {
@@ -39,120 +39,57 @@ export default function StudyInviteBubble({ msg, mine, roomId, onUpdated }) {
     setBusy(true);
     setErr(null);
     try {
-      const res = await authenticatedFetch(
-        `${import.meta.env.VITE_API_URL}/api/chats/${roomId}/messages/${msg.id}/invite/`,
-        { method: "PATCH", body: JSON.stringify({ action }) }
-      );
+      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/chats/${roomId}/messages/${msg.id}/invite/`, {
+        method: "PATCH",
+        body: JSON.stringify({ action }),
+      });
       if (!res.ok) throw new Error("failed");
-      const updated = await res.json();
-      onUpdated?.(updated);
+      onUpdated?.(await res.json());
     } catch {
-      setErr("something went wrong");
+      setErr("Couldn't send your answer. Try again.");
     } finally {
       setBusy(false);
     }
   };
 
-  const statusBadge = () => {
-    if (invStatus === "accepted") return { label: "accepted ✓", color: "#22c55e" };
-    if (invStatus === "declined") return { label: "declined",   color: T.ink40 };
-    return null;
-  };
-  const badge = statusBadge();
+  const when = fmtWhen(meta.proposed_start, meta.proposed_end);
 
   return (
-    <div
-      className="rounded-2xl p-3.5 max-w-[280px] flex flex-col gap-2.5"
-      style={{
-        background: mine ? T.coral : "#fff",
-        border: `1.5px solid ${mine ? "transparent" : T.ink15}`,
-        alignSelf: mine ? "flex-end" : "flex-start",
-      }}
-    >
-      {/* Header label */}
-      <div className="flex items-center gap-1.5">
-        <span className="text-base">📅</span>
-        <span
-          className="text-[11px] uppercase tracking-widest"
-          style={{ fontFamily: FF.mono, color: mine ? "rgba(255,255,255,.75)" : T.ink60 }}
-        >
-          study invite
-        </span>
+    <div className={`px-1 my-1 flex ${mine ? "justify-end" : "justify-start"}`}>
+      <div className="rounded-3xl overflow-hidden max-w-[300px] w-full bg-white border border-ink-15">
+        <div className="px-4 pt-3.5 pb-3 flex items-start gap-3 bg-marigold-light">
+          <span className="w-9 h-9 rounded-xl bg-marigold inline-flex items-center justify-center shrink-0" aria-hidden="true"><Lens size={16} /></span>
+          <span className="min-w-0 flex flex-col">
+            <span className="text-[13px] font-semibold text-marigold-dark">{mine ? "You suggested a study session" : "Study together?"}</span>
+            <span className="t-display text-lg leading-tight">{when.day}</span>
+            <span className="text-[15px]"><span className="font-mono">{when.time}</span> · {fmtDuration(meta.proposed_start, meta.proposed_end)}</span>
+          </span>
+        </div>
+        <div className="px-4 py-3 flex flex-col gap-2.5">
+          {meta.suggested_course_id && (
+            <span className="self-start text-[13px] px-2.5 py-1 rounded-full bg-chip">
+              {meta.suggested_course_name || `Course #${meta.suggested_course_id}`}
+            </span>
+          )}
+          {invStatus === "accepted" ? (
+            <span className="self-start text-[13px] font-semibold px-2.5 py-1 rounded-full bg-due-light text-due">Accepted</span>
+          ) : invStatus === "declined" ? (
+            <span className="self-start text-[13px] font-semibold px-2.5 py-1 rounded-full bg-chip text-ink-60">Declined</span>
+          ) : canRespond ? (
+            <div className="flex gap-2">
+              <button type="button" disabled={busy} onClick={() => respond("accept")} className="flex-1 min-h-[44px] rounded-full text-[15px] font-semibold bg-cobalt text-white hover:bg-cobalt-dark disabled:opacity-50">
+                Yes
+              </button>
+              <button type="button" disabled={busy} onClick={() => respond("decline")} className="flex-1 min-h-[44px] rounded-full text-[15px] font-semibold bg-white border border-ink-15 hover:bg-paper disabled:opacity-50">
+                No
+              </button>
+            </div>
+          ) : (
+            <span className="text-[13px] text-ink-60">Waiting for an answer…</span>
+          )}
+          {err && <span role="alert" className="text-[13px] text-exam">{err}</span>}
+        </div>
       </div>
-
-      {/* Proposed time */}
-      <div>
-        <div
-          className="text-sm font-semibold leading-snug lowercase"
-          style={{ fontFamily: FF.serif, color: mine ? "#fff" : T.ink, letterSpacing: -0.3 }}
-        >
-          {fmt(meta.proposed_start)}
-        </div>
-        <div
-          className="text-[11px] mt-0.5"
-          style={{ fontFamily: FF.mono, color: mine ? "rgba(255,255,255,.65)" : T.ink60 }}
-        >
-          {fmtDuration(meta.proposed_start, meta.proposed_end)} long
-        </div>
-      </div>
-
-      {/* Course chip */}
-      {meta.suggested_course_id && (
-        <span
-          className="self-start px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide"
-          style={{
-            background: mine ? "rgba(255,255,255,.2)" : T.lime,
-            color: mine ? "#fff" : T.ink,
-            fontFamily: FF.mono,
-          }}
-        >
-          {meta.suggested_course_name || `course #${meta.suggested_course_id}`}
-        </span>
-      )}
-
-      {/* Status badge OR action buttons */}
-      {badge ? (
-        <span
-          className="text-[11px] font-semibold"
-          style={{ color: mine ? "rgba(255,255,255,.8)" : badge.color, fontFamily: FF.mono }}
-        >
-          {badge.label}
-        </span>
-      ) : canRespond ? (
-        <div className="flex gap-2 mt-0.5">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => respond("accept")}
-            className="flex-1 py-1.5 rounded-full text-xs font-semibold lowercase transition-opacity disabled:opacity-50"
-            style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-          >
-            accept
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => respond("decline")}
-            className="flex-1 py-1.5 rounded-full text-xs font-semibold lowercase transition-opacity disabled:opacity-50"
-            style={{ background: T.ink08, color: T.ink, fontFamily: FF.sans }}
-          >
-            decline
-          </button>
-        </div>
-      ) : invStatus === "pending" && mine ? (
-        <span
-          className="text-[10px]"
-          style={{ color: "rgba(255,255,255,.6)", fontFamily: FF.mono }}
-        >
-          waiting for response…
-        </span>
-      ) : null}
-
-      {err && (
-        <span className="text-[10px] text-coral-dark" style={{ fontFamily: FF.mono }}>
-          {err}
-        </span>
-      )}
     </div>
   );
 }
