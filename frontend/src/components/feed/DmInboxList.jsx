@@ -48,7 +48,7 @@ export default function DmInboxList({
                   type="button"
                   onClick={() => onOpenChat(t.friend)}
                   disabled={busy}
-                  className="w-full min-h-[68px] px-4 py-3 flex items-center gap-3 text-left hover:bg-paper transition-colors disabled:opacity-60"
+                  className="relative w-full min-h-[68px] px-4 py-3 flex items-center gap-3 text-left hover:bg-paper transition-colors disabled:opacity-60"
                 >
                   <ProfileAvatar profilePictureUrl={t.friend?.profile_picture_url} name={t.username[0].toUpperCase()} size={44} />
                   <span className="flex-1 min-w-0 flex flex-col">

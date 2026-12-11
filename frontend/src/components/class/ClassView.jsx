@@ -16,7 +16,7 @@ const Stat = ({ value, label, wide, first }) => (
 const shortDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function Topics({ course, today, wide }) {
-  const { weeks, currentIndex, total } = weeksWithCurrent(course, today);
+  const { weeks, currentIndex, thisWeekIndex, total } = weeksWithCurrent(course, today);
   const [showAll, setShowAll] = useState(false);
   if (!weeks.length) return null;
   // Show a few weeks of context before this one; the rest is one tap away.
@@ -33,7 +33,7 @@ function Topics({ course, today, wide }) {
         </span>
       </div>
       {visible.map((w, i) => {
-        const current = start + i === currentIndex;
+        const current = start + i === thisWeekIndex;
         return (
           <div key={w.id} className="flex items-center gap-3.5 min-h-[48px] border-b-[1.5px] border-dotted border-ink-15" aria-current={current ? "date" : undefined}>
             <span className="w-8 inline-flex">

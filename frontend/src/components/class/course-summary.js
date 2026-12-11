@@ -95,7 +95,12 @@ export function cardTag(items, today) {
 }
 
 // Weeks sorted by date with the current one marked.
-// { weeks, currentIndex, total } — currentIndex -1 before the first week;
+// { weeks, currentIndex, thisWeekIndex, total }
+// - currentIndex: the latest week that has started (-1 before the first);
+//   it measures progress, so it stays on the last week once the term ends.
+// - thisWeekIndex: the week to label "This week". A topic holds the label
+//   until the next topic's date, or for 7 days if it is the last one, so the
+//   final topic doesn't stay "This week" for ever. -1 when none applies.
 // total is the term length (the highest week number), since a syllabus
 // often skips weeks (reading week, exam weeks) that never get a row.
 export function weeksWithCurrent(course, today) {
@@ -105,8 +110,14 @@ export function weeksWithCurrent(course, today) {
     .sort((a, b) => a.date - b.date);
   let currentIndex = -1;
   weeks.forEach((w, i) => { if (w.date <= today) currentIndex = i; });
+  let thisWeekIndex = currentIndex;
+  if (currentIndex >= 0 && currentIndex === weeks.length - 1) {
+    const d = weeks[currentIndex].date;
+    const weekEnds = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+    if (today >= weekEnds) thisWeekIndex = -1;
+  }
   const total = Math.max(weeks.length, ...weeks.map((w) => Number(w.week_number) || 0));
-  return { weeks, currentIndex, total };
+  return { weeks, currentIndex, thisWeekIndex, total };
 }
 
 // Free-text search over code, name, room, topics, exams and deadlines.

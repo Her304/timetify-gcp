@@ -137,7 +137,7 @@ export default function PeopleSearch({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col md:flex-row md:items-center gap-2">
-        <label className="flex items-center gap-2.5 bg-white shadow-float rounded-full pl-4 pr-1.5 min-h-[48px] flex-1 min-w-0 md:min-w-[200px]">
+        <label className="relative flex items-center gap-2.5 bg-white shadow-float rounded-full pl-4 pr-1.5 min-h-[48px] flex-1 min-w-0 md:min-w-[200px]">
           <Icon name="search" size={18} color={T.ink60} stroke={2} />
           <span className="sr-only">Search people</span>
           <input

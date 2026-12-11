@@ -46,7 +46,7 @@ function Details({ entry, course, courses, color, currentUser, picByUsername, to
   const name = course?.course_name || entry.courseName || entry.course;
   const items = course ? upcoming(courseItems(course, courses), today).slice(0, 4) : [];
   const week = course ? weeksWithCurrent(course, today) : null;
-  const current = week && week.currentIndex >= 0 ? week.weeks[week.currentIndex] : null;
+  const current = week && week.thisWeekIndex >= 0 ? week.weeks[week.thisWeekIndex] : null;
   const owners = entry.owners || [];
   const others = owners.filter((o) => !isMe(o, currentUser));
   const mine = owners.some((o) => isMe(o, currentUser));
