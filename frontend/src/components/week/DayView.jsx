@@ -101,11 +101,16 @@ function rowCopy(item) {
   }
 }
 
+// Same stripes as the week grid: "not a normal block".
+const STRIPES = "repeating-linear-gradient(135deg,#FBF9F4 0 6px,#F4EFE4 6px 12px)";
+
 function pillLook(item) {
   if (item.kind === "class") {
-    if (item.skipped) return { background: "repeating-linear-gradient(135deg,#FBF9F4 0 6px,#F4EFE4 6px 12px)", border: `1.5px dashed ${item.color}`, color: T.ink60 };
+    if (item.skipped) return { background: STRIPES, border: `1.5px dashed ${item.color}`, color: T.ink60 };
     return { background: item.color, color: T.ink };
   }
+  // A friend's private event: striped, never in my event colour (as in WeekGrid).
+  if (item.kind === "event" && item.redacted) return { background: STRIPES, border: `1.5px dashed ${T.ink15}`, color: T.ink60 };
   if (item.kind === "event" && item.invite) return { background: T.paper, border: `2px dashed ${T.marigold}`, color: T.ink };
   return { background: item.color, color: "#fff" };
 }

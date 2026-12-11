@@ -1,10 +1,18 @@
 import { Marker } from "@/components/shared/brand";
+import { T } from "@/components/shared/tokens";
 import { countLabel, dayMarkers, itemsOn } from "./schedule-model";
 import { hhmm, isoDate, monthGridDays, monthYear, sameDay, weekdayLong } from "./dates";
 import { MarkerRow } from "./DayView";
 import { Legend, SectionHead } from "./week-ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// A friend's private event: a dashed, striped square like the week grid's
+// block, so it never shows in my event colour.
+const REDACTED_MARKER = {
+  color: "repeating-linear-gradient(135deg,#FBF9F4 0 3px,#F4EFE4 3px 6px)",
+  style: { boxSizing: "border-box", border: `1.5px dashed ${T.ink60}` },
+};
 
 function MonthRow({ item, onOpen }) {
   const markerKind = item.kind === "event" && item.invite ? "invite" : item.kind;
@@ -25,7 +33,11 @@ function MonthRow({ item, onOpen }) {
       className="w-full text-left flex items-center gap-3 min-h-[46px] border-t border-ink-15"
     >
       <span className="font-mono text-xs text-ink-60 w-10 shrink-0">{item.start != null ? hhmm(item.start) : "—"}</span>
-      <Marker kind={markerKind} color={item.kind === "class" || item.kind === "event" ? item.color : undefined} size={12} />
+      {item.redacted ? (
+        <Marker kind="event" size={12} {...REDACTED_MARKER} />
+      ) : (
+        <Marker kind={markerKind} color={item.kind === "class" || item.kind === "event" ? item.color : undefined} size={12} />
+      )}
       <span className={`flex-1 min-w-0 text-[15px] font-semibold truncate ${item.skipped ? "line-through text-ink-60" : ""}`}>{title}</span>
       {aside && <span className="text-[13px] text-ink-60 truncate max-w-[45%]">{aside}</span>}
     </Wrapper>
