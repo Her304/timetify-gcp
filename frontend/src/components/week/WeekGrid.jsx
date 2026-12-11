@@ -3,33 +3,7 @@ import { T } from "@/components/shared/tokens";
 import { classesOn, deadlinesOn, eventsOn, examsOn } from "./schedule-model";
 import { hhmm, isoDate, sameDay, weekdayShort } from "./dates";
 import { Tag } from "./week-ui";
-
-// Side-by-side lanes for overlapping items in one day column. Returns each
-// item with `lane` and `lanes` (the width of its overlap group).
-function layoutLanes(items) {
-  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
-  const out = [];
-  let group = [];
-  let groupEnd = -1;
-  const flush = () => {
-    const laneEnds = [];
-    group.forEach((it) => {
-      let lane = laneEnds.findIndex((end) => end <= it.start);
-      if (lane === -1) { lane = laneEnds.length; laneEnds.push(it.end); } else laneEnds[lane] = it.end;
-      out.push({ ...it, lane });
-    });
-    const lanes = laneEnds.length;
-    for (let i = out.length - group.length; i < out.length; i += 1) out[i].lanes = lanes;
-    group = [];
-  };
-  sorted.forEach((it) => {
-    if (group.length && it.start >= groupEnd) flush();
-    group.push(it);
-    groupEnd = Math.max(groupEnd, it.end);
-  });
-  if (group.length) flush();
-  return out;
-}
+import { blockBox, blockTitle, layoutLanes } from "./grid-lanes";
 
 const STRIPES = "repeating-linear-gradient(135deg, #FBF9F4 0 6px, #F4EFE4 6px 12px)";
 
@@ -60,10 +34,11 @@ function blockLook(item) {
 function GridBlock({ item, top, height, compact, onOpen }) {
   const look = blockLook(item);
   const title = look.title || item.title;
+  const box = blockBox(item, compact);
+  const shown = blockTitle(title, item, compact);
   const timeLine = compact
     ? hhmm(item.start)
     : [hhmm(item.start), look.sub || item.location].filter(Boolean).join(" · ");
-  const width = 100 / item.lanes;
   const label = `${title}, ${hhmm(item.start)}–${hhmm(item.end)}${item.location ? `, ${item.location}` : ""}${item.skipped ? ", skipped" : ""}`;
   const Tagname = onOpen ? "button" : "div";
   return (
@@ -75,17 +50,19 @@ function GridBlock({ item, top, height, compact, onOpen }) {
       style={{
         top,
         height,
-        left: `calc(${item.lane * width}% + ${compact ? 0 : 2}px)`,
-        width: `calc(${width}% - ${compact ? 1 : 4}px)`,
+        left: `calc(${box.left}% + ${compact ? 0 : 2}px)`,
+        width: `calc(${box.width}% - ${compact ? 1 : 4}px)`,
+        // A thin cream edge keeps an overlapping block apart from the one below.
+        boxShadow: box.cascade && item.lane > 0 ? `0 0 0 1.5px ${T.cream}` : undefined,
         background: look.bg,
         color: look.fg,
         border: look.border,
-        zIndex: item.kind === "class" ? 1 : 2,
+        zIndex: box.z ?? (item.kind === "class" ? 1 : 2),
       }}
     >
-      <p className={`m-0 font-semibold flex items-start gap-1 ${compact ? "text-[9.5px] leading-[1.15] [overflow-wrap:anywhere]" : "text-[13px] leading-[1.2]"}`}>
+      <p className={`m-0 font-semibold flex items-start gap-1 ${compact ? "text-[9.5px] leading-[1.15] [word-break:keep-all]" : "text-[13px] leading-[1.2]"}`}>
         {look.lens && <Lens size={compact ? 8 : 11} color={T.ink} style={{ marginTop: compact ? 1 : 2 }} />}
-        {look.strike ? <s>{title}</s> : <span>{title}</span>}
+        {look.strike ? <s>{shown}</s> : <span>{shown}</span>}
       </p>
       {height >= (compact ? 30 : 40) && (
         <p className={`m-0 font-mono truncate ${compact ? "text-[8.5px] leading-[1.3]" : "text-[11px] leading-[1.35]"}`}>{timeLine}</p>

@@ -182,6 +182,12 @@ text and `role="alert"`.
   with a tap (on = white with a coral outline, off = faded). It applies to all
   three views, so friend-only classes (white, coral outline) appear in Day and
   Month too when friends are shown.
+  In the Week grid, overlapping blocks (`week/grid-lanes.js`) sit side by side
+  on desktop, each widening into lanes free for its own time. Phone day
+  columns are too narrow to split, so there they overlap: each later block is
+  shifted right and drawn on top with a thin cream edge, and at the same start
+  my block goes on top of a friend's. A block whose title is covered shows its
+  first word only; titles never break mid-word.
 - **Classes** (`class/`): course cards with tiles, a "Coming up" list, the
   class page (tile, stats, Study session / Export / Edit, Coming up, Topics)
   and the white-card course editor.
