@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { MobileBell } from "@/components/application/app-navigation/mobile-top-bar";
@@ -18,6 +18,8 @@ import MonthView from "./MonthView";
 import { DayAgenda, NextClassHero, WeekStrip } from "./DayView";
 import { DueCard, ExamCard, InviteRsvp, PlanCard, SkippedCard, ThisWeekStrip } from "./ThisWeekCards";
 import ExamDateNudge from "./ExamDateNudge";
+import FriendFilter from "./FriendFilter";
+import { loadFilter, normaliseFilter, saveFilter, showsFriend } from "./friend-filter";
 
 const VIEWS = ["day", "week", "month"];
 
@@ -42,6 +44,7 @@ export default function WeekScreen({
   events,
   scheduleSkips,
   currentUser,
+  friendsList = [],
   picByUsername = {},
   onEventsChanged,
   respondToEventInvite,
@@ -78,6 +81,27 @@ export default function WeekScreen({
     return [...set].sort();
   }, [view, dateIso, todayIso]);
 
+  // ── Whose schedules to show ("Showing": Just me / All friends / chosen) ──
+  // Remembered per account on this device (friend-filter.js).
+  const userId = currentUser?.id;
+  const [stored, setStored] = useState(() => ({ userId, filter: loadFilter(userId) }));
+  const filter = stored.userId === userId ? stored.filter : loadFilter(userId);
+  const setFilter = (next) => {
+    const clean = normaliseFilter(next);
+    saveFilter(userId, clean);
+    setStored({ userId, filter: clean });
+  };
+  const showFriend = useCallback((username) => showsFriend(filter, username), [filter]);
+  const friends = useMemo(
+    () =>
+      (friendsList || [])
+        .map((f) => f.friend_details)
+        .filter((d) => d?.username)
+        .map((d) => ({ username: d.username, picture: d.profile_picture_url || null }))
+        .sort((a, b) => a.username.localeCompare(b.username, undefined, { sensitivity: "base" })),
+    [friendsList]
+  );
+
   const courses = useMyCourses();
   const data = useScheduleData(mondays, { events, scheduleSkips });
   const colors = useMemo(
@@ -86,8 +110,8 @@ export default function WeekScreen({
   );
   useEffect(() => { if (courses.length) rememberCourseColors(colors); }, [courses, colors]);
   const index = useMemo(
-    () => buildIndex({ classes: allClasses, courses, events: data.events, skips: data.skips, colors }),
-    [allClasses, courses, data.events, data.skips, colors]
+    () => buildIndex({ classes: allClasses, courses, events: data.events, skips: data.skips, colors, showFriend }),
+    [allClasses, courses, data.events, data.skips, colors, showFriend]
   );
 
   const next = nextClass(index, now);
@@ -160,6 +184,7 @@ export default function WeekScreen({
   const goToday = () => go({ date: today });
 
   const legendColor = Object.values(colors)[0];
+  const showing = <FriendFilter friends={friends} filter={filter} onChange={setFilter} />;
 
   // ── Phone ──
   if (!wide) {
@@ -201,6 +226,8 @@ export default function WeekScreen({
           )}
         </header>
 
+        {friends.length > 0 && <div className="px-4 pt-3.5">{showing}</div>}
+
         {view === "day" && (
           <>
             <SectionHead title="This week" className="px-5 pt-[18px] pb-2.5" />
@@ -240,6 +267,8 @@ export default function WeekScreen({
           <PrevNext unit={unit} onPrev={() => step(-1)} onNext={() => step(1)} />
         </div>
       </div>
+
+      {showing}
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex-[999_1_700px] min-w-0 bg-white rounded-3xl shadow-float box-border p-5">

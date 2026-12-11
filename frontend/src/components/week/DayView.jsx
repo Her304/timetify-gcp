@@ -107,6 +107,8 @@ const STRIPES = "repeating-linear-gradient(135deg,#FBF9F4 0 6px,#F4EFE4 6px 12px
 function pillLook(item) {
   if (item.kind === "class") {
     if (item.skipped) return { background: STRIPES, border: `1.5px dashed ${item.color}`, color: T.ink60 };
+    // A class only friends take: white with a coral outline, as in the week grid.
+    if (!item.mine) return { background: "#fff", border: `1.5px solid ${T.friend}`, color: T.ink };
     return { background: item.color, color: T.ink };
   }
   // A friend's private event: striped, never in my event colour (as in WeekGrid).
@@ -170,7 +172,8 @@ const NowRow = ({ now, nextLabel }) => (
 
 // Timeline for one day with a dashed spine through the pills.
 export function DayAgenda({ index, date, now, nextLabel, onOpenItem, className = "" }) {
-  const items = itemsOn(index, date);
+  // Friends' classes too: the "Showing" filter already decided whose they are.
+  const items = itemsOn(index, date, { friends: true });
   const isToday = sameDay(date, now);
   const nowMins = now.getHours() * 60 + now.getMinutes();
   const isPast = (it) => {

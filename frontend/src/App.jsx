@@ -20,6 +20,7 @@ import AdSenseLoader from "@/components/shared/AdSenseLoader";
 import { Footer } from "@/components/application/footer/footer";
 import Landing from "@/components/landing/Landing";
 import OnboardingTour from "@/components/onboarding/OnboardingTour";
+import { forgetFilters } from "@/components/week/friend-filter";
 
 // Route-level code splitting. Every component below was previously in the
 // single entry chunk, so a logged-out visitor to the landing page downloaded
@@ -99,6 +100,7 @@ const App = () => {
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
     localStorage.removeItem("course_colors");
+    forgetFilters();
     setToken(null);
     setCurrentUser(null);
     window.location.href = "/login";
@@ -707,6 +709,7 @@ const AppShell = ({
                       events={events}
                       scheduleSkips={scheduleSkips}
                       currentUser={currentUser}
+                      friendsList={friendsList}
                       picByUsername={picByUsername}
                       onEventsChanged={onEventsChanged}
                       respondToEventInvite={respondToEventInvite}

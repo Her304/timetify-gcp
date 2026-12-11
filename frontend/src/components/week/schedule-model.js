@@ -9,6 +9,9 @@
 //   events    — /api/events/?week= rows (one per occurrence, `occurrence_date`).
 //   skips     — { course_skips, event_skips } for the loaded weeks.
 //   colors    — courseColorMap(courses).
+//   showFriend — (username) => bool: whose schedules to lay over mine (the
+//               "Showing" filter, friend-filter.js). My own classes and
+//               events, and events I'm invited to, show whatever it says.
 //
 // Item kinds: class | event | exam | deadline. Every item has `start`/`end`
 // in minutes since midnight (deadlines: `start` only), a `color`, and a `key`.
@@ -35,7 +38,9 @@ const normDay = (raw) => {
   return DAY_KEYS.includes(v) ? v : null;
 };
 
-export function buildIndex({ classes = [], courses = [], events = [], skips = {}, colors = {} }) {
+const showEveryone = () => true;
+
+export function buildIndex({ classes = [], courses = [], events = [], skips = {}, colors = {}, showFriend = showEveryone }) {
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const courseSkip = new Set((skips.course_skips || []).map((s) => `${s.course}|${s.date}`));
   const eventSkip = new Set((skips.event_skips || []).map((s) => `${s.event}|${s.date}`));
@@ -48,7 +53,9 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
     const day = normDay(c.day);
     if (!day) return;
     const key = `${day}|${c.course}|${c.start_time}|${c.classroom}`;
-    const owners = splitOwners(c.owner);
+    // Hidden friends drop off the row; a row with nobody left goes.
+    const owners = splitOwners(c.owner).filter((o) => o === "Me" || showFriend(o));
+    if (!owners.length) return;
     if (seen.has(key)) {
       const row = seen.get(key);
       row.owners = Array.from(new Set([...row.owners, ...owners]));
@@ -76,6 +83,8 @@ export function buildIndex({ classes = [], courses = [], events = [], skips = {}
   const eventsByDate = new Map();
   events.forEach((e) => {
     if (!e.is_mine && e.my_invite_status === "DECLINED") return;
+    // A friend's own event (not one I'm invited to) follows the filter.
+    if (!e.is_mine && !e.my_invite_status && !showFriend(e.creator_username)) return;
     if (eventSkip.has(`${e.id}|${e.occurrence_date}`)) return;
     const start = toMinutes(e.start_time);
     const end = toMinutes(e.end_time);
@@ -326,7 +335,8 @@ export function dayMarkers(index, date, { classes = true, max = 4 } = {}) {
 
 
 export const countLabel = (items) => {
-  const n = (kind) => items.filter((i) => i.kind === kind && !i.skipped).length;
+  // Friends' classes (shown when the filter includes them) aren't counted as mine.
+  const n = (kind) => items.filter((i) => i.kind === kind && !i.skipped && !(kind === "class" && !i.mine)).length;
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const parts = [];
   if (n("class")) parts.push(plural(n("class"), "class", "classes"));
