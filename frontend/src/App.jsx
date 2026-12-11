@@ -648,8 +648,12 @@ const AppShell = ({
   const showOnboarding =
     !!currentUser && currentUser.onboarding_completed === false && !loading && !isChatThread;
 
+  // `relative` on the app shell makes it the containing block for any
+  // absolutely positioned element without a positioned ancestor (e.g. an
+  // sr-only label deep in a scrolled list), so overflow-hidden clips it instead
+  // of it stretching the document and adding a second, window scrollbar.
   return (
-    <div className={`flex flex-col w-full bg-cream ${isLandingRoute ? "min-h-screen" : "h-screen overflow-hidden"}`}>
+    <div className={`flex flex-col w-full bg-cream ${isLandingRoute ? "min-h-screen" : "relative h-screen overflow-hidden"}`}>
       {currentUser ? (
         <HeaderNavApp
           currentUser={currentUser}
