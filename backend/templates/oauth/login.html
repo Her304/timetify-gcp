@@ -12,24 +12,24 @@
   <div class="card">
 
     <div class="center" style="margin-bottom:1.75rem">
-      <div class="eyebrow">timetify</div>
+      <div class="eyebrow">Timetify</div>
       {% if first_party %}
-      <h1 class="title lower">connect timetify sync</h1>
-      <p class="muted lower">
-        sign in once so the extension can send ur courses here for u to review.
-        this window closes by itself after.
+      <h1 class="title">Connect Timetify Sync</h1>
+      <p class="muted">
+        Sign in once so the extension can send your courses here for you to
+        review. This window closes by itself afterwards.
       </p>
       {% else %}
-      <h1 class="title lower">sign in to continue</h1>
-      <p class="muted lower">
-        <span class="strong">{{ client.name|default:"an ai agent" }}</span>
-        wants to connect to your timetify account.
+      <h1 class="title">Sign in to continue</h1>
+      <p class="muted">
+        <span class="strong">{{ client.name|default:"An AI agent" }}</span>
+        wants to connect to your Timetify account.
       </p>
       {% endif %}
     </div>
 
     {% if error %}
-    <div class="alert lower" style="margin-bottom:1.25rem">{{ error }}</div>
+    <div class="alert" style="margin-bottom:1.25rem">{{ error }}</div>
     {% endif %}
 
     <form method="post" class="stack">
@@ -42,21 +42,21 @@
       <input type="hidden" name="action" value="login">
 
       <div>
-        <label class="label" for="id_username">username</label>
+        <label class="label" for="id_username">Username</label>
         <input class="input" id="id_username" name="username" autocomplete="username" autofocus required>
       </div>
 
       <div>
-        <label class="label" for="id_password">password</label>
+        <label class="label" for="id_password">Password</label>
         <input class="input" id="id_password" name="password" type="password"
                autocomplete="current-password" required>
       </div>
 
-      <button type="submit" class="btn btn--primary">continue</button>
+      <button type="submit" class="btn btn--primary">Continue</button>
     </form>
 
-    <p class="fine fine--faint lower center" style="margin-top:1.5rem">
-      you'll get to choose exactly what this app can see on the next screen.
+    <p class="fine fine--faint center" style="margin-top:1.5rem">
+      You'll choose exactly what this app can see on the next screen.
     </p>
   </div>
 </div>

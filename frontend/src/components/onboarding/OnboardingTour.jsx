@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { T, FF, MonoLabel, PillBtn } from "@/components/shared/brand";
+import { T, MonoLabel, PillBtn } from "@/components/shared/brand";
+import { DISPLAY } from "@/components/shared/tokens";
 
 const PAD = 6; // spotlight breathing room around the target
 const GAP = 14; // distance from target to the tooltip card
@@ -96,24 +97,24 @@ export default function OnboardingTour({ steps, onFinish, onSkip }) {
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
             borderRadius: isRound ? 9999 : 14,
-            boxShadow: "0 0 0 9999px rgba(31,26,34,0.68)",
-            outline: `2px solid ${T.coral}`,
+            boxShadow: "0 0 0 9999px rgba(23,22,26,0.6)",
+            outline: `2px solid ${T.cobalt}`,
             outlineOffset: 2,
           }}
         />
       ) : (
-        <div className="absolute inset-0" style={{ background: "rgba(31,26,34,0.68)" }} />
+        <div className="absolute inset-0" style={{ background: "rgba(23,22,26,0.6)" }} />
       )}
 
       {/* Tooltip card */}
       <div
-        className="absolute w-[300px] max-w-[calc(100vw-32px)] bg-white rounded-3xl shadow-xl border border-ink-8 p-5"
+        className="absolute w-[300px] max-w-[calc(100vw-32px)] bg-white rounded-3xl shadow-float border border-ink-15 p-5"
         style={cardStyle}
       >
-        <MonoLabel>{`step ${index + 1} of ${steps.length}`}</MonoLabel>
+        <MonoLabel>{`Step ${index + 1} of ${steps.length}`}</MonoLabel>
         <h3
           className="text-2xl text-ink mt-1 mb-1.5 leading-none"
-          style={{ fontFamily: FF.serif, letterSpacing: -0.5 }}
+          style={{ ...DISPLAY }}
         >
           {step.title}
         </h3>
@@ -127,7 +128,7 @@ export default function OnboardingTour({ steps, onFinish, onSkip }) {
               className="h-1.5 rounded-full transition-all duration-200"
               style={{
                 width: i === index ? 18 : 6,
-                background: i === index ? T.coral : T.ink15,
+                background: i === index ? T.cobalt : T.ink15,
               }}
             />
           ))}
@@ -137,22 +138,22 @@ export default function OnboardingTour({ steps, onFinish, onSkip }) {
           <button
             type="button"
             onClick={onSkip}
-            className="text-sm font-semibold text-ink-40 hover:text-ink-60 transition-colors"
+            className="min-h-[44px] text-[15px] font-semibold text-ink-60 hover:text-ink transition-colors"
           >
-            skip
+            Skip
           </button>
           <div className="flex items-center gap-2">
             {index > 0 && (
               <button
                 type="button"
                 onClick={back}
-                className="px-4 py-2 rounded-full text-sm font-semibold text-ink-60 hover:text-ink transition-colors"
+                className="min-h-[44px] px-4 rounded-full text-[15px] font-semibold text-ink-60 hover:text-ink transition-colors"
               >
-                back
+                Back
               </button>
             )}
-            <PillBtn type="button" onClick={next} bg={T.coral} fg="#fff" style={{ padding: "9px 18px" }}>
-              {isLast ? "record my first class →" : "next →"}
+            <PillBtn type="button" onClick={next} bg={T.cobalt} fg="#fff" style={{ padding: "9px 18px" }}>
+              {isLast ? "Add my first course" : "Next"}
             </PillBtn>
           </div>
         </div>

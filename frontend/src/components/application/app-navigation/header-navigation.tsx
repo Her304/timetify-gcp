@@ -5,7 +5,7 @@ import { BadgeWithDot } from "@/components/base/badges/badges";
 import { DropdownAccountButton } from "@/components/base/dropdown/dropdown-account-button";
 import { Input } from "@/components/base/input/input";
 import { UntitledLogo } from "@/components/foundations/logo/untitledui-logo";
-import { T, FF } from "@/components/shared/brand";
+import { T, FF, Wordmark } from "@/components/shared/brand";
 import { cx } from "@/utils/cx";
 import { MobileNavigationHeader } from "./base-components/mobile-header";
 import { NavAccountCard } from "./base-components/nav-account-card";
@@ -70,20 +70,18 @@ interface HeaderNavigationBaseProps {
 const DefaultActions = ({ activeUrl }: { activeUrl?: string }) => {
     return (
         <>
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
                 <a
                     href="/login"
-                    className="px-6 py-2.5 text-center font-medium rounded-full transition-all hover:scale-105"
-                    style={{ background: T.coral, color: '#fff' }}
+                    className="inline-flex items-center min-h-[44px] px-5 rounded-full border-[1.5px] border-ink text-ink text-[15px] font-semibold transition-colors hover:bg-ink-8"
                 >
-                    log in
+                    Sign in
                 </a>
                 <a
                     href="/register"
-                    className="px-6 py-2.5 text-center font-medium rounded-full transition-all hover:scale-105"
-                    style={{ background: 'transparent', color: T.coral, border: `2px solid ${T.coral}` }}
+                    className="inline-flex items-center min-h-[44px] px-5 rounded-full bg-cobalt text-white text-[15px] font-semibold transition-colors hover:bg-cobalt-dark"
                 >
-                    sign up
+                    Sign up
                 </a>
             </div>
         </>
@@ -127,9 +125,7 @@ export const HeaderNavigationBase = ({
                             href="/"
                             className="rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-xl font-normal" style={{ fontFamily: FF.serif, color: T.coral }}>timetify</h2>
-                            </div>
+                            <Wordmark withMark size={20} />
                         </a>
 
                     </div>
@@ -137,37 +133,14 @@ export const HeaderNavigationBase = ({
                     <NavList items={items} />
 
                     <div className="px-6 py-4">
-                        <p
-                            style={{
-                                fontSize: '0.9rem',
-                                color: T.ink60,
-                                fontFamily: FF.serif,
-                                marginBottom: 12,
-                                textAlign: 'left',
-                            }}
-                        >
-                            no more "what time is that?"
-                        </p>
-
-                        <h1
-                            style={{
-                                fontFamily: FF.serif,
-                                fontSize: '2rem',
-                                fontWeight: 400,
-                                color: T.ink,
-                                lineHeight: 1.1,
-                                marginBottom: 32,
-                                textAlign: 'left',
-                            }}
-                        >
-                            ur schedule, ur ppl
-                        </h1>
+                        <p className="m-0 mb-2 text-[15px] text-ink-60">No more “what time is that?”</p>
+                        <p className="t-display m-0 mb-8 text-[32px] leading-[1.1] text-ink">Where your weeks overlap.</p>
                     </div>
 
                     <div className="mt-auto flex flex-col gap-3 px-6 pb-4">
                         <div className="flex flex-col space-y-3">
-                            <a href="/login" className="px-6 py-3 text-center font-medium rounded-full transition-colors" style={{ background: T.coral, color: '#fff' }}>log in</a>
-                            <a href="/register" className="px-6 py-3 text-center font-medium rounded-full transition-colors" style={{ background: 'transparent', color: T.coral, border: `2px solid ${T.coral}` }}>sign up</a>
+                            <a href="/register" className="min-h-[48px] inline-flex items-center justify-center rounded-full bg-cobalt text-white text-[15px] font-semibold">Sign up</a>
+                            <a href="/login" className="min-h-[48px] inline-flex items-center justify-center rounded-full border-[1.5px] border-ink text-ink text-[15px] font-semibold">Sign in</a>
                         </div>
                     </div>
                 </aside>
@@ -175,7 +148,7 @@ export const HeaderNavigationBase = ({
 
             <header className="max-lg:hidden">
                 <section
-                    className={cx("flex h-16 w-full items-center justify-center", (!hideBorder || showSecondaryNav) && "border-b border-secondary")}
+                    className={cx("flex h-[76px] w-full items-center justify-center", showSecondaryNav && "border-b border-ink-15")}
                     style={{ background: T.cream }}
                 >
                     <div className={cx("flex w-full max-w-container items-center pr-3 pl-4 md:px-8", centered && "gap-8")}>
@@ -185,8 +158,7 @@ export const HeaderNavigationBase = ({
                                 href="/"
                                 className="rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                             >
-                                <div className="flex items-center gap-2">
-                                    <h2 className="text-2xl font-normal" style={{ fontFamily: FF.serif, color: T.coral }}>timetify</h2>                                </div>
+                                <Wordmark withMark size={24} />
                             </a>
                         </div>
 

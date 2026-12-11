@@ -8,20 +8,21 @@ import {
     ModalOverlay as AriaModalOverlay,
 } from "react-aria-components";
 import { UntitledLogo } from "@/components/foundations/logo/untitledui-logo";
+import { Wordmark } from "@/components/shared/brand";
 import { cx } from "@/utils/cx";
 
 export const MobileNavigationHeader = ({ children }: PropsWithChildren) => {
     return (
         <AriaDialogTrigger>
-            <header className="flex h-14 items-center justify-between border-b border-secondary bg-primary/70 backdrop-blur-md p-3 pl-4 lg:hidden sticky top-0 z-40">
+            <header className="flex h-14 items-center justify-between bg-cream p-3 pl-4 lg:hidden sticky top-0 z-40">
                 <a
                     aria-label="Go to homepage"
                     href="/"
                     className="rounded-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                     <div className="flex items-center gap-2">
-                        <h2 className="text-xl text-coral font-normal" style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>timetify</h2>
-                        <span className="px-1.5 py-0.5 text-[10px] leading-none font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-full">Beta</span>
+                        <Wordmark withMark size={20} />
+                        <span className="px-1.5 py-0.5 text-[10px] leading-none font-medium bg-marigold-light text-marigold-dark rounded-full">Beta</span>
                     </div>
                 </a>
 

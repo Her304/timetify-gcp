@@ -1,11 +1,16 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authenticatedFetch } from "../../utils/api";
-import { T, FF, MonoLabel, ProfileAvatar, PillBtn, Blob, Star, Icon, Toggle } from "@/components/shared/brand";
+import { T, ProfileAvatar, Icon, Toggle } from "@/components/shared/brand";
+import { FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
 import { CourseCalendarExportModal } from "@/components/add/CalendarExport";
 import FriendDetailsModal from "@/components/user/FriendDetailsModal";
 import AgentAccessSection from "@/components/user/AgentAccessSection";
+import { courseColorMap, baseCode } from "@/utils/course-colors";
+import { useBreakpoint } from "@/hooks/use-breakpoint";
 
+const API = import.meta.env.VITE_API_URL;
 const PROFILE_PIC_MAX_BYTES = 5 * 1024 * 1024;
 
 // Downscale to ≤1024px on the long edge and re-encode as JPEG @ 0.7. Mirrors
@@ -35,84 +40,261 @@ async function compressProfileImage(file, { maxDim = 1024, quality = 0.7 } = {})
   }
 }
 
-// One toggle row inside the notifications section.
-function NotiRow({ title, hint, checked, onChange, busy }) {
-  return (
-    <div className="py-3 flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-ink lowercase">{title}</div>
-        <div className="text-xs text-ink-60 mt-0.5 lowercase">{hint}</div>
+const hm = (t) => String(t || "").slice(0, 5);
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+// "2026-09-08" → "8 Sep 2026", read as a calendar date (no time-zone shift).
+const fmtDay = (iso) => {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+const firstError = (err, key) => {
+  const v = err?.[key];
+  return Array.isArray(v) ? v[0] : v || null;
+};
+
+// White card with a Fraunces heading; the building block of the page.
+const Card = ({ title, aside, children, className = "", id }) => (
+  <section aria-labelledby={id} className={`bg-white rounded-3xl shadow-float p-5 md:p-6 flex flex-col gap-4 ${className}`}>
+    {title && (
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={id} className="t-display m-0 text-2xl">{title}</h2>
+        {aside}
       </div>
-      <Toggle checked={checked} onChange={onChange} disabled={busy} />
-    </div>
-  );
-}
+    )}
+    {children}
+  </section>
+);
 
-// "22:00:00" → "10pm" — lowercase 12h with no minutes when :00.
-function formatHM(t) {
-  if (!t) return "";
-  const [hStr, mStr] = t.split(":");
-  const h = parseInt(hStr, 10);
-  const m = parseInt(mStr, 10);
-  const ampm = h >= 12 ? "pm" : "am";
-  const h12 = ((h + 11) % 12) + 1;
-  return m === 0 ? `${h12}${ampm}` : `${h12}:${String(m).padStart(2, "0")}${ampm}`;
-}
-
-// Accordion section: cream header w/ chevron, body fades in when open.
-function SettingsSection({ title, hint, open, onToggle, children }) {
+// Collapsible settings row: title + hint, opens in place.
+function Disclosure({ title, hint, open, onToggle, children }) {
   return (
-    <div className="bg-white rounded-2xl border border-ink-8 overflow-hidden">
+    <div className="bg-white rounded-3xl shadow-float overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-cream/40 transition-colors"
+        aria-expanded={open}
+        className="w-full min-h-[64px] px-5 md:px-6 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-paper transition-colors"
       >
-        <div className="min-w-0">
-          <div className="text-lg leading-none lowercase" style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.3 }}>
-            {title}
-          </div>
-          {hint && (
-            <div className="text-xs text-ink-60 mt-1 lowercase">{hint}</div>
-          )}
-        </div>
-        <Icon name={open ? "chevU" : "chevD"} size={18} color={T.ink60} />
+        <span className="min-w-0 flex flex-col">
+          <span className="text-[17px] font-semibold">{title}</span>
+          {hint && <span className="text-[13px] text-ink-60">{hint}</span>}
+        </span>
+        <Icon name={open ? "chevU" : "chevD"} size={20} color={T.ink60} stroke={2} />
       </button>
-      {open && <div className="px-5 pb-5 border-t border-ink-8 pt-4">{children}</div>}
+      {open && <div className="px-5 md:px-6 pb-5 pt-1">{children}</div>}
     </div>
   );
 }
 
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function NotiRow({ title, hint, checked, onChange, busy }) {
+  return (
+    <div className="py-3 flex items-center justify-between gap-4">
+      <span className="min-w-0 flex flex-col">
+        <span className="text-[15px] font-semibold">{title}</span>
+        <span className="text-[13px] text-ink-60">{hint}</span>
+      </span>
+      <Toggle checked={checked} onChange={onChange} disabled={busy} ariaLabel={title} />
+    </div>
+  );
+}
 
-export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLogout }) => {
-  const navigate = useNavigate();
-  const [allCourses, setAllCourses] = useState([]);
-  const [loadingCourses, setLoadingCourses] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    username: currentUser?.username || "",
-    email: currentUser?.email || "",
-    university: currentUser?.university || "",
-    major: currentUser?.major || "",
-    grad_year: currentUser?.grad_year || "",
-    profile_picture: null,
-  });
-  const [profilePreview, setProfilePreview] = useState(currentUser?.profile_picture_url || null);
+// Small pill used for picking friends into a snap group.
+const PickPill = ({ on, onClick, children }) => (
+  <button
+    type="button"
+    aria-pressed={on}
+    onClick={onClick}
+    className={`min-h-[36px] px-3.5 rounded-full text-sm transition-colors ${on ? "bg-cobalt text-white" : "bg-white border border-ink-15 text-ink hover:bg-paper"}`}
+  >
+    {children}
+  </button>
+);
+
+const Stat = ({ value, label, first }) => (
+  <div className={`flex flex-col items-center gap-0.5 ${first ? "" : "border-l border-ink-15"}`}>
+    <span className="t-display text-[28px] leading-none">{value}</span>
+    <span className="text-[13px] text-ink-60">{label}</span>
+  </div>
+);
+
+/**
+ * Account card: username, email, school and picture, saved together. Keyed
+ * on the account by the parent, so a server refresh of the user resets it.
+ */
+function AccountCard({ currentUser, setCurrentUser, onEmailPending, saved, setSaved }) {
+  const initial = {
+    username: currentUser.username || "",
+    email: currentUser.email || "",
+    university: currentUser.university || "",
+    major: currentUser.major || "",
+    grad_year: currentUser.grad_year || "",
+  };
+  const [form, setForm] = useState(initial);
+  const [picture, setPicture] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  // Set after a successful email-change request — the change isn't applied until
-  // the user confirms via the link, so we surface a "check your inbox" banner.
+
+  const dirty = picture || Object.keys(initial).some((k) => String(form[k]).trim() !== String(initial[k]));
+  const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setSaved(false); };
+
+  const pickPicture = async (e) => {
+    const raw = e.target.files?.[0];
+    e.target.value = "";
+    if (!raw) return;
+    if (raw.size > PROFILE_PIC_MAX_BYTES) {
+      setError({ profile_picture: ["Pictures can be up to 5 MB."] });
+      return;
+    }
+    setError(null);
+    let file = raw;
+    try { file = await compressProfileImage(raw); } catch (err) { console.warn("profile pic compression failed; uploading original", err); }
+    setPicture(file);
+    setSaved(false);
+    const reader = new FileReader();
+    reader.onload = (evt) => setPreview(evt.target.result);
+    reader.readAsDataURL(file);
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (!dirty || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const nextUsername = form.username.trim();
+      const nextEmail = form.email.trim();
+      const usernameChanged = nextUsername !== currentUser.username;
+      // Compared case-insensitively — the server normalises it too.
+      const emailChanged = nextEmail.toLowerCase() !== (currentUser.email || "").toLowerCase();
+
+      const body = new FormData();
+      // Username applies at once (validated server-side). Email is NOT sent
+      // here — it goes through the verify-the-new-address flow below.
+      if (usernameChanged) body.append("username", nextUsername);
+      body.append("university", form.university);
+      body.append("major", form.major);
+      body.append("grad_year", form.grad_year);
+      if (picture) body.append("profile_picture", picture);
+
+      const res = await authenticatedFetch(`${API}/api/user/`, { method: "PATCH", body });
+      if (!res.ok) { setError(await res.json()); return; }
+      const data = await res.json();
+      let user = data.user;
+
+      // The live email doesn't change until the new address is confirmed.
+      if (emailChanged) {
+        const eres = await authenticatedFetch(`${API}/api/user/change-email/`, {
+          method: "POST",
+          body: JSON.stringify({ email: nextEmail }),
+        });
+        if (!eres.ok) {
+          setCurrentUser(user);
+          localStorage.setItem("user", JSON.stringify(user));
+          setError(await eres.json());
+          return;
+        }
+        const ed = await eres.json();
+        user = { ...user, pending_email: ed.pending_email };
+        onEmailPending(ed.pending_email);
+      }
+      setCurrentUser(user);
+      localStorage.setItem("user", JSON.stringify(user));
+      setSaved(true);
+    } catch {
+      setError({ non_field_errors: ["Something went wrong. Try again."] });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const help = (key, fallback) => {
+    const msg = firstError(error, key);
+    return msg
+      ? <p className="m-0 mt-1 text-[13px] text-exam">{msg}</p>
+      : fallback ? <p className="m-0 mt-1 text-[13px] text-ink-60">{fallback}</p> : null;
+  };
+
+  return (
+    <Card title="Account" id="pf-account">
+      <form noValidate onSubmit={save} className="flex flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <ProfileAvatar
+            profilePictureUrl={preview || currentUser.profile_picture_url}
+            name={(currentUser.username || "?")[0].toUpperCase()}
+            bg={T.sand}
+            fg={T.cobalt}
+            size={56}
+          />
+          <label className={btnClass("outline", "cursor-pointer")}>
+            {currentUser.profile_picture_url || preview ? "Change picture" : "Add a picture"}
+            <input type="file" accept="image/*" onChange={pickPicture} className="sr-only" />
+          </label>
+        </div>
+        {help("profile_picture")}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <FieldLabel htmlFor="pf-username">Username</FieldLabel>
+            <input id="pf-username" value={form.username} onChange={set("username")} autoComplete="username" className={fieldClass()} />
+            {help("username")}
+          </div>
+          <div>
+            <FieldLabel htmlFor="pf-email">Email</FieldLabel>
+            <input id="pf-email" type="email" value={form.email} onChange={set("email")} autoComplete="email" className={fieldClass()} />
+            {help("email", currentUser.pending_email
+              ? `Waiting on ${currentUser.pending_email} — open the link we sent.`
+              : "Changing it needs a quick check by email.")}
+          </div>
+          <div>
+            <FieldLabel htmlFor="pf-uni">University</FieldLabel>
+            <input id="pf-uni" value={form.university} onChange={set("university")} className={fieldClass()} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="pf-major">Program</FieldLabel>
+            <input id="pf-major" value={form.major} onChange={set("major")} className={fieldClass()} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="pf-grad">Graduation year</FieldLabel>
+            <input id="pf-grad" inputMode="numeric" value={form.grad_year} onChange={set("grad_year")} placeholder="2027" className={fieldClass("font-mono")} />
+            {help("grad_year")}
+          </div>
+        </div>
+        {firstError(error, "non_field_errors") && <p role="alert" className="m-0 text-[15px] text-exam">{firstError(error, "non_field_errors")}</p>}
+        <div className="flex items-center gap-3">
+          <button type="submit" disabled={!dirty || saving} className={btnClass("primary")}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+          {saved && !dirty && <span role="status" className="text-[15px] text-due">Saved</span>}
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+export const Profile = ({ currentUser, setCurrentUser, events = [], onLogout }) => {
+  const navigate = useNavigate();
+  const wide = useBreakpoint("md");
+  const [allCourses, setAllCourses] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(false);
+  // Set after a successful email-change request — the change isn't applied
+  // until the user confirms via the link, so say so.
   const [emailNotice, setEmailNotice] = useState(null);
+  // Lives here, not in AccountCard: a save changes the user, which remounts it.
+  const [accountSaved, setAccountSaved] = useState(false);
   const [courseFilter, setCourseFilter] = useState("all");
   const [calendarCourse, setCalendarCourse] = useState(null);
   const [blocks, setBlocks] = useState([]);
   const [blocksLoading, setBlocksLoading] = useState(false);
   const [unblockingId, setUnblockingId] = useState(null);
 
-  // Which accordion section is open. Only one at a time keeps the page calm;
-  // the screenshot shows notifications expanded by default — matching that.
-  const [openSection, setOpenSection] = useState("notifications");
+  // One settings section open at a time keeps the page calm.
+  const [openSection, setOpenSection] = useState(null);
+  const toggleSection = (k) => setOpenSection((cur) => (cur === k ? null : k));
 
   // Notification preferences — single row per user, auto-created server-side.
   const [prefs, setPrefs] = useState(null);
@@ -135,36 +317,27 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   // Invite: personal QR + link. The code lives on currentUser (UserSerializer);
   // the QR PNG is rendered server-side and fetched as a blob on first open.
   const [qrUrl, setQrUrl] = useState(null);
-  const [qrLoading, setQrLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const inviteLink = currentUser?.invite_code
-    ? `${window.location.origin}/invite/${currentUser.invite_code}`
-    : null;
+  const inviteLink = currentUser?.invite_code ? `${window.location.origin}/invite/${currentUser.invite_code}` : null;
 
   const fetchBlocks = useCallback(async () => {
     setBlocksLoading(true);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/blocks/`);
-      if (res.ok) {
-        const data = await res.json();
-        setBlocks(data.blocks || []);
-      }
+      const res = await authenticatedFetch(`${API}/api/blocks/`);
+      if (res.ok) setBlocks((await res.json()).blocks || []);
     } finally {
       setBlocksLoading(false);
     }
   }, []);
-
   useEffect(() => { fetchBlocks(); }, [fetchBlocks]);
 
-  // ── Notification preferences ──────────────────────────────────────────────
   useEffect(() => {
-    const fetchPrefs = async () => {
+    (async () => {
       try {
-        const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/notifications/preferences/`);
+        const res = await authenticatedFetch(`${API}/api/notifications/preferences/`);
         if (res.ok) setPrefs(await res.json());
       } catch (err) { console.error("Failed to fetch prefs", err); }
-    };
-    fetchPrefs();
+    })();
   }, []);
 
   const patchPrefs = async (patch) => {
@@ -174,10 +347,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     setPrefs({ ...prefs, ...patch });
     setPrefsBusy(true);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/notifications/preferences/`, {
-        method: "PATCH",
-        body: JSON.stringify(patch),
-      });
+      const res = await authenticatedFetch(`${API}/api/notifications/preferences/`, { method: "PATCH", body: JSON.stringify(patch) });
       if (res.ok) setPrefs(await res.json());
       else setPrefs(prev);
     } catch {
@@ -191,32 +361,21 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   const fetchGroups = useCallback(async () => {
     setGroupsLoading(true);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/snap-groups/`);
-      if (res.ok) {
-        const data = await res.json();
-        setGroups(data.groups || []);
-      }
+      const res = await authenticatedFetch(`${API}/api/snap-groups/`);
+      if (res.ok) setGroups((await res.json()).groups || []);
     } finally {
       setGroupsLoading(false);
     }
   }, []);
-
   useEffect(() => { fetchGroups(); }, [fetchGroups]);
 
   useEffect(() => {
-    const fetchFriends = async () => {
+    (async () => {
       try {
-        const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/friends/`);
-        if (res.ok) {
-          const data = await res.json();
-          const flat = (data || [])
-            .map((row) => row.friend_details)
-            .filter(Boolean);
-          setFriends(flat);
-        }
+        const res = await authenticatedFetch(`${API}/api/friends/`);
+        if (res.ok) setFriends(((await res.json()) || []).map((row) => row.friend_details).filter(Boolean));
       } catch (err) { console.error("Failed to fetch friends", err); }
-    };
-    fetchFriends();
+    })();
   }, []);
 
   const toggleNewGroupMember = (id) => {
@@ -232,7 +391,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     if (!name) return;
     setCreatingGroup(true);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/snap-groups/`, {
+      const res = await authenticatedFetch(`${API}/api/snap-groups/`, {
         method: "POST",
         body: JSON.stringify({ name, member_ids: Array.from(newGroupMembers) }),
       });
@@ -252,10 +411,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     const name = editingGroupName.trim();
     if (!name) return;
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/snap-groups/${groupId}/`, {
-        method: "PATCH",
-        body: JSON.stringify({ name }),
-      });
+      const res = await authenticatedFetch(`${API}/api/snap-groups/${groupId}/`, { method: "PATCH", body: JSON.stringify({ name }) });
       if (res.ok) {
         const updated = await res.json();
         setGroups((prev) => prev.map((g) => (g.id === groupId ? updated : g)));
@@ -266,11 +422,9 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   };
 
   const handleDeleteGroup = async (groupId) => {
-    if (!window.confirm("delete this group?")) return;
+    if (!window.confirm("Delete this group?")) return;
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/snap-groups/${groupId}/`, {
-        method: "DELETE",
-      });
+      const res = await authenticatedFetch(`${API}/api/snap-groups/${groupId}/`, { method: "DELETE" });
       if (res.ok) setGroups((prev) => prev.filter((g) => g.id !== groupId));
     } catch (err) { console.error(err); }
   };
@@ -279,20 +433,14 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     const isMember = group.members.some((m) => m.id === friendId);
     try {
       const res = await authenticatedFetch(
-        `${import.meta.env.VITE_API_URL}/api/snap-groups/${group.id}/members/${isMember ? friendId + "/" : ""}`,
-        isMember
-          ? { method: "DELETE" }
-          : { method: "POST", body: JSON.stringify({ user_id: friendId }) },
+        `${API}/api/snap-groups/${group.id}/members/${isMember ? friendId + "/" : ""}`,
+        isMember ? { method: "DELETE" } : { method: "POST", body: JSON.stringify({ user_id: friendId }) },
       );
       if (res.ok) {
         if (isMember) {
-          setGroups((prev) =>
-            prev.map((g) =>
-              g.id === group.id
-                ? { ...g, members: g.members.filter((m) => m.id !== friendId), member_count: g.member_count - 1 }
-                : g,
-            ),
-          );
+          setGroups((prev) => prev.map((g) => (g.id === group.id
+            ? { ...g, members: g.members.filter((m) => m.id !== friendId), member_count: g.member_count - 1 }
+            : g)));
         } else {
           const updated = await res.json();
           setGroups((prev) => prev.map((g) => (g.id === group.id ? updated : g)));
@@ -307,14 +455,8 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     if (!friend?.id || friendBusyId) return;
     setFriendBusyId(friend.id);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/chats/`, {
-        method: "POST",
-        body: JSON.stringify({ friend_id: friend.id }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        navigate(`/chat/${data.id}`);
-      }
+      const res = await authenticatedFetch(`${API}/api/chats/`, { method: "POST", body: JSON.stringify({ friend_id: friend.id }) });
+      if (res.ok) navigate(`/chat/${(await res.json()).id}`);
     } catch (err) { console.error("Failed to open chat", err); }
     finally { setFriendBusyId(null); }
   };
@@ -322,24 +464,18 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   const dropFriendLocally = (userId) => {
     setFriends((prev) => prev.filter((f) => f.id !== userId));
     // Also drop them from any group member chips we're holding locally.
-    setGroups((prev) =>
-      prev.map((g) =>
-        g.members?.some((m) => m.id === userId)
-          ? { ...g, members: g.members.filter((m) => m.id !== userId), member_count: Math.max(0, (g.member_count || 0) - 1) }
-          : g,
-      ),
-    );
+    setGroups((prev) => prev.map((g) => (g.members?.some((m) => m.id === userId)
+      ? { ...g, members: g.members.filter((m) => m.id !== userId), member_count: Math.max(0, (g.member_count || 0) - 1) }
+      : g)));
     setDetailFriend((prev) => (prev?.id === userId ? null : prev));
   };
 
   const handleUnfriend = async (friend) => {
     if (!friend?.id || friendBusyId) return;
-    if (!window.confirm(`remove @${friend.username} from your friends?`)) return;
+    if (!window.confirm(`Remove ${friend.username} from your friends?`)) return;
     setFriendBusyId(friend.id);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/friends/${friend.id}/`, {
-        method: "DELETE",
-      });
+      const res = await authenticatedFetch(`${API}/api/friends/${friend.id}/`, { method: "DELETE" });
       if (res.ok) dropFriendLocally(friend.id);
     } catch (err) { console.error("Failed to unfriend", err); }
     finally { setFriendBusyId(null); }
@@ -347,17 +483,13 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
 
   const handleBlockFriend = async (friend) => {
     if (!friend?.id || friendBusyId) return;
-    if (!window.confirm(`block @${friend.username}? this also removes them as a friend.`)) return;
+    if (!window.confirm(`Block ${friend.username}? This also removes them as a friend.`)) return;
     setFriendBusyId(friend.id);
     try {
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/blocks/`, {
-        method: "POST",
-        body: JSON.stringify({ user_id: friend.id }),
-      });
+      const res = await authenticatedFetch(`${API}/api/blocks/`, { method: "POST", body: JSON.stringify({ user_id: friend.id }) });
       if (res.ok) {
         const block = await res.json();
         dropFriendLocally(friend.id);
-        // Surface immediately in the blocked-users section below.
         setBlocks((prev) => (prev.some((b) => b.id === block.id) ? prev : [block, ...prev]));
       }
     } catch (err) { console.error("Failed to block friend", err); }
@@ -367,10 +499,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   const handleUnblock = async (blockId) => {
     setUnblockingId(blockId);
     try {
-      const res = await authenticatedFetch(
-        `${import.meta.env.VITE_API_URL}/api/blocks/${blockId}/`,
-        { method: "DELETE" },
-      );
+      const res = await authenticatedFetch(`${API}/api/blocks/${blockId}/`, { method: "DELETE" });
       if (res.ok) setBlocks((prev) => prev.filter((b) => b.id !== blockId));
     } finally {
       setUnblockingId(null);
@@ -382,7 +511,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     if (openSection !== "invite" || currentUser?.invite_code) return;
     (async () => {
       try {
-        const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/user/`);
+        const res = await authenticatedFetch(`${API}/api/user/`);
         if (res.ok) {
           const data = await res.json();
           if (data.user) {
@@ -395,22 +524,20 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
   }, [openSection, currentUser?.invite_code, setCurrentUser]);
 
   // ── Invite: lazily load the server-rendered QR PNG once the section opens ──
-  // Guard on qrUrl (not qrLoading) and depend only on openSection — putting the
-  // loading/url state in deps would re-run the effect, fire the cleanup that
-  // cancels the in-flight fetch, and leave qrUrl null forever.
+  // Guarded on qrUrl and keyed only on openSection: putting fetch state in the
+  // deps would re-run the effect, cancel the in-flight fetch, and leave qrUrl
+  // null forever.
   useEffect(() => {
     if (openSection !== "invite" || qrUrl) return;
-    setQrLoading(true);
     let cancelled = false;
     (async () => {
       try {
-        const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/invite/qr/`);
+        const res = await authenticatedFetch(`${API}/api/invite/qr/`);
         if (res.ok) {
           const blob = await res.blob();
           if (!cancelled) setQrUrl(URL.createObjectURL(blob));
         }
       } catch (err) { console.error("Failed to load invite QR", err); }
-      finally { if (!cancelled) setQrLoading(false); }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -428,146 +555,30 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     } catch (err) { console.error("copy failed", err); }
   };
 
+  const inviteText = `Add me on Timetify (${currentUser?.username}) so we can see when we're both free:`;
   const handleShareInvite = async () => {
     if (!inviteLink || !navigator.share) return;
     try {
-      await navigator.share({
-        title: "Join me on Timetify",
-        text: `add me on Timetify (@${currentUser.username}) — see my schedule and snaps:`,
-        url: inviteLink,
-      });
+      await navigator.share({ title: "Join me on Timetify", text: inviteText, url: inviteLink });
     } catch { /* user dismissed the share sheet — nothing to do */ }
   };
 
   useEffect(() => {
-    const fetchAllCourses = async () => {
+    (async () => {
       setLoadingCourses(true);
       try {
-        const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/courses/`);
+        const res = await authenticatedFetch(`${API}/api/courses/`);
         if (res.ok) setAllCourses(await res.json());
       } catch (err) {
         console.error("Failed to fetch all courses", err);
       } finally {
         setLoadingCourses(false);
       }
-    };
-    fetchAllCourses();
+    })();
   }, []);
 
-  const handleEdit = () => {
-    setFormData({
-      username: currentUser.username,
-      email: currentUser.email,
-      university: currentUser.university || "",
-      major: currentUser.major || "",
-      grad_year: currentUser.grad_year || "",
-      profile_picture: null,
-    });
-    setProfilePreview(currentUser?.profile_picture_url || null);
-    setIsEditing(true);
-    setError(null);
-  };
-
-  const handleCancel = () => {
-    setIsEditing(false);
-    setError(null);
-    setProfilePreview(currentUser?.profile_picture_url || null);
-  };
-  const handleChange = async (e) => {
-    const { name, type, value, files } = e.target;
-    if (type === "file") {
-      const raw = files?.[0];
-      if (!raw) {
-        setFormData((prev) => ({ ...prev, [name]: null }));
-        return;
-      }
-      if (raw.size > PROFILE_PIC_MAX_BYTES) {
-        setError({ profile_picture: ["image must be 5 mb or smaller."] });
-        e.target.value = "";
-        return;
-      }
-      setError(null);
-      let file = raw;
-      try {
-        file = await compressProfileImage(raw);
-      } catch (err) {
-        console.warn("profile pic compression failed; uploading original", err);
-      }
-      setFormData((prev) => ({ ...prev, [name]: file }));
-      const reader = new FileReader();
-      reader.onload = (evt) => setProfilePreview(evt.target.result);
-      reader.readAsDataURL(file);
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    setEmailNotice(null);
-    try {
-      const nextUsername = formData.username.trim();
-      const nextEmail = formData.email.trim();
-      const usernameChanged = nextUsername !== currentUser.username;
-      // Email is compared case-insensitively — the server normalises it too.
-      const emailChanged = nextEmail.toLowerCase() !== (currentUser.email || "").toLowerCase();
-
-      const body = new FormData();
-      // Username applies immediately (validated server-side). Email is NOT sent
-      // here — it goes through the separate verify-the-new-address flow below.
-      if (usernameChanged) body.append("username", nextUsername);
-      body.append("university", formData.university);
-      body.append("major", formData.major);
-      body.append("grad_year", formData.grad_year);
-      if (formData.profile_picture) {
-        body.append("profile_picture", formData.profile_picture);
-      }
-
-      const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/user/`, {
-        method: "PATCH",
-        body,
-      });
-      if (!res.ok) {
-        setError(await res.json());
-        return;
-      }
-      const data = await res.json();
-      setCurrentUser(data.user);
-      localStorage.setItem("user", JSON.stringify(data.user));
-
-      // Email change: request a verification link to the new address. The live
-      // email won't change until the user confirms, so we don't touch it locally.
-      if (emailChanged) {
-        const eres = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/user/change-email/`, {
-          method: "POST",
-          body: JSON.stringify({ email: nextEmail }),
-        });
-        if (!eres.ok) {
-          setError(await eres.json());
-          return;
-        }
-        const ed = await eres.json();
-        setEmailNotice(`verification link sent to ${ed.pending_email} — open it to finish changing your email.`);
-        const withPending = { ...data.user, pending_email: ed.pending_email };
-        setCurrentUser(withPending);
-        localStorage.setItem("user", JSON.stringify(withPending));
-      }
-      setIsEditing(false);
-    } catch {
-      setError({ non_field_errors: ["An unexpected error occurred."] });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const formatDate = (d) => {
-    if (!d) return "N/A";
-    const [y, m, day] = d.split("-");
-    return `${m}/${day}/${y}`;
-  };
-
-  const inputClasses = "w-full px-3 py-2 border border-ink-15 bg-white rounded-full text-sm outline-none focus:ring-2 focus:ring-coral/20 focus:border-coral transition-all";
+  const topCourses = useMemo(() => allCourses.filter((c) => !c.parent_course).sort((a, b) => (a.id ?? 0) - (b.id ?? 0)), [allCourses]);
+  const colors = useMemo(() => courseColorMap(allCourses), [allCourses]);
 
   if (!currentUser) {
     return (
@@ -581,855 +592,392 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
     );
   }
 
-  const filteredCourses =
-    courseFilter === "past"
-      ? allCourses.filter((c) => c.end_date && new Date(c.end_date) < new Date())
-      : allCourses;
+  // A course is past once its last day is behind us (calendar dates, so no
+  // time-zone shift).
+  const today = todayIso();
+  const shownCourses = courseFilter === "past" ? topCourses.filter((c) => c.end_date && c.end_date < today) : topCourses;
+  // This week's events I'm in (mine, or invites I accepted).
+  const eventCount = new Set(
+    events.filter((e) => !e.is_redacted && (e.is_mine || e.my_invite_status === "ACCEPTED")).map((e) => e.id)
+  ).size;
+  const school = [currentUser.university, currentUser.major].filter(Boolean).join(" · ");
 
-  const dayColors = [T.coral, T.lilac, T.lime, "#b8d8c2", "#f0c4a8", T.coral, T.lilac];
-
-  const totalClasses = new Set(Class_details.map(c => c.base_course || c.course)).size;
-
-  return (
-    <div className="space-y-8 pb-32 md:pb-12">
-      <div>
-        <MonoLabel>me</MonoLabel>
-        <h1 className="text-4xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -1 }}>
-          settings &amp; such
-        </h1>
+  const identity = (
+    <section aria-label="You" className="bg-white rounded-3xl shadow-float p-6 flex flex-col items-center text-center gap-4">
+      <ProfileAvatar
+        profilePictureUrl={currentUser.profile_picture_url}
+        name={(currentUser.username || "?")[0].toUpperCase()}
+        bg={T.sand}
+        fg={T.cobalt}
+        size={wide ? 112 : 96}
+      />
+      <div className="flex flex-col gap-1 min-w-0 max-w-full">
+        <h1 className="t-display m-0 text-[32px] md:text-[40px] leading-none break-words">{currentUser.username}</h1>
+        {school && <p className="m-0 text-[15px] text-ink-60">{school}</p>}
+        {currentUser.grad_year && <p className="m-0 text-[15px] text-ink-60">Class of {currentUser.grad_year}</p>}
       </div>
+      <div className="w-full grid grid-cols-3 pt-4 border-t border-ink-15">
+        <Stat first value={topCourses.length} label={topCourses.length === 1 ? "Class" : "Classes"} />
+        <Stat value={friends.length} label={friends.length === 1 ? "Friend" : "Friends"} />
+        <Stat value={eventCount} label="Events this week" />
+      </div>
+    </section>
+  );
 
-      {emailNotice && (
-        <div className="rounded-2xl border px-4 py-3 flex items-start gap-3" style={{ background: "#fff", borderColor: T.ink15 }}>
-          <div className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: T.lime }} />
-          <p className="text-sm text-ink lowercase">{emailNotice}</p>
-        </div>
-      )}
-
-      {/* Profile card (dark) */}
-      <div className="grid grid-cols-1 md:grid-cols-[340px_1fr] gap-5">
-        <div className="rounded-3xl p-6 relative overflow-hidden" style={{ background: T.ink, color: T.cream }}>
-          <Blob color={T.lime} size={140} seed={3} style={{ position: 'absolute', top: -40, right: -40, opacity: 0.85 }}/>
-          <Star color={T.coral} size={24} style={{ position: 'absolute', top: 22, right: 28, transform: 'rotate(-10deg)' }}/>
-
-          <div className="relative flex flex-col items-start gap-4">
-            <ProfileAvatar
-              profilePictureUrl={currentUser.profile_picture_url}
-              name={currentUser.username?.charAt(0).toLowerCase()}
-              bg={T.coral}
-              fg="#fff"
-              size={96}
-            />
-            <div>
-              <MonoLabel color="rgba(248,244,237,.65)">@{currentUser.username}</MonoLabel>
-              <div className="text-3xl leading-none mt-1.5 lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-                {currentUser.username}
-              </div>
-            </div>
-            <div className="text-xs leading-relaxed" style={{ color: 'rgba(248,244,237,.85)' }}>
-              {currentUser.university && <>{currentUser.university}<br/></>}
-              {currentUser.major && <>{currentUser.major}</>}
-              {currentUser.grad_year && <> · class of <b>{currentUser.grad_year}</b></>}
-            </div>
-            <PillBtn onClick={handleEdit} bg={T.coral} fg="#fff" size="sm">edit profile</PillBtn>
-          </div>
-
-          <div className="mt-5 pt-4 border-t grid grid-cols-3 gap-2" style={{ borderColor: 'rgba(248,244,237,.18)' }}>
-            <div>
-              <div className="text-2xl leading-none" style={{ fontFamily: FF.serif }}>{allCourses.length}</div>
-              <MonoLabel color="rgba(248,244,237,.6)" fs={9}>classes</MonoLabel>
-            </div>
-            <div>
-              <div className="text-2xl leading-none" style={{ fontFamily: FF.serif }}>{totalClasses}</div>
-              <MonoLabel color="rgba(248,244,237,.6)" fs={9}>this week</MonoLabel>
-            </div>
-            <div>
-              <div className="text-2xl leading-none" style={{ fontFamily: FF.serif }}>{currentUser.grad_year || '—'}</div>
-              <MonoLabel color="rgba(248,244,237,.6)" fs={9}>grad</MonoLabel>
-            </div>
-          </div>
-        </div>
-
-        {/* Edit form column / accordion settings */}
-        {isEditing ? (
-          <div className="bg-white rounded-3xl border border-ink-8 p-6">
-            <div className="space-y-4">
-              <MonoLabel>edit details</MonoLabel>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>username</label>
-                  <input name="username" value={formData.username} onChange={handleChange} className={inputClasses} />
-                  {error?.username ? (
-                    <p className="text-[10px] text-coral-dark mt-1 lowercase">{error.username[0]}</p>
-                  ) : (
-                    <p className="text-[10px] text-ink-40 mt-1 lowercase">must be unique</p>
-                  )}
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>email</label>
-                  <input name="email" type="email" value={formData.email} onChange={handleChange} className={inputClasses} />
-                  {error?.email ? (
-                    <p className="text-[10px] text-coral-dark mt-1 lowercase">{error.email[0]}</p>
-                  ) : currentUser.pending_email ? (
-                    <p className="text-[10px] text-ink-40 mt-1 lowercase">pending: {currentUser.pending_email} — confirm via the link we sent</p>
-                  ) : (
-                    <p className="text-[10px] text-ink-40 mt-1 lowercase">changing this needs email verification</p>
-                  )}
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>university</label>
-                  <input name="university" value={formData.university} onChange={handleChange} className={inputClasses} />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>major</label>
-                  <input name="major" value={formData.major} onChange={handleChange} className={inputClasses} />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>grad year</label>
-                  <input name="grad_year" value={formData.grad_year} onChange={handleChange} placeholder="2027" className={inputClasses} />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-medium text-ink-60 uppercase tracking-widest mb-1 block" style={{ fontFamily: FF.mono }}>profile picture</label>
-                  <input
-                    type="file"
-                    name="profile_picture"
-                    accept="image/*"
-                    onChange={handleChange}
-                    className={inputClasses}
-                  />
-                  {profilePreview && (
-                    <img
-                      src={profilePreview}
-                      alt="Preview"
-                      className="mt-3 w-20 h-20 rounded-full object-cover"
-                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                    />
-                  )}
-                  {error?.profile_picture && (
-                    <p className="text-xs text-coral-dark mt-1">{error.profile_picture[0]}</p>
-                  )}
-                </div>
-              </div>
-              {error?.non_field_errors && (
-                <p className="text-sm text-coral-dark">{error.non_field_errors[0]}</p>
-              )}
-              <div className="flex gap-3 pt-1">
-                <PillBtn onClick={handleSave} disabled={saving} bg={T.coral} fg="#fff" size="md">
-                  {saving ? "saving…" : "save changes"}
-                </PillBtn>
-                <PillBtn onClick={handleCancel} disabled={saving} bg="#fff" fg={T.ink} size="md" style={{ border: `1px solid ${T.ink15}` }}>
-                  cancel
-                </PillBtn>
-              </div>
-            </div>
+  const settings = (
+    <div className="flex flex-col gap-3">
+      <Disclosure title="Notifications" hint="Snaps, live classes, quiet hours" open={openSection === "notifications"} onToggle={() => toggleSection("notifications")}>
+        {!prefs ? (
+          <div className="space-y-3">
+            <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
+            <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
           </div>
         ) : (
-          <div className="space-y-3">
-            {/* Profile details (collapsed by default) */}
-            <SettingsSection
-              title="profile details"
-              hint="username, email, school"
-              open={openSection === "profile"}
-              onToggle={() => setOpenSection(openSection === "profile" ? null : "profile")}
-            >
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-                <div>
-                  <MonoLabel fs={10}>username</MonoLabel>
-                  <p className="text-sm font-medium text-ink mt-1">{currentUser.username}</p>
-                </div>
-                <div>
-                  <MonoLabel fs={10}>email</MonoLabel>
-                  <p className="text-sm text-ink mt-1 truncate">{currentUser.email || '—'}</p>
-                  {currentUser.pending_email && (
-                    <p className="text-[10px] text-ink-40 mt-0.5 lowercase truncate">pending: {currentUser.pending_email}</p>
-                  )}
-                </div>
-                <div>
-                  <MonoLabel fs={10}>university</MonoLabel>
-                  <p className="text-sm text-ink mt-1">{currentUser.university || '—'}</p>
-                </div>
-                <div>
-                  <MonoLabel fs={10}>major</MonoLabel>
-                  <p className="text-sm text-ink mt-1">{currentUser.major || '—'}</p>
-                </div>
-                <div>
-                  <MonoLabel fs={10}>grad year</MonoLabel>
-                  <p className="text-sm text-ink mt-1" style={{ fontFamily: FF.mono }}>{currentUser.grad_year || '—'}</p>
-                </div>
+          <div className="divide-y divide-ink-15">
+            <NotiRow title="Snaps from friends" hint="When a friend posts a snap" checked={prefs.snaps_from_friends} onChange={(v) => patchPrefs({ snaps_from_friends: v })} busy={prefsBusy} />
+            <NotiRow title="Class is live" hint="When 3 or more friends are in a class you're in" checked={prefs.class_is_live} onChange={(v) => patchPrefs({ class_is_live: v })} busy={prefsBusy} />
+            <NotiRow title="Weekly recap" hint="Every Sunday, your week in numbers" checked={prefs.weekly_recap} onChange={(v) => patchPrefs({ weekly_recap: v })} busy={prefsBusy} />
+            <div className="py-3 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-4">
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[15px] font-semibold">Quiet hours</span>
+                  <span className="text-[13px] text-ink-60">
+                    {prefs.quiet_hours_enabled
+                      ? <>No pings <span className="font-mono">{hm(prefs.quiet_hours_start)}–{hm(prefs.quiet_hours_end)}</span>, except direct replies</>
+                      : "Off"}
+                  </span>
+                </span>
+                <Toggle checked={prefs.quiet_hours_enabled} onChange={(v) => patchPrefs({ quiet_hours_enabled: v })} disabled={prefsBusy} ariaLabel="Quiet hours" />
               </div>
-              <div className="mt-4">
-                <PillBtn onClick={handleEdit} bg={T.ink} fg="#fff" size="sm">edit profile</PillBtn>
-              </div>
-            </SettingsSection>
-
-            {/* Notifications */}
-            <SettingsSection
-              title="notifications"
-              hint="push, email, quiet hours"
-              open={openSection === "notifications"}
-              onToggle={() => setOpenSection(openSection === "notifications" ? null : "notifications")}
-            >
-              {!prefs ? (
-                <div className="space-y-3">
-                  <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
-                  <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
-                </div>
-              ) : (
-                <div className="divide-y divide-ink-8">
-                  <NotiRow
-                    title="snaps from friends"
-                    hint="ping me whenever a friend snaps"
-                    checked={prefs.snaps_from_friends}
-                    onChange={(v) => patchPrefs({ snaps_from_friends: v })}
-                    busy={prefsBusy}
-                  />
-                  <NotiRow
-                    title="class is live"
-                    hint="when 3+ friends are in a class u're in"
-                    checked={prefs.class_is_live}
-                    onChange={(v) => patchPrefs({ class_is_live: v })}
-                    busy={prefsBusy}
-                  />
-                  <NotiRow
-                    title="weekly recap"
-                    hint="every sunday, ur week in numbers"
-                    checked={prefs.weekly_recap}
-                    onChange={(v) => patchPrefs({ weekly_recap: v })}
-                    busy={prefsBusy}
-                  />
-                  <div className="py-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-ink lowercase">quiet hours</div>
-                        <div className="text-xs text-ink-60 mt-0.5 lowercase">
-                          {prefs.quiet_hours_enabled
-                            ? `${formatHM(prefs.quiet_hours_start)} – ${formatHM(prefs.quiet_hours_end)} · no pings except direct replies`
-                            : "off"}
-                        </div>
-                      </div>
-                      <Toggle
-                        checked={prefs.quiet_hours_enabled}
-                        onChange={(v) => patchPrefs({ quiet_hours_enabled: v })}
-                        disabled={prefsBusy}
-                      />
-                    </div>
-                    {prefs.quiet_hours_enabled && (
-                      <div className="mt-3 flex items-center gap-3">
-                        <label className="text-xs text-ink-60 lowercase" style={{ fontFamily: FF.mono }}>
-                          from
-                          <input
-                            type="time"
-                            value={prefs.quiet_hours_start?.slice(0, 5) || "22:00"}
-                            onChange={(e) => patchPrefs({ quiet_hours_start: `${e.target.value}:00` })}
-                            className="ml-2 px-2 py-1 border border-ink-15 rounded-full text-xs outline-none focus:border-coral"
-                          />
-                        </label>
-                        <label className="text-xs text-ink-60 lowercase" style={{ fontFamily: FF.mono }}>
-                          to
-                          <input
-                            type="time"
-                            value={prefs.quiet_hours_end?.slice(0, 5) || "08:00"}
-                            onChange={(e) => patchPrefs({ quiet_hours_end: `${e.target.value}:00` })}
-                            className="ml-2 px-2 py-1 border border-ink-15 rounded-full text-xs outline-none focus:border-coral"
-                          />
-                        </label>
-                      </div>
-                    )}
+              {prefs.quiet_hours_enabled && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <FieldLabel htmlFor="pf-qh-from">From</FieldLabel>
+                    <input id="pf-qh-from" type="time" value={hm(prefs.quiet_hours_start) || "22:00"} onChange={(e) => patchPrefs({ quiet_hours_start: `${e.target.value}:00` })} className={fieldClass("font-mono")} />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="pf-qh-to">To</FieldLabel>
+                    <input id="pf-qh-to" type="time" value={hm(prefs.quiet_hours_end) || "08:00"} onChange={(e) => patchPrefs({ quiet_hours_end: `${e.target.value}:00` })} className={fieldClass("font-mono")} />
                   </div>
                 </div>
               )}
-            </SettingsSection>
-
-            {/* Snap groups */}
-            <SettingsSection
-              title="snap groups"
-              hint="share snaps with a saved crew"
-              open={openSection === "groups"}
-              onToggle={() => setOpenSection(openSection === "groups" ? null : "groups")}
-            >
-              {groupsLoading ? (
-                <div className="space-y-3">
-                  <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {/* Chat-linked groups: read-only, managed from inside the chat */}
-                  {groups.filter((g) => g.chat_room_id).map((g) => (
-                    <div key={g.id} className="bg-cream rounded-xl border border-ink-8 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0 flex items-center gap-2">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: T.ink60, flexShrink: 0 }}>
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                          </svg>
-                          <div>
-                            <div className="text-base lowercase" style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.3 }}>{g.name}</div>
-                            <div className="text-[10px] text-ink-60 mt-0.5" style={{ fontFamily: FF.mono, letterSpacing: 0.4 }}>
-                              {g.member_count} {g.member_count === 1 ? "member" : "members"}
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => navigate(`/chat/${g.chat_room_id}`)}
-                          className="text-[11px] lowercase px-2.5 py-1 rounded-full whitespace-nowrap"
-                          style={{ background: T.ink8, color: T.ink, fontFamily: FF.mono, letterSpacing: 0.4 }}
-                        >
-                          open chat →
-                        </button>
-                      </div>
-                      <p className="text-[10px] mt-2 lowercase" style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.3 }}>
-                        synced from chat — manage members in the chat
-                      </p>
-                    </div>
-                  ))}
-
-                  {/* Standalone groups: full CRUD */}
-                  {groups.filter((g) => !g.chat_room_id).map((g) => (
-                    <div key={g.id} className="bg-cream rounded-xl border border-ink-8 p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        {editingGroupId === g.id ? (
-                          <input
-                            value={editingGroupName}
-                            onChange={(e) => setEditingGroupName(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && handleRenameGroup(g.id)}
-                            autoFocus
-                            className={inputClasses}
-                            style={{ maxWidth: 220 }}
-                          />
-                        ) : (
-                          <div className="min-w-0">
-                            <div className="text-base lowercase" style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.3 }}>{g.name}</div>
-                            <div className="text-[10px] text-ink-60 mt-0.5" style={{ fontFamily: FF.mono, letterSpacing: 0.4 }}>
-                              {g.member_count} {g.member_count === 1 ? "member" : "members"}
-                            </div>
-                          </div>
-                        )}
-                        <div className="flex items-center gap-1.5">
-                          {editingGroupId === g.id ? (
-                            <>
-                              <button
-                                onClick={() => handleRenameGroup(g.id)}
-                                className="px-2.5 py-1 rounded-full text-xs font-semibold lowercase"
-                                style={{ background: T.coral, color: "#fff" }}
-                              >save</button>
-                              <button
-                                onClick={() => { setEditingGroupId(null); setEditingGroupName(""); }}
-                                className="px-2.5 py-1 rounded-full text-xs lowercase"
-                                style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                              >cancel</button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() => { setEditingGroupId(g.id); setEditingGroupName(g.name); }}
-                                className="p-1.5 rounded-full hover:bg-ink-8 transition-colors"
-                                aria-label="rename"
-                              ><Icon name="edit" size={14} color={T.ink60} /></button>
-                              <button
-                                onClick={() => handleDeleteGroup(g.id)}
-                                className="p-1.5 rounded-full hover:bg-ink-8 transition-colors"
-                                aria-label="delete"
-                              ><Icon name="trash" size={14} color={T.ink60} /></button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {friends.map((f) => {
-                          const inGroup = g.members.some((m) => m.id === f.id);
-                          return (
-                            <button
-                              key={f.id}
-                              onClick={() => handleToggleMember(g, f.id)}
-                              className="px-2.5 py-1 rounded-full text-xs lowercase transition-colors"
-                              style={{
-                                background: inGroup ? T.coral : "#fff",
-                                color: inGroup ? "#fff" : T.ink60,
-                                border: `1px solid ${inGroup ? T.coral : T.ink15}`,
-                              }}
-                            >
-                              {f.username}
-                            </button>
-                          );
-                        })}
-                        {friends.length === 0 && (
-                          <p className="text-xs text-ink-40 lowercase">add friends first.</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {groups.length === 0 && !showNewGroup && (
-                    <p className="text-sm text-ink-60 lowercase">no snap groups yet — make one below, or start a group chat from the feed.</p>
-                  )}
-
-                  {showNewGroup ? (
-                    <div className="bg-cream rounded-xl border border-ink-8 p-3 space-y-3">
-                      <input
-                        value={newGroupName}
-                        onChange={(e) => setNewGroupName(e.target.value)}
-                        placeholder="group name (e.g. study buddies)"
-                        className={inputClasses}
-                        maxLength={50}
-                      />
-                      {friends.length === 0 ? (
-                        <p className="text-xs text-ink-40 lowercase">add friends first.</p>
-                      ) : (
-                        <div>
-                          <div className="text-xs text-ink-60 lowercase mb-2" style={{ fontFamily: FF.mono, letterSpacing: 0.4 }}>
-                            pick members ({newGroupMembers.size})
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {friends.map((f) => {
-                              const picked = newGroupMembers.has(f.id);
-                              return (
-                                <button
-                                  key={f.id}
-                                  onClick={() => toggleNewGroupMember(f.id)}
-                                  className="px-2.5 py-1 rounded-full text-xs lowercase transition-colors"
-                                  style={{
-                                    background: picked ? T.coral : "#fff",
-                                    color: picked ? "#fff" : T.ink60,
-                                    border: `1px solid ${picked ? T.coral : T.ink15}`,
-                                  }}
-                                >
-                                  {f.username}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      <div className="flex gap-2">
-                        <PillBtn onClick={handleCreateGroup} disabled={creatingGroup || !newGroupName.trim()} bg={T.coral} fg="#fff" size="sm">
-                          {creatingGroup ? "creating…" : "create group"}
-                        </PillBtn>
-                        <PillBtn
-                          onClick={() => { setShowNewGroup(false); setNewGroupName(""); setNewGroupMembers(new Set()); }}
-                          bg="#fff" fg={T.ink} size="sm"
-                          style={{ border: `1px solid ${T.ink15}` }}
-                        >cancel</PillBtn>
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <button
-                        onClick={() => setShowNewGroup(true)}
-                        className="w-full py-2.5 rounded-full text-sm font-semibold lowercase hover:bg-ink-8 transition-colors"
-                        style={{ background: "#fff", color: T.ink, border: `1px dashed ${T.ink15}` }}
-                      >
-                        + new snap group
-                      </button>
-                      <p className="text-[10px] text-center mt-1.5 lowercase" style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.3 }}>
-                        for chat + snap groups, use new group chat from the feed
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </SettingsSection>
-
-            {/* Invite friends */}
-            <SettingsSection
-              title="invite friends"
-              hint="qr code + a link — you'll be friends automatically"
-              open={openSection === "invite"}
-              onToggle={() => setOpenSection(openSection === "invite" ? null : "invite")}
-            >
-              <div className="flex flex-col items-center gap-4">
-                <div className="w-44 h-44 rounded-2xl border border-ink-8 bg-white flex items-center justify-center overflow-hidden">
-                  {qrUrl ? (
-                    <img src={qrUrl} alt="your invite qr code" className="w-full h-full object-contain" />
-                  ) : (
-                    <div className="w-full h-full bg-ink-8 animate-pulse" />
-                  )}
-                </div>
-                <p className="text-xs text-ink-60 text-center lowercase max-w-xs">
-                  friends scan this to sign up — you&apos;ll be connected the moment they join.
-                </p>
-
-                <div className="w-full flex items-center gap-2">
-                  <input
-                    readOnly
-                    value={inviteLink || "…"}
-                    onFocus={(e) => e.target.select()}
-                    className="flex-1 min-w-0 px-3 py-2 border border-ink-15 bg-cream rounded-full text-xs text-ink-60 outline-none"
-                    style={{ fontFamily: FF.mono }}
-                  />
-                  <button
-                    onClick={handleCopyInvite}
-                    disabled={!inviteLink}
-                    className="px-3 py-2 rounded-full text-xs font-semibold lowercase whitespace-nowrap disabled:opacity-50"
-                    style={{ background: copied ? T.lime : T.ink, color: copied ? T.ink : "#fff" }}
-                  >
-                    {copied ? "copied!" : "copy"}
-                  </button>
-                </div>
-
-                <div className="w-full flex flex-wrap gap-2">
-                  {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
-                    <button
-                      onClick={handleShareInvite}
-                      disabled={!inviteLink}
-                      className="flex-1 min-w-[120px] py-2.5 rounded-full text-sm font-semibold lowercase disabled:opacity-50"
-                      style={{ background: T.coral, color: "#fff" }}
-                    >
-                      share…
-                    </button>
-                  )}
-                  <a
-                    href={
-                      inviteLink
-                        ? `mailto:?subject=${encodeURIComponent("Join me on Timetify")}&body=${encodeURIComponent(
-                            `add me on Timetify (@${currentUser.username}) — see my schedule and snaps:\n\n${inviteLink}`,
-                          )}`
-                        : undefined
-                    }
-                    className="flex-1 min-w-[120px] py-2.5 rounded-full text-sm font-semibold lowercase text-center"
-                    style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                  >
-                    email
-                  </a>
-                </div>
-                <p className="text-[10px] text-center lowercase" style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.3 }}>
-                  paste the link into any instagram or snapchat dm to invite friends there.
-                </p>
-              </div>
-            </SettingsSection>
-
-            {/* Connect an AI agent — advanced, and last on purpose. The
-                accordion already keeps it collapsed until asked for. */}
-            <SettingsSection
-              title="connect an ai agent"
-              hint="advanced — let your own ai read your schedule"
-              open={openSection === "agent"}
-              onToggle={() => setOpenSection(openSection === "agent" ? null : "agent")}
-            >
-              <AgentAccessSection />
-            </SettingsSection>
+            </div>
           </div>
         )}
-      </div>
+      </Disclosure>
 
-      {/* My Weekly Schedule */}
-      <section>
-        <div className="mb-4">
-          <MonoLabel>my week</MonoLabel>
-          <h2 className="text-2xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-            weekly schedule
-          </h2>
-        </div>
-        <div className="bg-white border border-ink-8 rounded-2xl p-5 w-full overflow-hidden">
-          <div className="flex flex-row overflow-x-auto gap-3 pb-2 min-h-[200px]">
-            {days.map((day, dayIdx) => {
-              const dayClasses = Class_details.filter(
-                (cls) =>
-                  cls.day &&
-                  (cls.day.toLowerCase() === day.toLowerCase() ||
-                    cls.day.toLowerCase() === day.slice(0, 3).toLowerCase())
-              );
-              const dayColor = dayColors[dayIdx % dayColors.length];
-              return (
-                <div key={day} className="flex-1 min-w-[120px] flex flex-col gap-2">
-                  <div className="pb-2 mb-1 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: dayColor }}/>
-                    <h3 className="text-[10px] font-medium text-ink-60 uppercase tracking-widest" style={{ fontFamily: FF.mono }}>
-                      {day.slice(0, 3)}
-                    </h3>
-                  </div>
-                  <div className="flex flex-col gap-2 flex-1">
-                    {dayClasses.length > 0 ? (
-                      dayClasses.map((cls, idx) => (
-                        <div key={idx} className="bg-cream rounded-xl p-2.5 border border-ink-8">
-                          <p className="text-xs font-semibold text-ink line-clamp-2 lowercase">{cls.course}</p>
-                          <p className="text-[10px] text-ink-60 mt-1" style={{ fontFamily: FF.mono }}>{cls.time}</p>
-                          <p className="text-[10px] text-ink-60 truncate">{cls.location}</p>
-                        </div>
-                      ))
+      <Disclosure title="Snap groups" hint="Share snaps with a saved group" open={openSection === "groups"} onToggle={() => toggleSection("groups")}>
+        {groupsLoading ? (
+          <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {/* Chat-linked groups: read-only here, managed inside the chat. */}
+            {groups.filter((g) => g.chat_room_id).map((g) => (
+              <div key={g.id} className="bg-paper rounded-2xl p-4 flex items-center justify-between gap-3">
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[15px] font-semibold truncate">{g.name}</span>
+                  <span className="text-[13px] text-ink-60">{g.member_count} {g.member_count === 1 ? "member" : "members"} · from a group chat</span>
+                </span>
+                <button type="button" onClick={() => navigate(`/chat/${g.chat_room_id}`)} className={btnClass("quiet", "shrink-0")}>Open chat</button>
+              </div>
+            ))}
+
+            {/* Standalone groups: rename, delete, pick members. */}
+            {groups.filter((g) => !g.chat_room_id).map((g) => (
+              <div key={g.id} className="bg-paper rounded-2xl p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  {editingGroupId === g.id ? (
+                    <input
+                      value={editingGroupName}
+                      onChange={(e) => setEditingGroupName(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleRenameGroup(g.id)}
+                      aria-label="Group name"
+                      autoFocus
+                      className={fieldClass("max-w-[240px]")}
+                    />
+                  ) : (
+                    <span className="min-w-0 flex flex-col">
+                      <span className="text-[15px] font-semibold truncate">{g.name}</span>
+                      <span className="text-[13px] text-ink-60">{g.member_count} {g.member_count === 1 ? "member" : "members"}</span>
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {editingGroupId === g.id ? (
+                      <>
+                        <button type="button" onClick={() => handleRenameGroup(g.id)} className={btnClass("primary", "!px-4")}>Save</button>
+                        <button type="button" onClick={() => { setEditingGroupId(null); setEditingGroupName(""); }} className={btnClass("quiet", "!px-4")}>Cancel</button>
+                      </>
                     ) : (
-                      <div className="flex-1 flex items-center justify-center min-h-[60px]">
-                        <p className="text-[10px] text-ink-40">—</p>
-                      </div>
+                      <>
+                        <button type="button" onClick={() => { setEditingGroupId(g.id); setEditingGroupName(g.name); }} aria-label={`Rename ${g.name}`} className="w-11 h-11 rounded-full inline-flex items-center justify-center hover:bg-ink-8"><Icon name="edit" size={18} color={T.ink60} /></button>
+                        <button type="button" onClick={() => handleDeleteGroup(g.id)} aria-label={`Delete ${g.name}`} className="w-11 h-11 rounded-full inline-flex items-center justify-center hover:bg-ink-8"><Icon name="trash" size={18} color={T.ink60} /></button>
+                      </>
                     )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Friends */}
-      <section>
-        <div className="mb-4">
-          <MonoLabel>my people</MonoLabel>
-          <h2 className="text-2xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-            friends
-          </h2>
-        </div>
-        <div className="bg-white border border-ink-8 rounded-2xl p-5">
-          {friends.length === 0 ? (
-            <p className="text-ink-40 text-sm lowercase">
-              no friends yet — invite people below, or find them from the feed search.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {(friendsExpanded ? friends : friends.slice(0, 5)).map((f) => {
-                const busy = friendBusyId === f.id;
-                return (
-                  <div key={f.id} className="bg-cream rounded-xl p-3 flex items-center justify-between gap-2 border border-ink-8">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <ProfileAvatar
-                        profilePictureUrl={f.profile_picture_url}
-                        name={(f.username || "?").slice(0, 2).toLowerCase()}
-                        bg={T.ink08}
-                        fg={T.ink}
-                        size={36}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-sm lowercase truncate" style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.3 }}>
-                          {f.username}
-                        </div>
-                        {f.university && (
-                          <div className="text-[10px] text-ink-40 mt-0.5 lowercase truncate">{f.university}</div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenChat(f)}
-                        disabled={busy}
-                        aria-label={`chat with ${f.username}`}
-                        className="h-8 pl-2.5 pr-3 rounded-full flex items-center justify-center gap-1 disabled:opacity-50"
-                        style={{ background: T.ink }}
-                      >
-                        <span className="material-symbols-outlined" style={{ fontSize: 14, color: "#fff" }}>chat_bubble</span>
-                        <span className="text-xs font-semibold lowercase" style={{ color: "#fff" }}>chat</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDetailFriend(f)}
-                        disabled={busy}
-                        className="h-8 px-3 rounded-full flex items-center justify-center text-xs font-semibold lowercase disabled:opacity-50"
-                        style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                      >
-                        {busy ? "…" : "details"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              {friends.length > 5 && (
-                <button
-                  type="button"
-                  onClick={() => setFriendsExpanded((v) => !v)}
-                  className="w-full py-2 rounded-full text-xs font-semibold lowercase hover:bg-ink-8 transition-colors"
-                  style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                >
-                  {friendsExpanded ? "show less" : `show more (+${friends.length - 5})`}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* All My Courses */}
-      <section>
-        <div className="flex items-end justify-between mb-4 flex-wrap gap-3">
-          <div>
-            <MonoLabel>archive</MonoLabel>
-            <h2 className="text-2xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-              all my courses
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <MonoLabel>sort</MonoLabel>
-            <div className="relative">
-              <select
-                value={courseFilter}
-                onChange={(e) => setCourseFilter(e.target.value)}
-                className="appearance-none bg-white text-ink text-sm font-medium px-4 py-2 pr-8 rounded-full border border-ink-15 outline-none cursor-pointer hover:border-ink-40 transition-colors"
-              >
-                <option value="all">all courses</option>
-                <option value="past">past courses</option>
-              </select>
-              <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-60 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white border border-ink-8 rounded-2xl p-5">
-          {loadingCourses ? (
-            <div className="space-y-3">
-              <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
-              <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
-            </div>
-          ) : filteredCourses.length > 0 ? (
-            <div className="space-y-2">
-              {filteredCourses.map((course) => (
-                <div key={course.id} className="bg-cream rounded-xl p-4 flex items-center justify-between gap-3 border border-ink-8">
-                  <div className="min-w-0">
-                    <div className="min-w-0">
-                      <span className="font-semibold text-ink lowercase" style={{ fontFamily: FF.serif, fontSize: 16, letterSpacing: -0.3 }}>{course.course_id}</span>
-                      {course.course_name && (
-                        <span className="text-xs text-ink-60 ml-2 lowercase">{course.course_name}</span>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-ink-40 mt-0.5 block" style={{ fontFamily: FF.mono }}>
-                      {formatDate(course.start_date)} – {formatDate(course.end_date)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setCalendarCourse(course)}
-                      className="px-2.5 py-1.5 rounded-full text-xs font-semibold lowercase whitespace-nowrap"
-                      style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                    >
-                      export calendar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/class/${encodeURIComponent(course.course_id)}`)}
-                      className="px-2.5 py-1.5 rounded-full text-xs font-semibold lowercase whitespace-nowrap"
-                      style={{ background: T.ink, color: "#fff" }}
-                    >
-                      details
-                    </button>
-                  </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {friends.map((f) => (
+                    <PickPill key={f.id} on={g.members.some((m) => m.id === f.id)} onClick={() => handleToggleMember(g, f.id)}>{f.username}</PickPill>
+                  ))}
+                  {friends.length === 0 && <p className="m-0 text-[13px] text-ink-60">Add some friends first.</p>}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="py-8 text-center">
-              <p className="text-ink-40 text-sm">no courses found.</p>
-            </div>
-          )}
-        </div>
-      </section>
+              </div>
+            ))}
 
-      {/* Blocked users */}
-      <section>
-        <div className="mb-4">
-          <MonoLabel>boundaries</MonoLabel>
-          <h2 className="text-2xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-            blocked users
-          </h2>
-        </div>
-        <div className="bg-white border border-ink-8 rounded-2xl p-5">
-          {blocksLoading ? (
-            <div className="space-y-3">
-              <div className="h-10 bg-ink-8 animate-pulse rounded-xl" />
-              <div className="h-10 bg-ink-8 animate-pulse rounded-xl" />
-            </div>
-          ) : blocks.length === 0 ? (
-            <p className="text-ink-40 text-sm lowercase">no one blocked.</p>
-          ) : (
-            <div className="space-y-2">
-              {blocks.map((b) => (
-                <div
-                  key={b.id}
-                  className="bg-cream rounded-xl p-4 flex items-center justify-between border border-ink-8"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ProfileAvatar
-                      profilePictureUrl={b.blocked_profile_picture_url}
-                      name={(b.blocked_username || "?").slice(0, 2).toLowerCase()}
-                      bg={T.ink08}
-                      fg={T.ink}
-                      size={32}
-                    />
-                    <div className="min-w-0">
-                      <div
-                        className="text-sm lowercase truncate"
-                        style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.3 }}
-                      >
-                        {b.blocked_username}
-                      </div>
-                      <div
-                        className="text-[10px] uppercase mt-0.5"
-                        style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.5 }}
-                      >
-                        {b.reason === "appeal_auto" ? "appeal auto-block" : "manual block"}
-                      </div>
+            {groups.length === 0 && !showNewGroup && (
+              <p className="m-0 text-[15px] text-ink-60">No snap groups yet. Make one here, or start a group chat from the Feed.</p>
+            )}
+
+            {showNewGroup ? (
+              <div className="bg-paper rounded-2xl p-4 flex flex-col gap-3">
+                <div>
+                  <FieldLabel htmlFor="pf-newgroup">Group name</FieldLabel>
+                  <input id="pf-newgroup" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Study buddies" maxLength={50} className={fieldClass()} />
+                </div>
+                {friends.length === 0 ? (
+                  <p className="m-0 text-[13px] text-ink-60">Add some friends first.</p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-sm font-semibold">Members ({newGroupMembers.size})</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {friends.map((f) => (
+                        <PickPill key={f.id} on={newGroupMembers.has(f.id)} onClick={() => toggleNewGroupMember(f.id)}>{f.username}</PickPill>
+                      ))}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleUnblock(b.id)}
-                    disabled={unblockingId === b.id}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold lowercase disabled:opacity-50"
-                    style={{ background: "#fff", color: T.ink, border: `1px solid ${T.ink15}` }}
-                  >
-                    {unblockingId === b.id ? "…" : "unblock"}
+                )}
+                <div className="flex gap-2">
+                  <button type="button" onClick={handleCreateGroup} disabled={creatingGroup || !newGroupName.trim()} className={btnClass("primary")}>
+                    {creatingGroup ? "Creating…" : "Create group"}
                   </button>
+                  <button type="button" onClick={() => { setShowNewGroup(false); setNewGroupName(""); setNewGroupMembers(new Set()); }} className={btnClass("quiet")}>Cancel</button>
                 </div>
-              ))}
-            </div>
-          )}
-          {blocks.length > 0 && (
-            <p
-              className="text-[10px] mt-3 lowercase"
-              style={{ color: T.ink40, fontFamily: FF.mono, letterSpacing: 0.4 }}
-            >
-              unblocking only lifts your side. if the other user also blocked
-              you, they'd have to unblock you separately.
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Mobile-only footer links — desktop has the real footer below the page. */}
-      <section className="md:hidden">
-        <div className="mb-4">
-          <MonoLabel>elsewhere</MonoLabel>
-          <h2 className="text-2xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-            more from timetify
-          </h2>
-        </div>
-        <div className="bg-white border border-ink-8 rounded-2xl px-5 overflow-hidden">
-          {[
-            { to: "/about", label: "about" },
-            { to: "/blog", label: "blog" },
-            { to: "/help", label: "help" },
-            { to: "/community", label: "community" },
-            { to: "/terms", label: "terms" },
-            { to: "/privacy", label: "privacy" },
-            { href: "https://github.com/Her304/timetify-gcp", label: "github" },
-          ].map((item, i, arr) => {
-            const shared = "py-3.5 flex items-center justify-between text-sm lowercase hover:text-coral transition-colors";
-            const style = { color: T.ink, borderBottom: i < arr.length - 1 ? `1px solid ${T.ink08}` : "none" };
-            const content = (
-              <>
-                {item.label}
-                <span className="material-symbols-outlined" style={{ fontSize: 18, color: T.ink40 }}>chevron_right</span>
-              </>
-            );
-            return item.href ? (
-              <a key={item.label} href={item.href} className={shared} style={style}>{content}</a>
+              </div>
             ) : (
-              <Link key={item.label} to={item.to} className={shared} style={style}>{content}</Link>
+              <button type="button" onClick={() => setShowNewGroup(true)} className="w-full min-h-[48px] rounded-full border-[1.5px] border-dashed border-ink-15 text-[15px] font-semibold text-cobalt hover:bg-paper">
+                New snap group
+              </button>
+            )}
+          </div>
+        )}
+      </Disclosure>
+
+      <Disclosure title="Invite friends" hint="A QR code and a link. You're friends as soon as they join." open={openSection === "invite"} onToggle={() => toggleSection("invite")}>
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-44 h-44 rounded-2xl border border-ink-15 bg-white flex items-center justify-center overflow-hidden">
+            {qrUrl ? <img src={qrUrl} alt="Your invite QR code" className="w-full h-full object-contain" /> : <div className="w-full h-full bg-ink-8 animate-pulse" />}
+          </div>
+          <p className="m-0 text-[15px] text-ink-60 text-center max-w-xs">Friends scan this to sign up, and you're connected the moment they join.</p>
+          <div className="w-full flex items-center gap-2">
+            <input readOnly value={inviteLink || "…"} onFocus={(e) => e.target.select()} aria-label="Invite link" className={fieldClass("flex-1 min-w-0 bg-paper font-mono text-sm text-ink-60")} />
+            <button type="button" onClick={handleCopyInvite} disabled={!inviteLink} className={btnClass(copied ? "outline" : "ink", "shrink-0")}>
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <div className="w-full flex flex-wrap gap-2">
+            {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+              <button type="button" onClick={handleShareInvite} disabled={!inviteLink} className={btnClass("primary", "flex-1 min-w-[120px]")}>Share</button>
+            )}
+            <a
+              href={inviteLink ? `mailto:?subject=${encodeURIComponent("Join me on Timetify")}&body=${encodeURIComponent(`${inviteText}\n\n${inviteLink}`)}` : undefined}
+              className={btnClass("outline", "flex-1 min-w-[120px]")}
+            >
+              Email
+            </a>
+          </div>
+          <p className="m-0 text-[13px] text-ink-60 text-center">You can also paste the link into an Instagram or Snapchat message.</p>
+        </div>
+      </Disclosure>
+
+      {/* Advanced, and last on purpose. */}
+      <Disclosure title="Connect an AI agent" hint="Advanced: let your own AI assistant read your schedule" open={openSection === "agent"} onToggle={() => toggleSection("agent")}>
+        <AgentAccessSection />
+      </Disclosure>
+    </div>
+  );
+
+  const friendsCard = (
+    <Card title="Friends" id="pf-friends" aside={friends.length > 0 && <span className="text-[13px] text-ink-60">{friends.length}</span>}>
+      {friends.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-60">No friends yet. Invite people above, or search for them from the Feed.</p>
+      ) : (
+        <ul className="m-0 p-0 list-none flex flex-col gap-2">
+          {(friendsExpanded ? friends : friends.slice(0, 5)).map((f) => {
+            const busy = friendBusyId === f.id;
+            return (
+              <li key={f.id} className="flex items-center justify-between gap-2 min-h-[56px] pl-1.5 pr-1.5 py-1.5 rounded-full bg-paper">
+                <span className="flex items-center gap-3 min-w-0">
+                  <ProfileAvatar profilePictureUrl={f.profile_picture_url} name={(f.username || "?")[0].toUpperCase()} size={40} />
+                  <span className="min-w-0 flex flex-col">
+                    <span className="text-[15px] font-semibold truncate">{f.username}</span>
+                    {f.university && <span className="text-[13px] text-ink-60 truncate">{f.university}</span>}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onClick={() => handleOpenChat(f)} disabled={busy} aria-label={`Chat with ${f.username}`} className={btnClass("ink", "!px-4")}>
+                    <Icon name="msg" size={16} stroke={2} /> <span className="hidden sm:inline">Chat</span>
+                  </button>
+                  <button type="button" onClick={() => setDetailFriend(f)} disabled={busy} className={btnClass("quiet", "!px-4")}>
+                    {busy ? "…" : "Details"}
+                  </button>
+                </span>
+              </li>
             );
           })}
-        </div>
-      </section>
-
-      {/* Mobile-only log out pill — desktop has it in the header nav. */}
-      {onLogout && (
-        <div className="md:hidden mt-6">
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-full py-3 rounded-full text-sm font-semibold lowercase hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-            style={{ background: T.coral, color: "#fff", fontFamily: FF.sans }}
-          >
-            <Icon name="logout" size={16} color="#fff" />
-            log out
-          </button>
-        </div>
+        </ul>
       )}
+      {friends.length > 5 && (
+        <button type="button" onClick={() => setFriendsExpanded((v) => !v)} className="self-start min-h-[44px] text-[15px] font-semibold text-cobalt hover:text-ink">
+          {friendsExpanded ? "Show fewer" : `Show all ${friends.length}`}
+        </button>
+      )}
+    </Card>
+  );
+
+  const coursesCard = (
+    <Card
+      title="Your courses"
+      id="pf-courses"
+      aside={
+        <div role="group" aria-label="Which courses" className="flex gap-0.5 p-[3px] rounded-full bg-chip">
+          {[["all", "All"], ["past", "Past"]].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={courseFilter === k}
+              onClick={() => setCourseFilter(k)}
+              className={`min-h-[36px] px-3.5 rounded-full text-sm font-semibold ${courseFilter === k ? "bg-white text-ink shadow-float" : "text-ink-60 hover:text-ink"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {loadingCourses ? (
+        <div className="space-y-3">
+          <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
+          <div className="h-12 bg-ink-8 animate-pulse rounded-xl" />
+        </div>
+      ) : shownCourses.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-60">{courseFilter === "past" ? "No finished courses yet." : "No courses yet."}</p>
+      ) : (
+        <ul className="m-0 p-0 list-none flex flex-col gap-2">
+          {shownCourses.map((course) => (
+            <li key={course.id} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-paper">
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl shrink-0" style={{ background: colors[baseCode(course)] || T.chip }} aria-hidden="true" />
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-[15px] font-semibold truncate">{[course.course_id, course.course_name].filter(Boolean).join(" · ")}</span>
+                  <span className="text-[13px] text-ink-60">{fmtDay(course.start_date)} – {fmtDay(course.end_date)}</span>
+                </span>
+              </span>
+              <span className="flex items-center gap-1.5 shrink-0">
+                <button type="button" onClick={() => setCalendarCourse(course)} aria-label={`Export ${course.course_id} to calendar`} className="w-11 h-11 rounded-full bg-white shadow-float inline-flex items-center justify-center hover:bg-paper">
+                  <Icon name="calendar" size={18} stroke={2} />
+                </button>
+                <Link to={`/class/${encodeURIComponent(course.course_id)}`} className={btnClass("quiet", "!px-4")}>Open</Link>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+
+  const blockedCard = (
+    <Card title="Blocked" id="pf-blocked">
+      {blocksLoading ? (
+        <div className="h-10 bg-ink-8 animate-pulse rounded-xl" />
+      ) : blocks.length === 0 ? (
+        <p className="m-0 text-[15px] text-ink-60">You haven't blocked anyone.</p>
+      ) : (
+        <>
+          <ul className="m-0 p-0 list-none flex flex-col gap-2">
+            {blocks.map((b) => (
+              <li key={b.id} className="flex items-center justify-between gap-2 min-h-[56px] pl-1.5 pr-1.5 py-1.5 rounded-full bg-paper">
+                <span className="flex items-center gap-3 min-w-0">
+                  <ProfileAvatar profilePictureUrl={b.blocked_profile_picture_url} name={(b.blocked_username || "?")[0].toUpperCase()} bg={T.chip} fg={T.ink} size={40} />
+                  <span className="min-w-0 flex flex-col">
+                    <span className="text-[15px] font-semibold truncate">{b.blocked_username}</span>
+                    <span className="text-[13px] text-ink-60">{b.reason === "appeal_auto" ? "Blocked automatically after an appeal" : "Blocked by you"}</span>
+                  </span>
+                </span>
+                <button type="button" onClick={() => handleUnblock(b.id)} disabled={unblockingId === b.id} className={btnClass("quiet", "!px-4 shrink-0")}>
+                  {unblockingId === b.id ? "…" : "Unblock"}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-[13px] text-ink-60">Unblocking only lifts your side. If they blocked you too, they'd have to unblock you as well.</p>
+        </>
+      )}
+    </Card>
+  );
+
+  const moreCard = (
+    <Card title="More from Timetify" id="pf-more" className="md:hidden !gap-0 !pb-2">
+      <ul className="m-0 p-0 list-none">
+        {[
+          { to: "/about", label: "About" },
+          { to: "/blog", label: "Blog" },
+          { to: "/help", label: "Help" },
+          { to: "/community", label: "Community guidelines" },
+          { to: "/terms", label: "Terms" },
+          { to: "/privacy", label: "Privacy" },
+          { href: "https://github.com/Her304/timetify-gcp", label: "GitHub" },
+        ].map((item, i, arr) => {
+          const cls = `min-h-[52px] flex items-center justify-between text-[15px] text-ink hover:text-cobalt ${i < arr.length - 1 ? "border-b border-ink-15" : ""}`;
+          const content = <>{item.label}<Icon name="chevR" size={18} color={T.ink60} stroke={2} /></>;
+          return (
+            <li key={item.label}>
+              {item.href ? <a href={item.href} className={cls}>{content}</a> : <Link to={item.to} className={cls}>{content}</Link>}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+
+  return (
+    <div className="max-w-[1180px] mx-auto w-full flex flex-col gap-5 pb-28 md:pb-12">
+      {emailNotice && (
+        <p role="status" className="m-0 px-4 py-3 rounded-2xl bg-cobalt-light text-[15px] text-ink">
+          We sent a link to <strong>{emailNotice}</strong>. Open it to finish changing your email.
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-5 items-start">
+        <div className="flex-[1_1_320px] min-w-0 flex flex-col gap-5 md:sticky md:top-4">
+          {identity}
+          {wide && onLogout && (
+            <button type="button" onClick={onLogout} className={btnClass("outline", "w-full")}>
+              <Icon name="logout" size={18} stroke={2} /> Log out
+            </button>
+          )}
+        </div>
+        <div className="flex-[2_1_520px] min-w-0 flex flex-col gap-5">
+          <AccountCard
+            key={`${currentUser.id}|${currentUser.username}|${currentUser.email}|${currentUser.profile_picture_url || ""}`}
+            currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
+            onEmailPending={setEmailNotice}
+            saved={accountSaved}
+            setSaved={setAccountSaved}
+          />
+          {settings}
+          {friendsCard}
+          {coursesCard}
+          {blockedCard}
+          {moreCard}
+          {/* Log out lives here on phones; the header doesn't have it. */}
+          {!wide && onLogout && (
+            <button type="button" onClick={onLogout} className={btnClass("outline", "w-full")}>
+              <Icon name="logout" size={18} stroke={2} /> Log out
+            </button>
+          )}
+        </div>
+      </div>
 
       {detailFriend && (
         <FriendDetailsModal
@@ -1440,13 +988,7 @@ export const Profile = ({ currentUser, setCurrentUser, Class_details = [], onLog
           onBlock={handleBlockFriend}
         />
       )}
-
-      {calendarCourse && (
-        <CourseCalendarExportModal
-          course={calendarCourse}
-          onClose={() => setCalendarCourse(null)}
-        />
-      )}
+      {calendarCourse && <CourseCalendarExportModal course={calendarCourse} onClose={() => setCalendarCourse(null)} />}
     </div>
   );
 };

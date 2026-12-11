@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { AppMark, Star, Blob, T, FF, MonoLabel, PillBtn, Icon } from "@/components/shared/brand";
+import { Icon, ProfileAvatar } from "@/components/shared/brand";
+import { AuthLayout, AuthField, AuthSubmit, AuthFootnote, FormAlert, TextLink } from "@/components/login/auth-ui";
 
 const PROFILE_PIC_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -85,7 +85,7 @@ export default function Register({ registerUser, errors = {}, inviteInfo = null 
         const raw = e.target.files?.[0];
         if (!raw) return;
         if (raw.size > PROFILE_PIC_MAX_BYTES) {
-            setLocalErrors((prev) => ({ ...prev, profile_picture: ["image must be 5 mb or smaller."] }));
+            setLocalErrors((prev) => ({ ...prev, profile_picture: ["Images must be 5 MB or smaller."] }));
             e.target.value = "";
             return;
         }
@@ -112,17 +112,17 @@ export default function Register({ registerUser, errors = {}, inviteInfo = null 
     const validateStepOne = () => {
         const next = {};
         const required = {
-            username: "username", email: "email", password: "password",
-            password2: "confirm password", university: "university", major: "major", grad_year: "grad year",
+            username: "Username", email: "Email", password: "Password",
+            password2: "Confirm password", university: "University", major: "Major", grad_year: "Grad year",
         };
         for (const [field, label] of Object.entries(required)) {
             if (!String(formData[field]).trim()) next[field] = [`${label} is required.`];
         }
         if (formData.password && formData.password2 && !passwordsMatch) {
-            next.password2 = ["passwords don't match."];
+            next.password2 = ["Passwords don’t match."];
         }
         if (!formData.accepted_terms) {
-            next.accepted_terms = ["please accept the terms to continue."];
+            next.accepted_terms = ["Please accept the terms to continue."];
         }
         setLocalErrors(next);
         return Object.keys(next).length === 0;
@@ -183,244 +183,170 @@ export default function Register({ registerUser, errors = {}, inviteInfo = null 
     // user has edited away is suppressed until the next submit.
     const errorFor = (field) => localErrors[field] || (!dismissedServer[field] && errors[field]) || undefined;
 
-    const inputClasses = (fieldName) => `
-        w-full px-4 py-3 rounded-2xl border transition-all duration-200 outline-none
-        ${errorFor(fieldName)
-            ? "border-coral bg-coral-light/40 focus:border-coral-dark focus:ring-2 focus:ring-coral/20"
-            : "border-ink-15 bg-white focus:border-coral focus:ring-2 focus:ring-coral/20"}
-        placeholder:text-ink-40 text-ink text-sm
-    `;
+    const field = (name, label, props = {}) => (
+        <AuthField
+            id={`su-${name}`}
+            name={name}
+            label={label}
+            value={formData[name]}
+            onChange={handleChange}
+            error={errorFor(name)}
+            {...props}
+        />
+    );
 
-    const renderError = (fieldName) => {
-        const err = errorFor(fieldName);
-        if (!err) return null;
+    const legalLink = "font-semibold text-cobalt hover:text-ink underline underline-offset-2 transition-colors";
+    const formError = errors.non_field_errors?.[0];
+
+    const inviteBanner = inviteInfo?.inviter && (
+        <div className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-ink-15">
+            <ProfileAvatar
+                profilePictureUrl={inviteInfo.inviter.profile_picture_url}
+                name={inviteInfo.inviter.username?.charAt(0).toUpperCase()}
+                size={40}
+            />
+            <p className="m-0 text-[15px] text-ink leading-snug">
+                <span className="font-semibold">@{inviteInfo.inviter.username}</span> invited you to Timetify.{" "}
+                <span className="text-ink-60">Create an account and you’ll be friends right away.</span>
+            </p>
+        </div>
+    );
+
+    if (step === 2) {
         return (
-            <div className="mt-1.5 flex items-start gap-1.5">
-                <svg className="w-4 h-4 text-coral mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <p className="text-xs font-medium text-coral-dark">
-                    {Array.isArray(err) ? err[0] : err}
-                </p>
-            </div>
-        );
-    };
-
-    const labelCls = "block text-xs font-medium text-ink-60 uppercase tracking-widest mb-1.5 ml-1";
-    const labelStyle = { fontFamily: FF.mono };
-
-    const legalLink = "font-semibold text-coral hover:text-coral-dark underline underline-offset-2 transition-colors";
-
-    return (
-        <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-cream relative overflow-hidden">
-            <Star color={T.lime} size={36} style={{ position: 'absolute', top: 60, right: 80, transform: 'rotate(-15deg)' }}/>
-            <Blob color={T.lilac} size={140} seed={0} style={{ position: 'absolute', bottom: -40, left: -40, opacity: 0.7 }}/>
-            <Star color={T.coral} size={26} style={{ position: 'absolute', bottom: 120, right: 100, transform: 'rotate(20deg)' }}/>
-
-            <div className="max-w-md w-full space-y-7 bg-white p-10 rounded-3xl shadow-sm border border-ink-8 relative">
-                <div className="flex flex-col items-center gap-4">
-                    <AppMark size={56} shadow/>
-                    <div className="text-center">
-                        <MonoLabel>{step === 1 ? "welcome to timetify" : "one last thing"}</MonoLabel>
-                        <h2 className="text-4xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -1 }}>
-                            {step === 1 ? "make ur account" : "add a profile pic"}
-                        </h2>
+            <AuthLayout
+                eyebrow="Step 2 of 2"
+                title="Add a face."
+                intro="Friends spot you faster with a photo. You can change it any time."
+            >
+                {inviteBanner}
+                <div className="flex items-center gap-5">
+                    <div className="relative shrink-0">
+                        {profilePreview ? (
+                            <img src={profilePreview} alt="Your new profile photo" className="w-28 h-28 rounded-full object-cover" />
+                        ) : (
+                            <div className="w-28 h-28 rounded-full bg-white border-2 border-dashed border-ink-15 flex items-center justify-center text-ink-40">
+                                <Icon name="user" size={44} />
+                            </div>
+                        )}
+                        {profilePreview && (
+                            <button
+                                type="button"
+                                onClick={removePic}
+                                aria-label="Remove photo"
+                                className="absolute -top-1 -right-1 w-11 h-11 rounded-full bg-white shadow-float flex items-center justify-center text-ink hover:text-exam transition-colors"
+                            >
+                                <Icon name="x" size={18} />
+                            </button>
+                        )}
                     </div>
-                    {/* step indicator */}
-                    <div className="flex items-center gap-2" aria-label={`step ${step} of 2`}>
-                        <span className={`h-2 rounded-full transition-all duration-200 ${step === 1 ? "w-6 bg-coral" : "w-2 bg-ink-15"}`} />
-                        <span className={`h-2 rounded-full transition-all duration-200 ${step === 2 ? "w-6 bg-coral" : "w-2 bg-ink-15"}`} />
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                        <label className="cursor-pointer self-start inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-ink-15 bg-white text-[15px] font-semibold text-ink hover:border-cobalt transition-colors focus-within:ring-2 focus-within:ring-cobalt/30">
+                            <Icon name="up" size={18} />
+                            {profilePreview ? "Choose another" : "Choose a photo"}
+                            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePicChange} className="sr-only" />
+                        </label>
+                        <p className="m-0 text-[13px] text-ink-60">JPG, PNG or WebP, up to 5 MB.</p>
+                        {errorFor("profile_picture") && (
+                            <p className="m-0 text-[13px] font-medium text-exam-dark">
+                                {[].concat(errorFor("profile_picture"))[0]}
+                            </p>
+                        )}
                     </div>
                 </div>
 
-                {inviteInfo?.inviter && (
-                    <div className="flex items-center gap-3 p-3 rounded-2xl border border-lilac bg-lilac/15">
-                        {inviteInfo.inviter.profile_picture_url ? (
-                            <img src={inviteInfo.inviter.profile_picture_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
-                        ) : (
-                            <div className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ background: T.coral, color: "#fff", fontFamily: FF.serif }}>
-                                {inviteInfo.inviter.username?.charAt(0).toLowerCase()}
-                            </div>
-                        )}
-                        <p className="text-sm text-ink leading-snug">
-                            <span className="font-semibold">@{inviteInfo.inviter.username}</span> invited you to Timetify!{" "}
-                            <span className="text-ink-60">make an account and you&apos;ll be friends right away.</span>
+                <FormAlert>{formError}</FormAlert>
+
+                <AuthSubmit type="button" onClick={submit} busy={submitting} busyLabel="Creating account…">
+                    Create account
+                </AuthSubmit>
+                <div className="flex items-center justify-between text-[15px]">
+                    <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 min-h-[44px] font-semibold text-ink-60 hover:text-ink transition-colors">
+                        <Icon name="chevL" size={18} /> Back
+                    </button>
+                    {!profilePic && (
+                        <button type="button" onClick={submit} disabled={submitting} className="min-h-[44px] font-semibold text-ink-60 hover:text-ink transition-colors">
+                            Skip for now
+                        </button>
+                    )}
+                </div>
+            </AuthLayout>
+        );
+    }
+
+    return (
+        <AuthLayout
+            eyebrow="Step 1 of 2"
+            title="Your week, shared."
+            intro="One syllabus is all it takes to start."
+        >
+            {inviteBanner}
+            <form className="flex flex-col gap-[18px]" onSubmit={goToStep2}>
+                {field("username", "Username", { type: "text", autoComplete: "username", hint: "Friends find you by this name." })}
+                {field("email", "Email", { type: "email", autoComplete: "email" })}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[18px]">
+                    {field("password", "Password", { type: "password", autoComplete: "new-password" })}
+                    {field("password2", "Confirm password", { type: "password", autoComplete: "new-password" })}
+                </div>
+                {field("university", "University", { type: "text", autoComplete: "organization" })}
+                <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_140px] gap-[18px]">
+                    {field("major", "Major", { type: "text" })}
+                    {field("grad_year", "Grad year", { type: "text", inputMode: "numeric", placeholder: "2027" })}
+                </div>
+
+                <div className="flex flex-col gap-3 pt-1">
+                    <Checkbox
+                        name="accepted_terms"
+                        checked={formData.accepted_terms}
+                        onChange={handleChange}
+                        invalid={!!errorFor("accepted_terms")}
+                    >
+                        I agree to Timetify&apos;s{" "}
+                        <a href="/terms" target="_blank" rel="noopener noreferrer" className={legalLink}>Terms of Service</a>,{" "}
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer" className={legalLink}>Privacy Policy</a>, and{" "}
+                        <a href="/community" target="_blank" rel="noopener noreferrer" className={legalLink}>Community Guidelines</a>.
+                    </Checkbox>
+                    {errorFor("accepted_terms") && (
+                        <p className="m-0 ml-8 -mt-1 text-[13px] font-medium text-exam-dark">
+                            {[].concat(errorFor("accepted_terms"))[0]}
                         </p>
-                    </div>
-                )}
+                    )}
+                    <Checkbox
+                        name="marketing_opt_in"
+                        checked={formData.marketing_opt_in}
+                        onChange={handleChange}
+                    >
+                        Keep me posted with product updates, blog picks, and the occasional promo.
+                        <span className="text-ink-60"> You can unsubscribe anytime.</span>
+                    </Checkbox>
+                </div>
 
-                {step === 1 && (
-                    <form className="space-y-5" onSubmit={goToStep2}>
-                        <div className="space-y-4">
-                            <div>
-                                <label className={labelCls} style={labelStyle}>username</label>
-                                <input type="text" name="username" value={formData.username} onChange={handleChange} className={inputClasses("username")} placeholder="pick a unique handle" />
-                                {renderError("username")}
-                            </div>
+                <FormAlert>{formError}</FormAlert>
 
-                            <div>
-                                <label className={labelCls} style={labelStyle}>email</label>
-                                <input type="email" name="email" value={formData.email} onChange={handleChange} className={inputClasses("email")} placeholder="u@university.edu" />
-                                {renderError("email")}
-                            </div>
+                <AuthSubmit busy={checking} busyLabel="Checking…">
+                    Continue
+                </AuthSubmit>
 
-                            <div>
-                                <label className={labelCls} style={labelStyle}>password</label>
-                                <input type="password" name="password" value={formData.password} onChange={handleChange} className={inputClasses("password")} placeholder="••••••••" />
-                                {renderError("password")}
-                            </div>
-                            <div>
-                                <label className={labelCls} style={labelStyle}>confirm password</label>
-                                <input type="password" name="password2" value={formData.password2} onChange={handleChange} className={inputClasses("password2")} placeholder="••••••••" />
-                                {renderError("password2")}
-                            </div>
-
-                            <div>
-                                <label className={labelCls} style={labelStyle}>university</label>
-                                <input type="text" name="university" value={formData.university} onChange={handleChange} className={inputClasses("university")} placeholder="ur school" />
-                                {renderError("university")}
-                            </div>
-
-                            <div>
-                                <label className={labelCls} style={labelStyle}>major</label>
-                                <input type="text" name="major" value={formData.major} onChange={handleChange} className={inputClasses("major")} placeholder="e.g. comp sci" />
-                                {renderError("major")}
-                            </div>
-                            <div>
-                                <label className={labelCls} style={labelStyle}>grad year</label>
-                                <input type="text" name="grad_year" value={formData.grad_year} onChange={handleChange} className={inputClasses("grad_year")} placeholder="2027" />
-                                {renderError("grad_year")}
-                            </div>
-                        </div>
-
-                        {/* consent + marketing opt-in */}
-                        <div className="space-y-3 pt-1">
-                            <Checkbox
-                                name="accepted_terms"
-                                checked={formData.accepted_terms}
-                                onChange={handleChange}
-                                invalid={!!errorFor("accepted_terms")}
-                            >
-                                I agree to Timetify&apos;s{" "}
-                                <a href="/terms" target="_blank" rel="noopener noreferrer" className={legalLink}>Terms of Service</a>,{" "}
-                                <a href="/privacy" target="_blank" rel="noopener noreferrer" className={legalLink}>Privacy Policy</a>, and{" "}
-                                <a href="/community" target="_blank" rel="noopener noreferrer" className={legalLink}>Community Guidelines</a>.
-                            </Checkbox>
-                            {errorFor("accepted_terms") && (
-                                <p className="text-xs font-medium text-coral-dark ml-8 -mt-1">
-                                    {Array.isArray(errorFor("accepted_terms")) ? errorFor("accepted_terms")[0] : errorFor("accepted_terms")}
-                                </p>
-                            )}
-
-                            <Checkbox
-                                name="marketing_opt_in"
-                                checked={formData.marketing_opt_in}
-                                onChange={handleChange}
-                            >
-                                Keep me posted with product updates, blog picks, and the occasional promo.
-                                <span className="text-ink-40"> You can unsubscribe anytime.</span>
-                            </Checkbox>
-                        </div>
-
-                        {errors.non_field_errors && (
-                            <div className="p-3 rounded-2xl bg-coral-light/40 border border-coral flex items-center gap-2">
-                                <svg className="w-5 h-5 text-coral-dark" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                </svg>
-                                <p className="text-sm font-medium text-coral-dark">{errors.non_field_errors[0]}</p>
-                            </div>
-                        )}
-
-                        <PillBtn type="submit" disabled={checking} bg={T.coral} fg="#fff" size="lg" style={{ width: '100%', padding: '14px 22px' }}>
-                            {checking ? "checking…" : "next →"}
-                        </PillBtn>
-
-                        <p className="text-center text-sm text-ink-60">
-                            already have one?{" "}
-                            <Link to="/login" className="font-semibold text-coral hover:text-coral-dark transition-colors">
-                                sign in
-                            </Link>
-                        </p>
-                    </form>
-                )}
-
-                {step === 2 && (
-                    <div className="space-y-6">
-                        <p className="text-center text-sm text-ink-60">
-                            put a face to your handle — you can always change it later.
-                        </p>
-
-                        <div className="flex flex-col items-center gap-4">
-                            <div className="relative">
-                                {profilePreview ? (
-                                    <img src={profilePreview} alt="profile preview" className="w-32 h-32 rounded-full object-cover ring-4 ring-lilac/40" />
-                                ) : (
-                                    <div className="w-32 h-32 rounded-full bg-cream border-2 border-dashed border-ink-15 flex items-center justify-center text-ink-40">
-                                        <span className="material-symbols-outlined" style={{ fontSize: 52 }}>frame_person</span>
-                                    </div>
-                                )}
-                                {profilePreview && (
-                                    <button
-                                        type="button"
-                                        onClick={removePic}
-                                        aria-label="remove photo"
-                                        className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-white border border-ink-15 shadow-sm flex items-center justify-center text-ink-60 hover:text-coral-dark transition-colors"
-                                    >
-                                        <Icon name="x" size={16} />
-                                    </button>
-                                )}
-                            </div>
-
-                            <label className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-ink-15 bg-white text-sm font-semibold text-ink hover:border-coral hover:text-coral-dark transition-colors">
-                                <span className="material-symbols-outlined" style={{ fontSize: 20 }}>add_reaction</span>
-                                {profilePreview ? "choose another" : "choose a photo"}
-                                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePicChange} className="hidden" />
-                            </label>
-                            {renderError("profile_picture")}
-                        </div>
-
-                        {errors.non_field_errors && (
-                            <div className="p-3 rounded-2xl bg-coral-light/40 border border-coral flex items-center gap-2">
-                                <svg className="w-5 h-5 text-coral-dark" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                </svg>
-                                <p className="text-sm font-medium text-coral-dark">{errors.non_field_errors[0]}</p>
-                            </div>
-                        )}
-
-                        <div className="space-y-3">
-                            <PillBtn type="button" onClick={submit} disabled={submitting} bg={T.coral} fg="#fff" size="lg" style={{ width: '100%', padding: '14px 22px' }}>
-                                {submitting ? "creating account…" : "create account →"}
-                            </PillBtn>
-                            <div className="flex items-center justify-between text-sm">
-                                <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1 font-semibold text-ink-60 hover:text-ink transition-colors">
-                                    <Icon name="chevL" size={16} /> back
-                                </button>
-                                {!profilePic && (
-                                    <button type="button" onClick={submit} disabled={submitting} className="font-semibold text-ink-60 hover:text-coral-dark transition-colors">
-                                        skip for now
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </div>
+                <AuthFootnote>
+                    Already have an account? <TextLink to="/login">Sign in</TextLink>
+                </AuthFootnote>
+            </form>
+        </AuthLayout>
     );
 }
 
 function Checkbox({ name, checked, onChange, invalid = false, children }) {
     return (
-        <label className="flex items-start gap-3 cursor-pointer select-none">
-            <span className="relative flex items-center justify-center mt-0.5 shrink-0">
-                <input type="checkbox" name={name} checked={checked} onChange={onChange} className="peer sr-only" />
-                <span className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors
-                    ${checked ? "bg-coral border-coral" : invalid ? "border-coral bg-coral-light/40" : "border-ink-15 bg-white"}`}>
-                    {checked && <Icon name="check" size={14} color="#fff" stroke={2.5} />}
-                </span>
-            </span>
-            <span className="text-xs leading-relaxed text-ink-60">{children}</span>
+        <label className="flex items-start gap-2.5 cursor-pointer select-none">
+            <input
+                type="checkbox"
+                name={name}
+                checked={checked}
+                onChange={onChange}
+                aria-invalid={invalid || undefined}
+                className={`w-[22px] h-[22px] m-0 mt-px shrink-0 accent-cobalt ${invalid ? "outline outline-2 outline-exam rounded" : ""}`}
+            />
+            <span className="text-[15px] leading-[1.4] text-ink">{children}</span>
         </label>
     );
 }

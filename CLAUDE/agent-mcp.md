@@ -111,7 +111,7 @@ No tool takes a user identifier — cross-user access isn't a permission check t
 | `get_unread_count` | Mirrors `UnreadCountView` incl. `_blocked_user_ids`. Count only — no rooms, senders or previews. |
 | `get_shared_free_slots` | Mirrors `SharedGapsView`. Takes **usernames**, resolved via `_visible_friend_ids` and `utils.users_by_username`. |
 | `create_class` | Two-step. Narrow `AgentCourseCreateSerializer`, not `CourseSerializer`. |
-| `create_event` | Two-step. Optional `invite_usernames` (friends only) and `create_chat` (default off). Public/join-requests still forced off; `source_chat_room_id` still refused. |
+| `create_event` | Two-step. Optional `invite_usernames` (friends only), `create_chat` (default off) and `color` (event palette enum, default `cobalt`; bound into the confirmation token and echoed in the preview). Public/join-requests still forced off; `source_chat_room_id` still refused. |
 
 **`rep_date` has no single stored format, so never match it by hand.** The add-course UI (`add.jsx` joins `selectedDays`) and the syllabus parser write **full day names** — `"Monday,Wednesday"` — and that is the shape of the overwhelming majority of rows. The agent bridge's `AgentCourseCreateSerializer` writes **abbreviations** — `"MON,WED"`. Everything that compares a weekday token must go through **`availability.norm_day`** (`.strip().upper()[:3]`) or `availability.parse_rep_days`; `views._norm_day` is an alias of it.
 
@@ -141,7 +141,7 @@ MCP tool annotations (`readOnlyHint` etc.) and description text can only *ask* a
 
 **`create_event` constraints (all forced, each a one-line flag to relax):** no invites, `create_chat=False`, `visibility=PRIVATE`, `on_conflict` defaults to `fail`. It also checks `FunctionRestriction`, which the app's own `EventListCreateView.post` does not.
 
-**`create_class`:** `has_ai_content` stays `False` — it gates the weeks/exams/assignments panels in `class.jsx`, and an agent-created course has none. `sections[]` children are parented to the row created in the same request, never to a caller-supplied id. Agents parse syllabus PDFs themselves; `pdf.py` is not involved and the agent path spends no OpenAI budget.
+**`create_class`:** `has_ai_content` stays `False` (an agent-created course has no weeks/exams/assignments; the class page simply shows empty panels — it no longer gates on the flag). `sections[]` children are parented to the row created in the same request, never to a caller-supplied id. Agents parse syllabus PDFs themselves; `pdf.py` is not involved and the agent path spends no OpenAI budget.
 
 ## Rate limiting
 

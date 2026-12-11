@@ -1,69 +1,46 @@
-import { T, FF, ProfileAvatar, Icon, MonoLabel } from "@/components/shared/brand";
-import { colorForUser } from "./utils";
+import { ProfileAvatar, Icon } from "@/components/shared/brand";
 
-// Compact accept/reject list for incoming friend requests, salvaged from the
-// retired friends page. Renders nothing when there are no pending requests.
+// Accept / decline list for incoming friend requests. Renders nothing when
+// there are none.
 export default function RequestsBanner({ friendRequests = [], onRespond }) {
   if (!friendRequests || friendRequests.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <MonoLabel fs={11}>requests · {friendRequests.length}</MonoLabel>
-      <div className="bg-white border border-ink-8 rounded-2xl overflow-hidden">
+    <section aria-labelledby="feed-requests" className="flex flex-col gap-2.5">
+      <h2 id="feed-requests" className="t-display m-0 text-[22px]">
+        Friend requests <span className="font-sans text-[15px] font-normal text-ink-60">{friendRequests.length}</span>
+      </h2>
+      <ul className="m-0 p-0 list-none bg-white rounded-3xl shadow-float overflow-hidden">
         {friendRequests.map((fship, i) => {
           const r = fship.friend_details;
           if (!r) return null;
-          const bg = colorForUser(r.username);
-          const sub = [r.major, r.university].filter(Boolean).join(" • ");
+          const sub = [r.major, r.university].filter(Boolean).join(" · ");
           return (
-            <div
-              key={fship.id}
-              className={`px-4 py-3 flex items-center gap-3 ${
-                i > 0 ? "border-t border-ink-8" : ""
-              }`}
-            >
-              <ProfileAvatar
-                profilePictureUrl={r.profile_picture_url}
-                name={r.username.slice(0, 2).toLowerCase()}
-                bg={bg}
-                fg={bg === T.coral ? "#fff" : T.ink}
-                size={44}
-              />
-              <div className="flex-1 min-w-0">
-                <div
-                  className="text-base text-ink leading-tight lowercase truncate"
-                  style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}
-                >
-                  {r.username}
-                </div>
-                <div
-                  className="text-xs text-ink-60 truncate mt-0.5 lowercase"
-                  style={{ fontFamily: FF.sans }}
-                >
-                  {sub || "wants to connect"}
-                </div>
-              </div>
+            <li key={fship.id} className={`px-4 py-3 flex items-center gap-3 ${i > 0 ? "border-t border-ink-15" : ""}`}>
+              <ProfileAvatar profilePictureUrl={r.profile_picture_url} name={r.username[0].toUpperCase()} size={44} />
+              <span className="flex-1 min-w-0 flex flex-col">
+                <span className="text-[15px] font-semibold truncate">{r.username}</span>
+                <span className="text-[13px] text-ink-60 truncate">{sub || "Wants to be friends"}</span>
+              </span>
               <button
                 type="button"
                 onClick={() => onRespond(fship.id, "accept")}
-                aria-label="accept"
-                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ background: T.coral }}
+                aria-label={`Accept ${r.username}`}
+                className="w-11 h-11 rounded-full bg-cobalt text-white inline-flex items-center justify-center shrink-0 hover:bg-cobalt-dark"
               >
-                <Icon name="check" size={15} color="#fff" stroke={2.4} />
+                <Icon name="check" size={18} stroke={2.4} />
               </button>
               <button
                 type="button"
                 onClick={() => onRespond(fship.id, "reject")}
-                aria-label="reject"
-                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ background: "#fff", border: `1px solid ${T.ink15}` }}
+                aria-label={`Decline ${r.username}`}
+                className="w-11 h-11 rounded-full bg-white border border-ink-15 text-ink-60 inline-flex items-center justify-center shrink-0 hover:bg-paper"
               >
-                <Icon name="x" size={14} color={T.ink60} stroke={2} />
+                <Icon name="x" size={18} stroke={2} />
               </button>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

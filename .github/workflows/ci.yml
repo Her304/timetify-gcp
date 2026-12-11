@@ -51,3 +51,7 @@ jobs:
         # Build only for now: `npm run lint` currently reports ~24 pre-existing
         # errors; add the lint step once those are fixed.
         run: npm run build
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test

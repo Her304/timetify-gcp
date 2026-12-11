@@ -3,9 +3,9 @@
 
 {% block style %}
   {{ block.super }}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  {# Same-origin fonts, like templates/base.html: served from the SPA build
+     under timetify.net; elsewhere the system stack takes over. #}
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" type="text/css" href="{% static "rest_framework/css/timetify_api.css" %}"/>
 {% endblock %}
 

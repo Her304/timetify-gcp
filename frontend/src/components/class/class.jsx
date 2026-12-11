@@ -1,72 +1,60 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { authenticatedFetch } from "../../utils/api";
-import { T, FF, MonoLabel, Icon, PillBtn } from "@/components/shared/brand";
+import { Icon } from "@/components/shared/brand";
+import { FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
+import { Tag } from "@/components/week/week-ui";
+import { courseColorMap, baseCode } from "@/utils/course-colors";
+import ClassesList from "./ClassesList";
+import ClassView from "./ClassView";
 
 
-// "open in myls ↗" on deadlines that came from the LMS sync. lms_url is set
-// only server-side (main/lms.py item_url, read-only in the API); the https
-// check is belt and braces before it becomes an href.
-const MylsLink = ({ url }) =>
-  url && /^https:\/\//.test(url) ? (
-    <a href={url} target="_blank" rel="noopener noreferrer"
-       className="inline-block text-xs text-ink-60 hover:text-ink underline lowercase mt-1">
-      open in myls ↗
-    </a>
-  ) : null;
+// Fields inside an item card (weeks/exams/deadlines) need min-w-0, or an
+// empty flex-1 input collapses to its intrinsic width instead of filling.
+const nestedField = (extra = "") => fieldClass(`min-w-0 ${extra}`);
 
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-const editInputCls = "w-full px-3 py-2 text-sm rounded-xl border border-ink-15 bg-cream focus:outline-none focus:border-coral";
-// Fields nested inside a cream item card (weeks/exams/assignments) get a white
-// fill instead — cream-on-cream made the boundary between card and field
-// unreadable, and an empty flex-1 input with no min-w-0 was collapsing down to
-// its intrinsic min-content size (a tiny nub) instead of filling the row.
-const nestedInputCls = "w-full min-w-0 px-3 py-2 text-sm rounded-xl border border-ink-15 bg-white focus:outline-none focus:border-coral";
-const fieldLabelCls = "text-[10px] text-ink-40 uppercase tracking-widest";
-
-// Icon-only delete button for an item row — round touch target with a hover fill,
-// sized to match the ~36px row height of a nestedInputCls field.
+// Icon-only delete for an item row.
 const RemoveItemBtn = ({ onClick, label }) => (
   <button
     type="button"
     onClick={onClick}
     aria-label={label}
-    className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 hover:bg-white transition-colors"
+    className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-exam hover:bg-exam-light transition-colors"
   >
-    <Icon name="trash" size={14} color={T.coralDk} />
+    <Icon name="trash" size={18} stroke={2} />
   </button>
 );
 
-const EditorSectionHead = ({ label, onAdd }) => (
-  <div className="flex justify-between items-center border-b border-ink-8 pb-2">
-    <MonoLabel>{label}</MonoLabel>
-    <button type="button" onClick={onAdd} className="text-xs font-semibold text-coral hover:text-coral-dark lowercase flex items-center gap-1">
-      <Icon name="plus" size={12} stroke={2.6} />
-      add
-    </button>
-  </div>
+const EditorSection = ({ title, onAdd, addLabel, children, empty }) => (
+  <section className="bg-white rounded-3xl shadow-float p-5 md:p-6 flex flex-col gap-3">
+    <div className="flex justify-between items-center gap-3">
+      <h2 className="t-display m-0 text-2xl">{title}</h2>
+      {onAdd && (
+        <button type="button" onClick={onAdd} className="min-h-[44px] px-3 -mr-2 rounded-full text-[15px] font-semibold text-cobalt hover:bg-cobalt-light inline-flex items-center gap-1.5">
+          <Icon name="plus" size={18} stroke={2.4} /> {addLabel}
+        </button>
+      )}
+    </div>
+    {children}
+    {empty && <p className="m-0 text-[15px] text-ink-60">{empty}</p>}
+  </section>
 );
 
-// Display date of a saved exam/assignment: TBA when there's none yet, and
-// flagged when it's only an estimate the student accepted.
-const itemDateText = (iso, isEstimate) =>
-  !iso ? "date tba" : `${new Date(iso).toLocaleDateString()}${isEstimate ? " (est.)" : ""}`;
-
-// Editor date field for an exam/assignment. Blank = date TBA (e.g. a final
-// before the schedule is posted); an estimate stays flagged until the student
-// changes the date or confirms it.
-const ItemDateField = ({ label, value, isEstimate, onChange, onConfirm }) => (
-  <div className="space-y-1">
-    <span className={fieldLabelCls} style={{ fontFamily: FF.mono }}>{label}</span>
-    <div className="flex items-center gap-2 flex-wrap">
-      <input type="date" aria-label={label} className={`${nestedInputCls} sm:w-52`} value={value} onChange={(ev) => onChange(ev.target.value)} />
+// Date for an exam/deadline. Blank = not announced yet (e.g. a final before
+// the schedule is out); an estimate stays flagged until the student changes
+// the date or confirms it.
+const ItemDateField = ({ id, label, value, isEstimate, onChange, onConfirm }) => (
+  <div>
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <div className="flex items-center gap-2.5 flex-wrap">
+      <input id={id} type="date" className={nestedField("sm:w-56")} value={value} onChange={(ev) => onChange(ev.target.value)} />
       {!value ? (
-        <span className="text-[11px] text-ink-60 lowercase" style={{ fontFamily: FF.mono }}>blank = date tba</span>
+        <span className="text-[13px] text-ink-60">Leave blank if it isn't announced yet</span>
       ) : isEstimate ? (
         <>
-          <span className="text-[10px] font-semibold lowercase rounded-full px-2 py-0.5" style={{ fontFamily: FF.mono, background: T.lilac, color: T.ink }}>estimate</span>
-          <button type="button" onClick={onConfirm} className="text-[11px] text-ink-60 hover:text-ink underline lowercase">it&apos;s the real date</button>
+          <Tag tone="guess">Estimate</Tag>
+          <button type="button" onClick={onConfirm} className="min-h-[40px] text-[13px] font-semibold text-cobalt hover:text-ink">It's the real date</button>
         </>
       ) : null}
     </div>
@@ -74,7 +62,7 @@ const ItemDateField = ({ label, value, isEstimate, onChange, onConfirm }) => (
 );
 
 // Inline editor for a saved course: core fields + add/edit/delete of weeks,
-// exams and assignments. Kept at module scope so it isn't re-created each render.
+// exams and deadlines. Module scope so it isn't re-created each render.
 const CourseEditor = ({ draft, setDraft, onSave, onCancel, saving, error, onDelete, dropping }) => {
   const [confirmDrop, setConfirmDrop] = useState(false);
   const setField = (f, v) => setDraft((d) => ({ ...d, [f]: v }));
@@ -99,173 +87,136 @@ const CourseEditor = ({ draft, setDraft, onSave, onCancel, saving, error, onDele
     return { ...d, [kind]: [...d[kind], blank] };
   });
 
+  const itemCard = "bg-paper rounded-2xl p-4 flex flex-col gap-3";
+
   return (
-    <div className="bg-white border border-ink-8 rounded-2xl p-5 space-y-6 shadow-sm">
-      {/* core info */}
-      <div className="space-y-3">
-        <MonoLabel>class info</MonoLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">name</span>
-            <input className={editInputCls} value={draft.course_name} onChange={(e) => setField("course_name", e.target.value)} />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">classroom</span>
-            <input className={editInputCls} value={draft.classroom} onChange={(e) => setField("classroom", e.target.value)} placeholder="e.g. SB212" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">days</span>
-            <input className={editInputCls} value={draft.rep_date} onChange={(e) => setField("rep_date", e.target.value)} placeholder="Monday,Wednesday" />
-          </label>
-          <div className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">time</span>
-            <div className="flex items-center gap-2">
-              <input className={editInputCls} value={draft.start_time} onChange={(e) => setField("start_time", e.target.value)} placeholder="13:30" />
-              <span className="text-ink-40">→</span>
-              <input className={editInputCls} value={draft.end_time} onChange={(e) => setField("end_time", e.target.value)} placeholder="15:30" />
+    <div className="flex flex-col gap-4">
+      <EditorSection title="Class info">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <FieldLabel htmlFor="ce-name">Name</FieldLabel>
+            <input id="ce-name" className={fieldClass()} value={draft.course_name} onChange={(e) => setField("course_name", e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-room">Room</FieldLabel>
+            <input id="ce-room" className={fieldClass()} value={draft.classroom} onChange={(e) => setField("classroom", e.target.value)} placeholder="SB 212" />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-days">Days</FieldLabel>
+            <input id="ce-days" className={fieldClass()} value={draft.rep_date} onChange={(e) => setField("rep_date", e.target.value)} placeholder="Monday,Wednesday" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel htmlFor="ce-start">Starts</FieldLabel>
+              <input id="ce-start" type="time" className={fieldClass("font-mono")} value={(draft.start_time || "").slice(0, 5)} onChange={(e) => setField("start_time", e.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="ce-end">Ends</FieldLabel>
+              <input id="ce-end" type="time" className={fieldClass("font-mono")} value={(draft.end_time || "").slice(0, 5)} onChange={(e) => setField("end_time", e.target.value)} />
             </div>
           </div>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">starts</span>
-            <input type="date" className={editInputCls} value={draft.start_date} onChange={(e) => setField("start_date", e.target.value)} />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-ink-60 lowercase">ends</span>
-            <input type="date" className={editInputCls} value={draft.end_date} onChange={(e) => setField("end_date", e.target.value)} />
-          </label>
+          <div>
+            <FieldLabel htmlFor="ce-from">First day of term</FieldLabel>
+            <input id="ce-from" type="date" className={fieldClass()} value={draft.start_date} onChange={(e) => setField("start_date", e.target.value)} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="ce-to">Last day of term</FieldLabel>
+            <input id="ce-to" type="date" className={fieldClass()} value={draft.end_date} onChange={(e) => setField("end_date", e.target.value)} />
+          </div>
         </div>
-      </div>
+      </EditorSection>
 
-      {/* weeks */}
-      <div className="space-y-3">
-        <EditorSectionHead label="weeks" onAdd={() => addItem("weeks")} />
+      <EditorSection title="Weekly topics" onAdd={() => addItem("weeks")} addLabel="Add week" empty={draft.weeks.length === 0 && "No weeks yet."}>
         {draft.weeks.map((w, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <span
-                className="text-xs text-ink-60 shrink-0 px-2.5 py-2 rounded-lg bg-white border border-ink-8"
-                style={{ fontFamily: FF.mono }}
-              >
-                wk {w.week_number}
-              </span>
-              <input className={`${nestedInputCls} flex-1`} placeholder="topic" value={w.week_topic} onChange={(e) => setItem("weeks", i, "week_topic", e.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("weeks", i)} label={`remove week ${w.week_number}`} />
+              <span className="font-mono text-[13px] text-ink-60 shrink-0 w-10">W{w.week_number}</span>
+              <input aria-label={`Week ${w.week_number} topic`} className={nestedField("flex-1")} placeholder="Topic" value={w.week_topic} onChange={(e) => setItem("weeks", i, "week_topic", e.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("weeks", i)} label={`Remove week ${w.week_number}`} />
             </div>
-            <label className="block space-y-1">
-              <span className={fieldLabelCls} style={{ fontFamily: FF.mono }}>starts</span>
-              <input type="date" className={`${nestedInputCls} sm:w-52`} value={w.week_date} onChange={(e) => setItem("weeks", i, "week_date", e.target.value)} />
-            </label>
+            <div>
+              <FieldLabel htmlFor={`ce-w${i}`}>Week starts</FieldLabel>
+              <input id={`ce-w${i}`} type="date" className={nestedField("sm:w-56")} value={w.week_date} onChange={(e) => setItem("weeks", i, "week_date", e.target.value)} />
+            </div>
           </div>
         ))}
-        {draft.weeks.length === 0 && <p className="text-xs text-ink-40">no weeks.</p>}
-      </div>
+      </EditorSection>
 
-      {/* exams */}
-      <div className="space-y-3">
-        <EditorSectionHead label="exams" onAdd={() => addItem("exams")} />
+      <EditorSection title="Exams" onAdd={() => addItem("exams")} addLabel="Add exam" empty={draft.exams.length === 0 && "No exams yet."}>
         {draft.exams.map((e, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <input className={`${nestedInputCls} flex-1`} placeholder="exam title" value={e.exam_topic} onChange={(ev) => setItem("exams", i, "exam_topic", ev.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("exams", i)} label="remove exam" />
+              <input aria-label="Exam name" className={nestedField("flex-1")} placeholder="Midterm" value={e.exam_topic} onChange={(ev) => setItem("exams", i, "exam_topic", ev.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("exams", i)} label={`Remove ${e.exam_topic || "exam"}`} />
             </div>
-            <ItemDateField label="date" value={e.exam_date} isEstimate={e.date_is_estimate}
+            <ItemDateField id={`ce-x${i}`} label="Date" value={e.exam_date} isEstimate={e.date_is_estimate}
               onChange={(v) => setDate("exams", i, "exam_date", v)}
               onConfirm={() => setItem("exams", i, "date_is_estimate", false)} />
-            <input className={nestedInputCls} placeholder="details (optional)" value={e.exam_details || ""} onChange={(ev) => setItem("exams", i, "exam_details", ev.target.value)} />
+            <input aria-label="Exam details" className={nestedField()} placeholder="Details (optional)" value={e.exam_details || ""} onChange={(ev) => setItem("exams", i, "exam_details", ev.target.value)} />
           </div>
         ))}
-        {draft.exams.length === 0 && <p className="text-xs text-ink-40">no exams.</p>}
-      </div>
+      </EditorSection>
 
-      {/* assignments */}
-      <div className="space-y-3">
-        <EditorSectionHead label="assignments" onAdd={() => addItem("assignments")} />
+      <EditorSection title="Deadlines" onAdd={() => addItem("assignments")} addLabel="Add deadline" empty={draft.assignments.length === 0 && "No deadlines yet."}>
         {draft.assignments.map((a, i) => (
-          <div key={i} className="bg-cream rounded-xl border border-ink-8 p-4 space-y-3">
+          <div key={i} className={itemCard}>
             <div className="flex items-center gap-2">
-              <input className={`${nestedInputCls} flex-1`} placeholder="assignment title" value={a.assignment_topic} onChange={(ev) => setItem("assignments", i, "assignment_topic", ev.target.value)} />
-              <RemoveItemBtn onClick={() => removeItem("assignments", i)} label="remove assignment" />
+              <input aria-label="Assignment name" className={nestedField("flex-1")} placeholder="Assignment 1" value={a.assignment_topic} onChange={(ev) => setItem("assignments", i, "assignment_topic", ev.target.value)} />
+              <RemoveItemBtn onClick={() => removeItem("assignments", i)} label={`Remove ${a.assignment_topic || "deadline"}`} />
             </div>
-            <ItemDateField label="due" value={a.assignment_due} isEstimate={a.date_is_estimate}
+            <ItemDateField id={`ce-a${i}`} label="Due" value={a.assignment_due} isEstimate={a.date_is_estimate}
               onChange={(v) => setDate("assignments", i, "assignment_due", v)}
               onConfirm={() => setItem("assignments", i, "date_is_estimate", false)} />
-            <input className={nestedInputCls} placeholder="details (optional)" value={a.assignment_detail || ""} onChange={(ev) => setItem("assignments", i, "assignment_detail", ev.target.value)} />
+            <input aria-label="Assignment details" className={nestedField()} placeholder="Details (optional)" value={a.assignment_detail || ""} onChange={(ev) => setItem("assignments", i, "assignment_detail", ev.target.value)} />
           </div>
         ))}
-        {draft.assignments.length === 0 && <p className="text-xs text-ink-40">no assignments.</p>}
+      </EditorSection>
+
+      {error && <p role="alert" className="m-0 px-4 py-3 rounded-2xl bg-exam-light text-exam-dark text-[15px]">{error}</p>}
+      <div className="flex gap-2.5">
+        <button type="button" onClick={onCancel} className={btnClass("outline")}>Cancel</button>
+        <button type="button" onClick={onSave} disabled={saving} className={btnClass("primary", "flex-1")}>
+          {saving ? "Saving…" : "Save changes"}
+        </button>
       </div>
 
-      {/* footer */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-ink-8">
-        {error && <p className="text-xs text-coral-dark lowercase" style={{ fontFamily: FF.mono }}>{error}</p>}
-        <div className="flex gap-3">
-          <PillBtn onClick={onCancel} bg="#fff" fg={T.ink60} size="lg" style={{ flex: 1, border: `1px solid ${T.ink15}` }}>
-            cancel
-          </PillBtn>
-          <PillBtn onClick={onSave} disabled={saving} bg={T.ink} fg={T.cream} size="lg" style={{ flex: 2 }}>
-            {saving ? "saving…" : "save all →"}
-          </PillBtn>
-        </div>
-      </div>
-
-      {/* danger zone: drop the whole course */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-ink-8">
-        <MonoLabel color={T.coralDk} fs={10}>danger zone</MonoLabel>
+      {/* Drop the whole course */}
+      <section className="mt-4 rounded-3xl border-[1.5px] border-exam/30 p-5 flex flex-col gap-3">
+        <h2 className="m-0 text-[17px] font-semibold">Drop this class</h2>
+        <p className="m-0 text-[15px] text-ink-60">Removes the class and all its weeks, exams and deadlines for good.</p>
         {!confirmDrop ? (
-          <button
-            type="button"
-            onClick={() => setConfirmDrop(true)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-coral-dark hover:text-coral lowercase"
-          >
-            <Icon name="trash" size={13} />
-            drop this class
+          <button type="button" onClick={() => setConfirmDrop(true)} className={btnClass("danger-outline", "self-start")}>
+            <Icon name="trash" size={18} stroke={2} /> Drop class
           </button>
         ) : (
-          <div className="flex flex-col items-center gap-2 bg-cream rounded-xl p-3 border border-ink-8">
-            <p className="text-xs text-ink-60 lowercase text-center">this permanently removes the class and all its weeks, exams &amp; assignments.</p>
-            <div className="flex items-center gap-3">
-              <button type="button" onClick={() => setConfirmDrop(false)} className="text-xs font-semibold text-ink-40 hover:text-ink-60 lowercase">
-                keep it
-              </button>
-              <PillBtn onClick={onDelete} disabled={dropping} bg={T.coral} fg="#fff" size="sm">
-                {dropping ? "dropping…" : "yes, drop it"}
-              </PillBtn>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={onDelete} disabled={dropping} className={btnClass("danger")}>
+              {dropping ? "Dropping…" : "Yes, drop it"}
+            </button>
+            <button type="button" onClick={() => setConfirmDrop(false)} className={btnClass("quiet")}>Keep it</button>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };
 
-const AccordionSection = ({ title, children }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <div
-      className="bg-white rounded-2xl border border-ink-8 overflow-hidden cursor-pointer"
-      onClick={() => setOpen((o) => !o)}
-    >
-      <div className="flex items-center justify-between px-5 py-4">
-        <span className="text-base text-ink lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.3 }}>{title}</span>
-        <div className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}>
-          <Icon name="chevD" size={16} color={T.ink60}/>
-        </div>
-      </div>
-      {open && (
-        <div className="px-5 pb-4 border-t border-ink-8 pt-3" onClick={(e) => e.stopPropagation()}>
-          {children}
-        </div>
-      )}
-    </div>
-  );
-};
-
-export const ClassDetails = ({ Class_details = [] }) => {
+/**
+ * /class (all classes) and /class/:courseName (one class). Owns loading my
+ * courses and the course editor; the views are ClassesList and ClassView.
+ */
+export const ClassDetails = ({ currentUser, respondToFriendRequest, respondToEventInvite }) => {
   const { courseName } = useParams();
   const navigate = useNavigate();
-  const [fetchedCourse, setFetchedCourse] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  // The parent course for this page; a lab/tutorial section shares its code.
+  const fetchedCourse = courseName
+    ? courses.find((c) => c.course_id === courseName && !c.parent_course) || courses.find((c) => c.course_id === courseName) || null
+    : null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const colors = courseColorMap(courses);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -293,6 +244,20 @@ export const ClassDetails = ({ Class_details = [] }) => {
 
   const cancelEdit = () => { setEditing(false); setDraft(null); setSaveError(null); };
 
+  // RouteSeo gives every /class/* page the list's title; name the tab after
+  // the course once it has loaded. Runs after RouteSeo's own effect (it sits
+  // before the routes in App), including on /class/A → /class/B.
+  const pageTitle = fetchedCourse ? [fetchedCourse.course_id, fetchedCourse.course_name].filter(Boolean).join(" · ") : "";
+  useEffect(() => {
+    if (pageTitle) document.title = `${pageTitle} — Timetify`;
+  }, [pageTitle, courseName]);
+
+  // <main> is the scroll container; entering or leaving the editor swaps the
+  // whole page, so start it from the top rather than mid-form.
+  useEffect(() => {
+    document.querySelector("main")?.scrollTo({ top: 0 });
+  }, [editing]);
+
   const [dropping, setDropping] = useState(false);
   const dropCourse = async () => {
     if (!draft?.id) return;
@@ -305,7 +270,7 @@ export const ClassDetails = ({ Class_details = [] }) => {
       window.location.href = "/class";
     } catch (err) {
       console.error("Failed to drop course", err);
-      setSaveError("couldn't drop this class. please try again.");
+      setSaveError("Couldn't drop this class. Try again.");
       setDropping(false);
     }
   };
@@ -326,7 +291,7 @@ export const ClassDetails = ({ Class_details = [] }) => {
       d.weeks.some((w) => !w.week_topic.trim() || !w.week_date) ||
       d.exams.some((e) => !e.exam_topic.trim()) ||
       d.assignments.some((a) => !a.assignment_topic.trim());
-    if (bad) { setSaveError("every week needs a title and a date; every exam and assignment needs a title."); return; }
+    if (bad) { setSaveError("Every week needs a topic and a date, and every exam and deadline needs a name."); return; }
     setSaving(true);
     setSaveError(null);
     const base = import.meta.env.VITE_API_URL;
@@ -359,36 +324,28 @@ export const ClassDetails = ({ Class_details = [] }) => {
       window.location.reload();
     } catch (err) {
       console.error("Failed to save course edits", err);
-      setSaveError("couldn't save changes. please try again.");
+      setSaveError("Couldn't save your changes. Try again.");
       setSaving(false);
     }
   };
 
-  const displayClasses = courseName
-    ? Class_details.filter((cls) => cls.base_course === courseName)
-    : Class_details;
-
   useEffect(() => {
-    if (!courseName) return;
-    const fetchCourseDetails = async () => {
-      setLoading(true);
+    let cancelled = false;
+    (async () => {
       try {
         const res = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/courses/`);
-        if (res.ok) {
+        if (res.ok && !cancelled) {
           const data = await res.json();
-          const matches = data.filter((c) => c.course_id === courseName || c.parent_course_id === courseName);
-          if (matches.length > 0) {
-            setFetchedCourse(matches.find((c) => !c.parent_course) || matches[0]);
-          }
+          setCourses(Array.isArray(data) ? data : []);
         }
       } catch (err) {
-        console.error("Failed to fetch detailed course info", err);
+        console.error("Failed to fetch courses", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
-    fetchCourseDetails();
-  }, [courseName]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // "/class/:code?edit=1" (the home page's exam-date nudge) opens the editor
   // once the course has loaded, then drops the param so a reload doesn't.
@@ -399,333 +356,68 @@ export const ClassDetails = ({ Class_details = [] }) => {
     setSearchParams({}, { replace: true });
   }, [searchParams, fetchedCourse]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  let ongoingWeek = null;
-  let upcomingWeeks = [];
-  let pastWeeks = [];
-  let upcomingExamsThisWeek = [];
-  let futureExams = [];
-  let pastExams = [];
-  let upcomingAssignmentsThisWeek = [];
-  let futureAssignments = [];
-  let pastAssignments = [];
-
-  if (fetchedCourse) {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const sorted = [...(fetchedCourse.weeks || [])].sort((a, b) => new Date(a.week_date) - new Date(b.week_date));
-
-    for (const w of sorted) {
-      if (new Date(w.week_date) <= todayStart) ongoingWeek = w;
-    }
-    if (ongoingWeek) {
-      pastWeeks = sorted.filter((w) => new Date(w.week_date) < new Date(ongoingWeek.week_date));
-      upcomingWeeks = sorted.filter((w) => new Date(w.week_date) > new Date(ongoingWeek.week_date));
-    } else {
-      upcomingWeeks = sorted;
-    }
-
-    const activeWeekStart = ongoingWeek ? new Date(ongoingWeek.week_date) : new Date(todayStart);
-    const activeWeekEnd = new Date(activeWeekStart);
-    activeWeekEnd.setDate(activeWeekEnd.getDate() + 7);
-
-    // TBA items (no date yet) go at the end of the future lists — new Date(null)
-    // is 1970, which would file them under "past".
-    const tbaExams = [];
-    const tbaAssignments = [];
-    (fetchedCourse.exams || []).forEach((e) => {
-      if (!e.exam_date) { tbaExams.push(e); return; }
-      const d = new Date(e.exam_date);
-      if (d < todayStart) pastExams.push(e);
-      else if (d <= activeWeekEnd) upcomingExamsThisWeek.push(e);
-      else futureExams.push(e);
-    });
-
-    (fetchedCourse.assignments || []).forEach((a) => {
-      if (!a.assignment_due) { tbaAssignments.push(a); return; }
-      const d = new Date(a.assignment_due);
-      if (d < todayStart) pastAssignments.push(a);
-      else if (d <= activeWeekEnd) upcomingAssignmentsThisWeek.push(a);
-      else futureAssignments.push(a);
-    });
-    futureExams.push(...tbaExams);
-    futureAssignments.push(...tbaAssignments);
+  if (!courseName) {
+    return (
+      <ClassesList
+        courses={courses}
+        loading={loading}
+        currentUser={currentUser}
+        respondToFriendRequest={respondToFriendRequest}
+        respondToEventInvite={respondToEventInvite}
+        today={today}
+      />
+    );
   }
 
-  const scheduleLines = displayClasses.length > 0
-    ? (() => {
-        const times = new Set();
-        const rooms = new Set();
-        const repeatDays = new Set();
-        displayClasses.forEach((c) => {
-          if (c.time) times.add(c.time);
-          if (c.location) rooms.add(c.location);
-          if (c.day) repeatDays.add(c.day);
-        });
-        return {
-          time: Array.from(times).join(", "),
-          location: Array.from(rooms).join(", "),
-          repeatDays: Array.from(repeatDays).join(", "),
-        };
-      })()
-    : null;
+  if (editing && draft) {
+    return (
+      <div className="max-w-[860px] mx-auto w-full box-border px-4 md:px-8 pt-3.5 md:pt-2 pb-28 md:pb-14 flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-xs tracking-[0.06em] uppercase text-ink-60">Edit course</span>
+          <h1 className="t-display m-0 text-[36px] md:text-[48px] leading-none">{fetchedCourse?.course_name || courseName}</h1>
+        </div>
+        <CourseEditor draft={draft} setDraft={setDraft} onSave={saveEdit} onCancel={cancelEdit} saving={saving} error={saveError} onDelete={dropCourse} dropping={dropping} />
+      </div>
+    );
+  }
 
-  const dayColors = [T.coral, T.lilac, T.lime, "#b8d8c2", "#f0c4a8", T.coral, T.lilac];
+  if (loading) {
+    return (
+      <div className="max-w-[1280px] mx-auto w-full box-border px-5 md:px-8 pt-6 flex flex-col gap-4" aria-busy="true">
+        <div className="w-[220px] h-[210px] rounded-[18px] bg-ink-8 animate-pulse" />
+        <div className="h-10 w-2/3 rounded-full bg-ink-8 animate-pulse" />
+        <div className="h-4 w-1/2 rounded-full bg-ink-8 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!fetchedCourse) {
+    return (
+      <div className="max-w-[640px] mx-auto w-full box-border px-5 md:px-8 pt-6 pb-28">
+        <div className="bg-white rounded-3xl shadow-float p-8 flex flex-col items-center text-center gap-3">
+          <h1 className="t-display m-0 text-[28px]">{courseName} isn’t on your timetable yet</h1>
+          <p className="m-0 text-base text-ink-60 max-w-sm">
+            Add it and we’ll read your syllabus into weeks, exams and deadlines.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/Add")}
+            className="mt-2 min-h-[48px] px-5 rounded-full bg-cobalt text-white text-[15px] font-semibold hover:bg-cobalt-dark"
+          >
+            Add {courseName}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-8 pb-12">
-      <div className="flex justify-between items-start gap-3">
-        <div>
-          <MonoLabel>my classes</MonoLabel>
-          <h1 className="text-4xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -1 }}>
-            {courseName ? courseName.toLowerCase() : 'pick a class'}
-          </h1>
-          {fetchedCourse?.course_name && (
-            <p className="text-ink-60 text-sm mt-1 lowercase">{fetchedCourse.course_name}</p>
-          )}
-        </div>
-        {courseName && fetchedCourse && !editing && (
-          <PillBtn onClick={startEdit} bg="#fff" fg={T.coral} size="sm" style={{ border: `1px solid ${T.coral}` }}>
-            <Icon name="edit" size={14} />
-            edit
-          </PillBtn>
-        )}
-      </div>
-
-      {courseName ? (
-        editing && draft ? (
-          <CourseEditor draft={draft} setDraft={setDraft} onSave={saveEdit} onCancel={cancelEdit} saving={saving} error={saveError} onDelete={dropCourse} dropping={dropping} />
-        ) : !loading && !fetchedCourse && displayClasses.length === 0 ? (
-          <div className="bg-white border border-ink-8 rounded-2xl p-8 flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-cream border border-ink-8 flex items-center justify-center">
-              <Icon name="plus" size={20} color={T.coral} stroke={2.4} />
-            </div>
-            <h2 className="text-2xl text-ink lowercase" style={{ fontFamily: FF.serif, letterSpacing: -0.5 }}>
-              {courseName.toLowerCase()} isn't on your timetify yet
-            </h2>
-            <p className="text-sm text-ink-60 lowercase max-w-sm">
-              you haven't added this class. add it to your schedule and we'll parse your outline into weeks, exams and assignments for you.
-            </p>
-            <PillBtn onClick={() => navigate("/Add")} bg={T.coral} fg="#fff" size="lg" style={{ marginTop: 8 }}>
-              add {courseName.toLowerCase()} →
-            </PillBtn>
-          </div>
-        ) : (
-        <div className="space-y-5">
-          <div className="bg-white border border-ink-8 rounded-2xl p-5 space-y-4">
-            {loading ? (
-              <div className="space-y-3 animate-pulse">
-                <div className="h-4 bg-ink-8 rounded-full w-3/4" />
-                <div className="h-4 bg-ink-8 rounded-full w-1/2" />
-              </div>
-            ) : (
-              <>
-                {scheduleLines && (
-                  <div className="space-y-1">
-                    {scheduleLines.time && (
-                      <p className="text-base text-ink">
-                        <span style={{ fontFamily: FF.mono }}>{scheduleLines.time}</span> every <span className="lowercase">{scheduleLines.repeatDays}</span>
-                      </p>
-                    )}
-                    {scheduleLines.location && (
-                      <p className="text-sm text-ink-60">@{scheduleLines.location}</p>
-                    )}
-                  </div>
-                )}
-
-                {fetchedCourse?.has_ai_content && ongoingWeek && (
-                  <>
-                    <hr className="border-ink-8" />
-                    <div>
-                      <MonoLabel>ongoing</MonoLabel>
-                      <p className="text-base text-ink mt-1.5">
-                        <span className="font-semibold">wk {ongoingWeek.week_number}:</span> {ongoingWeek.week_topic}
-                      </p>
-                    </div>
-
-                    {(upcomingAssignmentsThisWeek.length > 0 || upcomingExamsThisWeek.length > 0) && (
-                      <div>
-                        <MonoLabel>due this week</MonoLabel>
-                        <div className="space-y-2 mt-2">
-                          {upcomingExamsThisWeek.map((e, idx) => (
-                            <div key={`ex-${idx}`} className="flex items-start gap-2 bg-cream rounded-xl p-3 border border-ink-8">
-                              <span className="mt-0.5" style={{ color: T.coral }}>
-                                <Icon name="check" size={14}/>
-                              </span>
-                              <div>
-                                <p className="text-sm font-semibold text-ink">{e.exam_topic}</p>
-                                <p className="text-xs text-ink-60" style={{ fontFamily: FF.mono }}>exam · {itemDateText(e.exam_date, e.date_is_estimate)}</p>
-                                {e.exam_details && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{e.exam_details}</p>}
-                                <MylsLink url={e.lms_url}/>
-                              </div>
-                            </div>
-                          ))}
-                          {upcomingAssignmentsThisWeek.map((a, idx) => (
-                            <div key={`as-${idx}`} className="flex items-start gap-2 bg-cream rounded-xl p-3 border border-ink-8">
-                              <span className="mt-0.5" style={{ color: T.coral }}>
-                                <Icon name="check" size={14}/>
-                              </span>
-                              <div>
-                                <p className="text-sm font-semibold text-ink">{a.assignment_topic}</p>
-                                <p className="text-xs text-ink-60" style={{ fontFamily: FF.mono }}>due {itemDateText(a.assignment_due, a.date_is_estimate)}</p>
-                                {a.assignment_detail && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{a.assignment_detail}</p>}
-                                <MylsLink url={a.lms_url}/>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {fetchedCourse?.has_ai_content && <hr className="border-ink-8" />}
-
-                {fetchedCourse?.has_ai_content && (
-                  <div className="space-y-2">
-                    <AccordionSection title="future assignments">
-                      {futureAssignments.length > 0 ? (
-                        <div className="space-y-2">
-                          {futureAssignments.map((a, idx) => (
-                            <div key={idx} className="bg-cream rounded-xl p-3 flex justify-between items-center border border-ink-8">
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-ink">{a.assignment_topic}</p>
-                                {a.assignment_detail && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{a.assignment_detail}</p>}
-                                <MylsLink url={a.lms_url}/>
-                              </div>
-                              <p className="text-xs text-ink-60" style={{ fontFamily: FF.mono }}>{itemDateText(a.assignment_due, a.date_is_estimate)}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-40">no future assignments.</p>
-                      )}
-                    </AccordionSection>
-
-                    <AccordionSection title="upcoming midterm / exam">
-                      {futureExams.length > 0 ? (
-                        <div className="space-y-2">
-                          {futureExams.map((e, idx) => (
-                            <div key={idx} className="bg-cream rounded-xl p-3 flex justify-between items-center border border-ink-8">
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-ink">{e.exam_topic}</p>
-                                {e.exam_details && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{e.exam_details}</p>}
-                                <MylsLink url={e.lms_url}/>
-                              </div>
-                              <p className="text-xs text-ink-60" style={{ fontFamily: FF.mono }}>{itemDateText(e.exam_date, e.date_is_estimate)}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-40">no upcoming exams.</p>
-                      )}
-                    </AccordionSection>
-
-                    <AccordionSection title="upcoming weeks">
-                      {upcomingWeeks.length > 0 ? (
-                        <div className="space-y-2">
-                          {upcomingWeeks.map((w, idx) => (
-                            <div key={idx} className="bg-cream rounded-xl p-3 border border-ink-8">
-                              <span className="text-xs font-medium text-coral" style={{ fontFamily: FF.mono, letterSpacing: 0.5 }}>wk {w.week_number}</span>
-                              <p className="text-sm text-ink">{w.week_topic}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-40">no upcoming weeks.</p>
-                      )}
-                    </AccordionSection>
-
-                    <AccordionSection title="past weeks">
-                      {pastWeeks.length > 0 ? (
-                        <div className="space-y-2">
-                          {[...pastWeeks].reverse().map((w, idx) => (
-                            <div key={idx} className="bg-cream rounded-xl p-3 border border-ink-8 opacity-70">
-                              <span className="text-xs font-medium text-ink-40" style={{ fontFamily: FF.mono, letterSpacing: 0.5 }}>wk {w.week_number}</span>
-                              <p className="text-sm text-ink-60">{w.week_topic}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-40">no past weeks.</p>
-                      )}
-                    </AccordionSection>
-
-                    <AccordionSection title="past assignments">
-                      {pastAssignments.length > 0 || pastExams.length > 0 ? (
-                        <div className="space-y-2">
-                          {pastExams.map((e, idx) => (
-                            <div key={`pe-${idx}`} className="bg-cream rounded-xl p-3 flex justify-between items-center border border-ink-8 opacity-70">
-                              <div className="min-w-0">
-                                <p className="text-sm text-ink-60">{e.exam_topic}</p>
-                                {e.exam_details && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{e.exam_details}</p>}
-                              </div>
-                              <span className="text-xs text-ink-40" style={{ fontFamily: FF.mono }}>past</span>
-                            </div>
-                          ))}
-                          {pastAssignments.map((a, idx) => (
-                            <div key={`pa-${idx}`} className="bg-cream rounded-xl p-3 flex justify-between items-center border border-ink-8 opacity-70">
-                              <div className="min-w-0">
-                                <p className="text-sm text-ink-60">{a.assignment_topic}</p>
-                                {a.assignment_detail && <p className="text-xs text-ink-60 mt-1 whitespace-pre-wrap">{a.assignment_detail}</p>}
-                              </div>
-                              <span className="text-xs text-ink-40" style={{ fontFamily: FF.mono }}>past</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-ink-40">no past assignments.</p>
-                      )}
-                    </AccordionSection>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-        )
-      ) : (
-        <div className="space-y-4">
-          <p className="text-ink-60 text-sm lowercase">select a course from the sidebar to view details.</p>
-          <div className="bg-white border border-ink-8 rounded-2xl p-5 w-full overflow-hidden">
-            <div className="flex flex-row overflow-x-auto gap-3 pb-2 min-h-[240px]">
-              {days.map((day, dayIdx) => {
-                const dayClasses = displayClasses.filter(
-                  (cls) =>
-                    cls.day &&
-                    (cls.day.toLowerCase() === day.toLowerCase() ||
-                      cls.day.toLowerCase() === day.slice(0, 3).toLowerCase())
-                );
-                const dayColor = dayColors[dayIdx % dayColors.length];
-                return (
-                  <div key={day} className="flex-1 min-w-[120px] flex flex-col gap-2">
-                    <div className="pb-2 mb-1 flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full" style={{ background: dayColor }}/>
-                      <h3 className="text-[10px] font-medium text-ink-60 uppercase tracking-widest" style={{ fontFamily: FF.mono }}>
-                        {day.slice(0, 3)}
-                      </h3>
-                    </div>
-                    <div className="flex flex-col gap-2 flex-1">
-                      {dayClasses.length > 0 ? (
-                        dayClasses.map((cls, idx) => (
-                          <a key={idx} href={`/class/${cls.base_course}`} className="bg-cream rounded-xl p-2.5 border border-ink-8 hover:border-coral transition-colors block">
-                            <p className="text-xs font-semibold text-ink line-clamp-2 lowercase">{cls.course}</p>
-                            <p className="text-[10px] text-ink-60 mt-1" style={{ fontFamily: FF.mono }}>{cls.time}</p>
-                            <p className="text-[10px] text-ink-60 truncate">{cls.location}</p>
-                          </a>
-                        ))
-                      ) : (
-                        <div className="flex-1 flex items-center justify-center min-h-[60px]">
-                          <p className="text-[10px] text-ink-40">—</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <ClassView
+      course={fetchedCourse}
+      courses={courses}
+      color={colors[baseCode(fetchedCourse)]}
+      today={today}
+      onEdit={startEdit}
+    />
   );
 };

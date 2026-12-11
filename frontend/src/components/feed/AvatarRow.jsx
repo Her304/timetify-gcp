@@ -1,4 +1,4 @@
-import { T, FF, ProfileAvatar } from "@/components/shared/brand";
+import { T, ProfileAvatar } from "@/components/shared/brand";
 import { timeAgo, colorForUser, isLiveSnap } from "./utils";
 
 const resolveMediaUrl = (url) => {
@@ -8,8 +8,8 @@ const resolveMediaUrl = (url) => {
 };
 
 // One friend's snap-preview card: the latest snap thumbnail with the friend's
-// avatar tucked into the bottom-right corner, username underneath. Coral ring
-// when the snap is still live (< 30 min).
+// avatar tucked into the bottom-right corner, username underneath. Cobalt
+// ring while the snap is live (< 30 min).
 function SnapPreviewCard({ tile, onClick }) {
   const snap = tile.snaps[0];
   const mediaUrl = resolveMediaUrl(snap?.media_url);
@@ -19,6 +19,7 @@ function SnapPreviewCard({ tile, onClick }) {
     <button
       type="button"
       onClick={() => onClick(tile)}
+      aria-label={`${tile.username}'s snap${live ? ", posted just now" : ""}`}
       className="flex flex-col items-center gap-1.5 flex-shrink-0 hover:opacity-90 transition-opacity"
     >
       <div
@@ -26,8 +27,8 @@ function SnapPreviewCard({ tile, onClick }) {
         style={{
           width: 92,
           height: 116,
-          background: "#2a2226",
-          boxShadow: live ? `0 0 0 2px ${T.coral}` : `0 0 0 1px ${T.ink8}`,
+          background: T.ink,
+          boxShadow: live ? `0 0 0 3px ${T.cobalt}` : `0 0 0 1px ${T.ink15}`,
         }}
       >
         {mediaUrl ? (
@@ -48,18 +49,15 @@ function SnapPreviewCard({ tile, onClick }) {
         <div className="absolute bottom-1 right-1">
           <ProfileAvatar
             profilePictureUrl={tile.friend?.profile_picture_url}
-            name={tile.username.slice(0, 2).toLowerCase()}
+            name={tile.username[0].toUpperCase()}
             bg={bg}
-            fg={bg === T.coral ? "#fff" : T.ink}
+            fg={T.ink}
             size={28}
             ring="#fff"
           />
         </div>
       </div>
-      <span
-        className="text-[11px] font-medium text-ink-60 leading-none truncate max-w-[92px] lowercase"
-        style={{ fontFamily: FF.mono, letterSpacing: 0.4 }}
-      >
+      <span className="text-[13px] text-ink-60 leading-none truncate max-w-[92px]">
         {tile.username}
       </span>
     </button>
@@ -82,43 +80,35 @@ export default function AvatarRow({
         type="button"
         onClick={onAddClick}
         disabled={addDisabled}
+        aria-label="Post a snap"
         className="flex flex-col items-center gap-1.5 flex-shrink-0 hover:opacity-80 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <div
           className="relative rounded-2xl flex items-center justify-center"
-          style={{ width: 92, height: 116, background: "#fff", boxShadow: `0 0 0 1px ${T.ink8}` }}
+          style={{ width: 92, height: 116, background: "#fff", boxShadow: `0 0 0 1px ${T.ink15}` }}
         >
           <div className="relative">
             <ProfileAvatar
               profilePictureUrl={currentUser?.profile_picture_url}
-              name="me"
-              bg={T.coral}
-              fg="#fff"
+              name={(currentUser?.username || "?")[0].toUpperCase()}
+              bg={T.cobalt}
+              fg={T.sand}
               size={48}
-              ring={T.coral}
             />
             <span
-              className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center text-sm font-bold leading-none"
-              style={{ background: T.ink, color: "#fff", border: `2px solid ${T.cream}` }}
+              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full flex items-center justify-center text-base font-bold leading-none"
+              style={{ background: T.ink, color: "#fff", border: `2px solid #fff` }}
             >
               +
             </span>
           </div>
         </div>
         {myStatus ? (
-          <span
-            className="text-[11px] font-medium leading-none lowercase truncate max-w-[92px]"
-            style={{ fontFamily: FF.mono, color: T.coralDk, letterSpacing: 0.4 }}
-          >
-            {myStatus.snappedAt ? `snapped ${timeAgo(myStatus.snappedAt)}` : `snap ${myStatus.courseCode}`}
+          <span className="text-[13px] leading-none truncate max-w-[92px] text-cobalt">
+            {myStatus.snappedAt ? `Snapped ${timeAgo(myStatus.snappedAt)}` : `Snap ${myStatus.courseCode}`}
           </span>
         ) : (
-          <span
-            className="text-[11px] font-medium text-ink-60 leading-none"
-            style={{ fontFamily: FF.mono, letterSpacing: 0.4 }}
-          >
-            u
-          </span>
+          <span className="text-[13px] text-ink-60 leading-none">You</span>
         )}
       </button>
 

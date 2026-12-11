@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import { T, FF, ProfileAvatar, Icon, MonoLabel } from "@/components/shared/brand";
+import { T, ProfileAvatar, Icon } from "@/components/shared/brand";
+import Sheet, { FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
 import { authenticatedFetch } from "@/utils/api";
 
 const NAME_MAX = 80;
 const MIN_MEMBERS = 2;
-
-// All avatars are coral — flat, not hashed per-user.
-const colorForUser = () => T.coral;
 
 export default function GroupCreateModal({ friendsList = [], onClose, onCreated }) {
   const [name, setName] = useState("");
@@ -58,153 +57,66 @@ export default function GroupCreateModal({ friendsList = [], onClose, onCreated 
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.detail === "not_friends") setError("some picks aren't your friends");
-        else if (data.detail === "blocked") setError("can't add a blocked user");
-        else setError(data.detail || "couldn't create group");
+        if (data.detail === "not_friends") setError("Some of the people you picked aren't your friends.");
+        else if (data.detail === "blocked") setError("You can't add someone you've blocked.");
+        else setError(data.detail || "Couldn't create the group. Try again.");
         setSubmitting(false);
         return;
       }
       onCreated && onCreated(data.id);
     } catch {
-      setError("network error");
+      setError("Couldn't reach Timetify. Try again.");
       setSubmitting(false);
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-3xl overflow-hidden flex flex-col"
-        style={{ background: T.ink, color: "#fff", maxHeight: "90vh" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: "rgba(255,255,255,.08)" }}>
-          <div>
-            <MonoLabel color="rgba(255,255,255,.55)" fs={10}>new</MonoLabel>
-            <h2 className="text-2xl leading-none mt-1" style={{ fontFamily: FF.serif, letterSpacing: -0.5 }}>
-              group chat
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full grid place-items-center"
-            style={{ background: "rgba(255,255,255,.12)" }}
-            aria-label="close"
-          >
-            <Icon name="x" size={14} color="#fff" />
-          </button>
+    <Sheet title="New group chat" onClose={onClose}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-4">
+        <div>
+          <FieldLabel htmlFor="gc-name">Name</FieldLabel>
+          <input id="gc-name" value={name} onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))} placeholder="CS 201 study group" className={fieldClass()} />
         </div>
-
-        {/* body */}
-        <div className="px-5 py-4 flex flex-col gap-4 overflow-y-auto">
-          {/* name */}
-          <div className="flex flex-col gap-1.5">
-            <MonoLabel color="rgba(255,255,255,.55)" fs={10}>name</MonoLabel>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
-              placeholder="csc207 squad"
-              className="w-full px-4 py-2.5 rounded-2xl text-sm outline-none"
-              style={{
-                background: "rgba(255,255,255,.08)", color: "#fff",
-                border: "1px solid rgba(255,255,255,.16)", fontFamily: FF.sans,
-              }}
-            />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm font-semibold">People ({selectedIds.size})</span>
+            <span className="text-[13px] text-ink-60">Pick at least {MIN_MEMBERS}</span>
           </div>
-
-          {/* search + member chips */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <MonoLabel color="rgba(255,255,255,.55)" fs={10}>
-                members ({selectedIds.size})
-              </MonoLabel>
-              <span className="text-[10px] lowercase" style={{ color: "rgba(255,255,255,.4)", fontFamily: FF.mono }}>
-                pick at least {MIN_MEMBERS}
-              </span>
-            </div>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="search friends…"
-              className="w-full px-3 py-2 rounded-2xl text-xs outline-none"
-              style={{
-                background: "rgba(255,255,255,.06)", color: "#fff",
-                border: "1px solid rgba(255,255,255,.12)", fontFamily: FF.sans,
-              }}
-            />
-            {filteredFriends.length === 0 ? (
-              <div className="text-xs lowercase py-6 text-center" style={{ color: "rgba(255,255,255,.5)" }}>
-                {friends.length === 0 ? "no friends yet" : "no match"}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-1.5 mt-1 max-h-[260px] overflow-y-auto pr-1">
-                {filteredFriends.map((f) => {
-                  const active = selectedIds.has(f.id);
-                  return (
+          {friends.length > 6 && (
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search friends" aria-label="Search friends" className={fieldClass()} />
+          )}
+          {filteredFriends.length === 0 ? (
+            <p className="m-0 text-[15px] text-ink-60 py-4 text-center">{friends.length === 0 ? "No friends yet." : "No one matches that."}</p>
+          ) : (
+            <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[280px] overflow-y-auto">
+              {filteredFriends.map((f) => {
+                const on = selectedIds.has(f.id);
+                return (
+                  <li key={f.id}>
                     <button
-                      key={f.id}
                       type="button"
+                      aria-pressed={on}
                       onClick={() => toggle(f.id)}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded-full transition-colors text-left"
-                      style={{
-                        background: active ? T.coral : "rgba(255,255,255,.08)",
-                        color: active ? "#fff" : "rgba(255,255,255,.85)",
-                        border: `1px solid ${active ? T.coral : "rgba(255,255,255,.12)"}`,
-                      }}
+                      className={`w-full min-h-[48px] flex items-center gap-2.5 pl-1.5 pr-3 rounded-full text-left transition-colors ${on ? "bg-cobalt-light ring-2 ring-cobalt" : "bg-paper hover:bg-chip"}`}
                     >
-                      <ProfileAvatar
-                        profilePictureUrl={f.profile_picture_url}
-                        name={f.username.slice(0, 2).toLowerCase()}
-                        bg={colorForUser(f.username)}
-                        fg={colorForUser(f.username) === T.coral ? "#fff" : T.ink}
-                        size={26}
-                      />
-                      <span className="text-xs lowercase truncate flex-1" style={{ fontFamily: FF.sans }}>
-                        {f.username}
-                      </span>
-                      {active && (
-                        <span className="text-[10px] font-bold" style={{ color: "#fff" }}>✓</span>
-                      )}
+                      <ProfileAvatar profilePictureUrl={f.profile_picture_url} name={f.username[0].toUpperCase()} size={36} />
+                      <span className="flex-1 min-w-0 truncate text-[15px]">{f.username}</span>
+                      {on && <Icon name="check" size={18} stroke={2.4} color={T.cobalt} />}
                     </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className="text-[11px] lowercase px-3 py-2 rounded-2xl" style={{
-              background: "rgba(237,106,74,.18)", color: T.coral,
-              border: `1px solid ${T.coral}`, fontFamily: FF.mono, letterSpacing: 0.4,
-            }}>
-              {error}
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
-
-        {/* footer */}
-        <div className="px-5 py-4 border-t flex gap-2" style={{ borderColor: "rgba(255,255,255,.08)" }}>
-          <button
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-full text-sm lowercase"
-            style={{ background: "rgba(255,255,255,.08)", color: "#fff", border: "1px solid rgba(255,255,255,.16)" }}
-          >
-            cancel
-          </button>
-          <button
-            onClick={submit}
-            disabled={!canSubmit}
-            className="flex-1 px-4 py-2.5 rounded-full text-sm font-semibold lowercase disabled:opacity-40"
-            style={{ background: T.coral, color: "#fff" }}
-          >
-            {submitting ? "creating…" : "create group"}
+        {error && <p role="alert" className="m-0 px-4 py-3 rounded-2xl bg-exam-light text-exam-dark text-[15px]">{error}</p>}
+        <div className="flex gap-2.5">
+          <button type="button" onClick={onClose} className={btnClass("outline")}>Cancel</button>
+          <button type="submit" disabled={!canSubmit} className={btnClass("primary", "flex-1")}>
+            {submitting ? "Creating…" : "Create group"}
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Sheet>
   );
 }

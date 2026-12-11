@@ -1,15 +1,16 @@
 """Generate public/og-cover.png, the default Open Graph / Twitter card image.
 
 Kept in the repo so the asset is reproducible rather than a mystery binary:
-run `python scripts/generate-og-cover.py` to regenerate it.
+run `python scripts/generate-og-cover.py` (from frontend/) to regenerate it.
 
-The image is a placeholder built from the brand tokens in
-src/components/shared/brand.jsx, and is intentionally simple — a designed cover
-should replace it when one exists. What matters for now is that every shared
-link has a valid 1200x630 image instead of a broken card.
+It mirrors the landing page's signature panel (Overprint, see DESIGN.md):
+cobalt ground, sand type in Fraunces, the wordmark in Jost, and two weeks
+drawn as columns whose shared hours are marigold with the lens. Fonts are the
+self-hosted ones in public/fonts, so the card matches the site exactly.
 """
 
 import logging
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -18,65 +19,69 @@ logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
 
 W, H = 1200, 630
+ROOT = Path(__file__).resolve().parent.parent
+FONTS = ROOT / "public" / "fonts"
+OUT = ROOT / "public" / "og-cover.png"
 
-INK = (31, 26, 34)
-CREAM = (248, 244, 237)
-CORAL = (237, 106, 74)
-LIME = (201, 238, 111)
-LILAC = (200, 176, 223)
+# Overprint tokens (src/components/shared/tokens.js).
+COBALT = (30, 72, 184)
+SAND = (244, 239, 228)
+INK = (23, 22, 26)
+MARIGOLD = (255, 182, 39)
+FRIEND = (255, 122, 92)
+CORNFLOWER = (154, 168, 255)
+MINT = (134, 217, 189)
+PANEL = (46, 85, 190)  # sand at 8% over cobalt
 
-OUT = Path(__file__).resolve().parent.parent / "public" / "og-cover.png"
+
+def fraunces(size):
+    f = ImageFont.truetype(str(FONTS / "fraunces-latin.woff2"), size)
+    # Axes: opsz, wght (SOFT is pinned at 100 in the shipped file — see
+    # CLAUDE/seo.md). The brand's display cut is SemiBold.
+    f.set_variation_by_axes([min(144, size), 600])
+    return f
 
 
-def font(size, bold=False):
-    """Bricolage Grotesque/Geist are not installed system-wide, so fall back to
-    the closest grotesque macOS ships with, then to PIL's default."""
-    for candidate in (
-        "/System/Library/Fonts/HelveticaNeue.ttc",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/System/Library/Fonts/SFNS.ttf",
-    ):
-        try:
-            return ImageFont.truetype(candidate, size, index=1 if bold else 0)
-        except (OSError, ValueError):
-            continue
-    return ImageFont.load_default(size)
+def jost(size, weight=400):
+    f = ImageFont.truetype(str(FONTS / "jost-latin.woff2"), size)
+    f.set_variation_by_axes([weight])
+    return f
+
+
+def lens(d, cx, cy, h, fill):
+    """The half-moon lens: two arcs of the same circle, scaled to height h."""
+    s = h / 12
+    pts = []
+    # Outer arc from (7,1) to (7,13) bulging right, inner back, radius 8.
+    for i in range(41):
+        t = -math.asin(6 / 8) + i * (2 * math.asin(6 / 8) / 40)
+        pts.append((7 - 8 * math.cos(math.asin(6 / 8)) + 8 * math.cos(t), 7 + 8 * math.sin(t)))
+    for i in range(41):
+        t = math.pi - math.asin(6 / 8) + i * (2 * math.asin(6 / 8) / 40)
+        pts.append((7 + 8 * math.cos(math.asin(6 / 8)) + 8 * math.cos(t), 7 - 8 * math.sin(t)))
+    d.polygon([(cx + (x - 7) * s, cy + (y - 7) * s) for x, y in pts], fill=fill)
 
 
 def main():
-    img = Image.new("RGB", (W, H), INK)
+    img = Image.new("RGB", (W, H), COBALT)
     d = ImageDraw.Draw(img)
 
-    # Week-grid motif on the right: five day columns, with one slot lit up in
-    # lime to stand for the free time everyone shares.
-    grid_x, grid_y = 800, 150
-    col_w, gap, row_h = 58, 13, 44
-    for col in range(5):
-        for row in range(7):
-            x = grid_x + col * (col_w + gap)
-            y = grid_y + row * (row_h + gap)
-            busy = (col + row * 3) % 4 == 0
-            if col == 2 and row in (3, 4):
-                colour = LIME
-            elif busy:
-                colour = LILAC
-            else:
-                colour = (44, 38, 48)
-            d.rounded_rectangle([x, y, x + col_w, y + row_h], radius=10, fill=colour)
+    # Right: two weeks as columns, the shared hours marigold + lens.
+    ox, oy = 760, 105
+    d.rounded_rectangle([ox, oy, ox + 380, oy + 420], radius=44, fill=PANEL)
+    for y, h, fill in [(40, 100, CORNFLOWER), (236, 80, MINT), (334, 54, CORNFLOWER)]:
+        d.rounded_rectangle([ox + 52, oy + y, ox + 52 + 96, oy + y + h], radius=20, fill=fill)
+    for y, h, fill in [(40, 62, FRIEND), (118, 56, FRIEND), (262, 124, FRIEND)]:
+        d.rounded_rectangle([ox + 232, oy + y, ox + 232 + 96, oy + y + h], radius=20, fill=fill)
+    d.rounded_rectangle([ox + 34, oy + 176, ox + 346, oy + 236], radius=30, fill=MARIGOLD)
+    lens(d, ox + 190, oy + 206, 34, INK)
 
-    d.text((80, 96), "timetify", font=font(40), fill=CORAL)
-
-    headline_font = font(66, bold=True)
-    d.text((80, 220), "share your schedule.", font=headline_font, fill=CREAM)
-    d.text((80, 300), "find time that", font=headline_font, fill=CREAM)
-    d.text((80, 380), "actually works.", font=headline_font, fill=LIME)
-
-    d.text(
-        (80, 508),
-        "free class-schedule sharing for students",
-        font=font(30),
-        fill=(168, 160, 175),
-    )
+    # Left: wordmark, headline, line.
+    d.text((80, 92), "timetify", font=jost(40, 600), fill=SAND)
+    head = fraunces(84)
+    d.text((76, 190), "Where your", font=head, fill=SAND)
+    d.text((76, 290), "weeks overlap.", font=head, fill=SAND)
+    d.text((80, 452), "Free class schedule sharing for students.", font=jost(30), fill=(220, 226, 245))
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT, "PNG", optimize=True)

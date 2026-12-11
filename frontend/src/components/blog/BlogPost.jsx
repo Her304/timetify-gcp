@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Star, Blob, T, FF, MonoLabel, PillBtn } from "@/components/shared/brand";
+import { Icon, LogoMark } from "@/components/shared/brand";
+import { btnClass } from "@/components/shared/ui";
 import Seo from "@/components/shared/Seo";
 import { blogPostPageSchema, DEFAULT_DESCRIPTION } from "@/seo/config";
 
@@ -38,25 +39,21 @@ const BlogPost = () => {
   const postSchema = useMemo(() => (post ? blogPostPageSchema(post) : null), [post]);
 
   if (loading) {
-    return <p className="text-center text-sm text-ink-60 py-16">loading…</p>;
+    return <p className="text-center text-[15px] text-ink-60 py-16">Loading…</p>;
   }
 
   if (notFound || !post) {
     return (
-      <div className="text-center py-16 space-y-4">
+      <div className="text-center py-16 flex flex-col items-center gap-4">
         <Seo
           path={`/blog/${slug}`}
           title="Post not found — Timetify"
           description="This blog post does not exist."
           noindex
         />
-        <MonoLabel>not found</MonoLabel>
-        <h1 className="text-4xl text-ink" style={{ fontFamily: FF.serif, letterSpacing: -1 }}>
-          this post doesn&apos;t exist.
-        </h1>
-        <Link to="/blog">
-          <PillBtn bg={T.coral} fg="#fff">← back to blog</PillBtn>
-        </Link>
+        <span className="font-mono text-xs tracking-[0.08em] uppercase text-ink-60">Not found</span>
+        <h1 className="t-display m-0 text-[40px]">This post doesn&apos;t exist.</h1>
+        <Link to="/blog" className={btnClass("primary")}>Back to the blog</Link>
       </div>
     );
   }
@@ -64,7 +61,7 @@ const BlogPost = () => {
   const paragraphs = (post.content || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
   return (
-    <article className="max-w-3xl mx-auto py-8 space-y-8 relative">
+    <article className="max-w-3xl mx-auto py-6 md:py-8 flex flex-col gap-7">
       <Seo
         path={`/blog/${post.slug}`}
         title={`${post.title} — Timetify Blog`}
@@ -73,10 +70,8 @@ const BlogPost = () => {
         type="article"
         schema={postSchema}
       />
-      <Star color={T.lime} size={24} style={{ position: 'absolute', top: 0, right: '4%', transform: 'rotate(-15deg)' }}/>
-
-      <Link to="/blog" className="inline-block">
-        <MonoLabel color={T.coral}>← back to blog</MonoLabel>
+      <Link to="/blog" className="self-start min-h-[44px] inline-flex items-center gap-1.5 text-[15px] font-semibold text-ink hover:text-cobalt">
+        <Icon name="chevL" size={20} stroke={2} /> Blog
       </Link>
 
       {post.cover_image && (
@@ -86,20 +81,20 @@ const BlogPost = () => {
       )}
 
       {!post.cover_image && (
-        <div className="rounded-3xl overflow-hidden aspect-[16/7] grid place-items-center relative" style={{ background: T.cream }}>
-          <Blob color={T.lilac} size={140} seed={1} style={{ opacity: 0.6 }} />
+        <div className="rounded-3xl overflow-hidden aspect-[16/7] grid place-items-center bg-cobalt" aria-hidden="true">
+          <LogoMark size={96} reversed />
         </div>
       )}
 
-      <header className="space-y-3">
-        <MonoLabel>{formatDate(post.published_at)}{post.author_username ? ` · ${post.author_username}` : ''}</MonoLabel>
-        <h1 className="text-5xl text-ink leading-tight" style={{ fontFamily: FF.serif, letterSpacing: -1.5 }}>
-          {post.title}
-        </h1>
+      <header className="flex flex-col gap-3">
+        <span className="font-mono text-xs tracking-[0.06em] uppercase text-ink-60">
+          {formatDate(post.published_at)}{post.author_username ? ` · ${post.author_username}` : ''}
+        </span>
+        <h1 className="t-display m-0 text-[40px] md:text-[52px] leading-[1.05]">{post.title}</h1>
       </header>
 
-      <div className="space-y-5 text-base text-ink-60 leading-relaxed">
-        {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+      <div className="flex flex-col gap-5 text-[17px] text-ink leading-relaxed">
+        {paragraphs.map((p, i) => <p key={i} className="m-0">{p}</p>)}
       </div>
     </article>
   );

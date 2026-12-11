@@ -30,7 +30,7 @@ export const initLogger = () => {
   if (savedLogs) {
     try {
       logs = JSON.parse(savedLogs);
-    } catch (e) {
+    } catch {
       logs = [];
     }
   }
@@ -61,7 +61,7 @@ export const getLogs = () => {
     if (savedLogs) {
         try {
             return JSON.parse(savedLogs).join('\n');
-        } catch (e) {
+        } catch {
             return logs.join('\n');
         }
     }

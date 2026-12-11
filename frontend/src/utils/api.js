@@ -127,5 +127,6 @@ const handleLogout = () => {
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
   localStorage.removeItem("user");
+  localStorage.removeItem("course_colors");
   window.location.href = "/login";
 };

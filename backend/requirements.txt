@@ -24,4 +24,4 @@ Pillow>=10.0.0
 qrcode>=7.4
 icalendar==7.3.0
 
-sentry-sdk>=2.18.0
+sentry-sdk>=2.18.0,<3  # 3.x drops send_default_pii, which settings.py uses; migrate before lifting

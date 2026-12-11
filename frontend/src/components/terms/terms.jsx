@@ -3,9 +3,9 @@ const Terms = () => {
   const effective = "May 24, 2026";
 
   return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px", fontFamily: "Georgia, 'Times New Roman', serif", color: "#1F1A22", lineHeight: 1.55, fontSize: 15 }}>
-      <h1 style={{ fontSize: 28, marginBottom: 4 }}>Terms of Service</h1>
-      <p style={{ fontSize: 12, color: "#555", marginTop: 0 }}>
+    <div style={{ maxWidth: 820, margin: "0 auto", padding: "48px 24px", fontFamily: "'Jost', 'Futura', system-ui, sans-serif", color: "#17161A", lineHeight: 1.55, fontSize: 15 }}>
+      <h1 className="t-display" style={{ fontSize: 44, lineHeight: 1.05, marginBottom: 8 }}>Terms of Service</h1>
+      <p style={{ fontSize: 12, color: "#5D5850", marginTop: 0 }}>
         Effective Date: {effective} &nbsp;|&nbsp; Last Updated: {lastUpdated}
       </p>
 
@@ -33,7 +33,7 @@ const Terms = () => {
         waive your right to a class action or jury trial, except where prohibited by Applicable Law.</b>
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>1. Definitions and Interpretation</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>1. Definitions and Interpretation</h2>
       <p>
         In these Terms: (a) &quot;Content&quot; means any data, text, schedules, calendar events, course
         information, photographs, &quot;Snaps&quot;, messages, audio, video, files, metadata, and any other
@@ -47,7 +47,7 @@ const Terms = () => {
         and vice versa.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>2. Eligibility; Account Registration</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>2. Eligibility; Account Registration</h2>
       <p>
         You represent that you (i) are at least thirteen (13) years of age (or sixteen (16) within the
         European Economic Area, or the equivalent minimum age in your jurisdiction); (ii) are not barred from
@@ -62,7 +62,7 @@ const Terms = () => {
         willful misconduct.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>3. License Grant; Reservation of Rights</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>3. License Grant; Reservation of Rights</h2>
       <p>
         Subject to your compliance with these Terms, Company grants you a limited, revocable, non-exclusive,
         non-transferable, non-sublicensable, royalty-free license to access and use the Services for your
@@ -80,7 +80,7 @@ const Terms = () => {
         Services in any manner not authorized herein.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>4. User Content; License to Company</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>4. User Content; License to Company</h2>
       <p>
         You retain ownership of your User Content. We do not claim ownership of anything you upload.
       </p>
@@ -129,7 +129,7 @@ const Terms = () => {
         you.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>5. AI Features and Generated Content</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>5. AI Features and Generated Content</h2>
       <p>
         Some Services include features that use artificial intelligence or machine learning
         (&quot;<b>AI Features</b>&quot;), including features that parse, extract, summarise, classify, or
@@ -175,7 +175,7 @@ const Terms = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>6. Educational Platform Disclaimer</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>6. Educational Platform Disclaimer</h2>
       <p>
         Timetify is an independent productivity platform. Unless we expressly state otherwise in writing:
       </p>
@@ -199,7 +199,7 @@ const Terms = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>7. Prohibited Conduct</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>7. Prohibited Conduct</h2>
       <p>
         You will not, and will not allow any third party to, use the Services to:
       </p>
@@ -218,7 +218,7 @@ const Terms = () => {
         14 (Termination; Suspension).
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>8. Modifications to the Services and to These Terms</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>8. Modifications to the Services and to These Terms</h2>
       <p>
         Company may modify, suspend, or discontinue the Services, in whole or in part, from time to time.
         Where a change is material and adverse to you, we will use reasonable efforts to provide advance
@@ -231,7 +231,7 @@ const Terms = () => {
         accept, you may stop using the Services.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>9. Third-Party Services and Links</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>9. Third-Party Services and Links</h2>
       <p>
         The Services may link to or integrate with third-party websites, applications, or services
         (&quot;<b>Third-Party Services</b>&quot;). Company does not control Third-Party Services, does not
@@ -240,7 +240,7 @@ const Terms = () => {
         third parties.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>10. Advertising, Sponsorships, and Affiliate Links</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>10. Advertising, Sponsorships, and Affiliate Links</h2>
       <p>
         The Services may now or in the future display advertisements, sponsored content, brand partnerships,
         promotional placements, or links to third-party products and services that generate referral or
@@ -267,7 +267,7 @@ const Terms = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>11. Paid Services (Future Framework)</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>11. Paid Services (Future Framework)</h2>
       <p>
         The Services are currently provided free of charge. Company may from time to time introduce paid
         features, subscription plans, in-app purchases, premium tiers, student discounts, or other paid
@@ -304,7 +304,7 @@ const Terms = () => {
         this Agreement.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>12. Intellectual Property; DMCA</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>12. Intellectual Property; DMCA</h2>
       <p>
         All right, title, and interest in and to the Services (excluding User Content), including all
         associated intellectual property rights, are and remain the exclusive property of Company and its
@@ -316,7 +316,7 @@ const Terms = () => {
         to our designated agent at help@timetify.net. Repeat infringers&apos; Accounts may be terminated.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>13. Export Controls and Sanctions</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>13. Export Controls and Sanctions</h2>
       <p>
         The Services and any associated software may be subject to U.S. export control laws, including the
         Export Administration Regulations administered by the U.S. Department of Commerce, and to economic
@@ -342,7 +342,7 @@ const Terms = () => {
         </li>
       </ul>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>14. Termination; Suspension</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>14. Termination; Suspension</h2>
       <p>
         You may stop using the Services and delete your Account at any time.
       </p>
@@ -367,7 +367,7 @@ const Terms = () => {
         22 (Miscellaneous).
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>15. Disclaimers</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>15. Disclaimers</h2>
       <p>
         THE SERVICES AND ALL CONTENT AND MATERIALS MADE AVAILABLE THROUGH THE SERVICES ARE PROVIDED ON AN
         &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; BASIS. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE
@@ -380,7 +380,7 @@ const Terms = () => {
         EXCLUSIONS APPLY TO THE FULLEST EXTENT PERMITTED.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>16. Limitation of Liability</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>16. Limitation of Liability</h2>
       <p>
         TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, COMPANY AND ITS AFFILIATES, AND THEIR RESPECTIVE
         OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, LICENSORS, AND SERVICE PROVIDERS, WILL NOT BE LIABLE FOR ANY
@@ -401,7 +401,7 @@ const Terms = () => {
         caused by negligence.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>17. Indemnification</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>17. Indemnification</h2>
       <p>
         You will defend, indemnify, and hold harmless Company and its affiliates, and their respective
         officers, directors, employees, contractors, agents, licensors, and service providers, from and
@@ -415,7 +415,7 @@ const Terms = () => {
         withheld.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>18. Governing Law; Venue</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>18. Governing Law; Venue</h2>
       <p>
         These Terms and any dispute arising out of or relating to them or the Services are governed by the
         laws of the State of Delaware, U.S.A., without regard to its conflict-of-laws principles. The United
@@ -428,7 +428,7 @@ const Terms = () => {
         of the law of their country of habitual residence.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>19. Binding Individual Arbitration</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>19. Binding Individual Arbitration</h2>
       <p>
         Except for (a) claims for injunctive or equitable relief relating to intellectual property,
         confidentiality, or unauthorized access to the Services, and (b) small-claims matters within the
@@ -446,7 +446,7 @@ const Terms = () => {
         the parties to discuss in good faith.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>20. Class-Action and Jury-Trial Waiver</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>20. Class-Action and Jury-Trial Waiver</h2>
       <p>
         TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, YOU AND COMPANY EACH AGREE THAT ANY DISPUTE WILL BE
         BROUGHT IN AN INDIVIDUAL CAPACITY ONLY AND NOT AS A PLAINTIFF OR CLASS MEMBER IN ANY CLASS,
@@ -458,7 +458,7 @@ const Terms = () => {
         proceed in court, but the remainder of these Terms will remain in effect.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>21. Statutory Rights and International Users</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>21. Statutory Rights and International Users</h2>
       <p>
         Nothing in these Terms is intended to exclude, restrict, or modify any right or remedy you may have
         under Applicable Law that cannot be lawfully excluded, restricted, or modified by agreement,
@@ -484,7 +484,7 @@ const Terms = () => {
         addition to the rights granted to you under these Terms.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>22. Miscellaneous</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>22. Miscellaneous</h2>
       <p>
         <b>(a) Entire Agreement.</b> These Terms, together with the Privacy Policy and any Billing Terms or
         program-specific terms incorporated by reference, are the entire agreement between you and Company
@@ -529,7 +529,7 @@ const Terms = () => {
         Applicable Law in your jurisdiction requires otherwise.
       </p>
 
-      <h2 style={{ fontSize: 18, marginTop: 32 }}>23. Contact</h2>
+      <h2 className="t-display" style={{ fontSize: 22, marginTop: 36 }}>23. Contact</h2>
       <p>
         Questions about these Terms may be sent to:
         <br />
@@ -538,7 +538,7 @@ const Terms = () => {
         <a href="mailto:help@timetify.net">help@timetify.net</a>
       </p>
 
-      <p style={{ fontSize: 12, color: "#555", marginTop: 32 }}>
+      <p style={{ fontSize: 12, color: "#5D5850", marginTop: 32 }}>
         By using the Services, you acknowledge that you have read these Terms, understand them, and agree to
         be bound by them.
       </p>

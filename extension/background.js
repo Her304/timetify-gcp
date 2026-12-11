@@ -9,7 +9,7 @@ const SERVERS = {
   // the API is the backend's own host, like the SPA's VITE_API_URL.
   prod: { label: "timetify.net", auth: "https://timetify.net",
           api: "https://timetify-web-931972332433.us-central1.run.app", web: "https://timetify.net" },
-  local: { label: "local dev (127.0.0.1:8000)", auth: "http://127.0.0.1:8000",
+  local: { label: "Local development (127.0.0.1:8000)", auth: "http://127.0.0.1:8000",
            api: "http://127.0.0.1:8000", web: "http://localhost:5173" },
 };
 const SCOPE = "courses:import";
@@ -21,7 +21,7 @@ async function net(url, init) {
   try {
     return await fetch(url, init);
   } catch (e) {
-    throw new Error(`couldn't reach ${new URL(url).origin} — is that server running? (${e.message})`);
+    throw new Error(`Couldn't reach ${new URL(url).origin}. Is that server running? (${e.message})`);
   }
 }
 
@@ -53,12 +53,12 @@ async function clientId(srv) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      client_name: "timetify lms sync (browser extension)",
+      client_name: "Timetify LMS Sync (browser extension)",
       redirect_uris: [redirect],
       token_endpoint_auth_method: "none",
     }),
   });
-  if (!r.ok) throw new Error(`couldn't register with timetify (${r.status})`);
+  if (!r.ok) throw new Error(`Couldn't register with Timetify (${r.status})`);
   const j = await r.json();
   await chrome.storage.local.set({ [key]: { id: j.client_id, redirect } });
   return j.client_id;
@@ -77,7 +77,7 @@ async function tokenRequest(srv, form) {
     body: new URLSearchParams(form),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || "timetify sign-in failed");
+  if (!r.ok) throw new Error(j.error_description || "Timetify sign-in failed");
   return saveTokens(srv, j);
 }
 
@@ -97,11 +97,11 @@ async function signIn(srv) {
   } catch (e) {
     // Chrome's own wording ("The user did not approve access.") reads like
     // something went wrong; it almost always means the window was closed.
-    throw new Error("the timetify window was closed before connecting — nothing was sent.");
+    throw new Error("The Timetify window was closed before connecting, so nothing was sent.");
   }
   const params = new URL(back).searchParams;
-  if (params.get("state") !== state) throw new Error("sign-in was interrupted. try again.");
-  if (params.get("error") === "access_denied") throw new Error("u chose not now — nothing was sent.");
+  if (params.get("state") !== state) throw new Error("Sign-in was interrupted. Try again.");
+  if (params.get("error") === "access_denied") throw new Error("You chose Not now, so nothing was sent.");
   if (params.get("error")) throw new Error(params.get("error_description") || params.get("error"));
   return tokenRequest(srv, {
     grant_type: "authorization_code", code: params.get("code"),
@@ -200,7 +200,7 @@ const handlers = {
     });
   },
   async outline({ importId, course, ext, b64 }) {
-    if (!MIME[ext]) throw new Error("only pdf + word (.docx) outlines");
+    if (!MIME[ext]) throw new Error("Only PDF and Word (.docx) outlines can be read");
     const form = new FormData();
     form.append("course", course);
     form.append("file", new Blob([fromBase64(b64)], { type: MIME[ext] }), `outline.${ext}`);
@@ -226,7 +226,7 @@ const handlers = {
     // Only ever the review page on the selected server's own frontend, never
     // an address the LMS page could have supplied.
     const u = new URL(url);
-    if (u.origin !== (await server()).web || u.pathname !== "/Add") throw new Error("unexpected review address");
+    if (u.origin !== (await server()).web || u.pathname !== "/Add") throw new Error("Unexpected review address");
     await chrome.tabs.create({ url: u.toString() });
     return { ok: true };
   },

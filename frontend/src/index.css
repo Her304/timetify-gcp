@@ -4,31 +4,31 @@
 @source "../node_modules/flowbite";
 
 :root {
-  --ink: #1F1A22;
-  --ink-60: rgba(31, 26, 34, 0.6);
-  --ink-40: rgba(31, 26, 34, 0.4);
-  --ink-15: rgba(31, 26, 34, 0.15);
-  --ink-08: rgba(31, 26, 34, 0.08);
-  --cream: #F8F4ED;
-  --paper: #FCFAF5;
-  --coral: #ED6A4A;
-  --coral-dk: #C04A2E;
-  --coral-lt: #F9D9CC;
-  --lilac: #C8B0DF;
-  --lilac-dk: #7A5BA0;
-  --lime: #C9EE6F;
+  /* Overprint brand — mirrors tailwind.config.js and brand.jsx (T). Light only
+     for now; a dark theme overrides these variables later. */
+  --ink: #17161A;
+  --ink-60: #5D5850;
+  --ink-40: rgba(23, 22, 26, 0.4);
+  --ink-15: #DDD5C5;
+  --ink-08: rgba(23, 22, 26, 0.06);
+  --cream: #FFFBF3;
+  --paper: #FBF9F4;
+  --sand: #F4EFE4;
+  --cobalt: #1E48B8;
+  --cobalt-dk: #17388F;
+  --cobalt-lt: #E3E9FA;
+  --friend: #FF7A5C;
+  --marigold: #FFB627;
+  --exam: #B4232F;
+  --due: #0F6A66;
 
   --text-primary: var(--ink);
   --text-secondary: var(--ink-60);
   --bg-primary: var(--cream);
-  --border-primary: var(--ink-08);
-  --accent-primary: var(--coral);
-  --brand: var(--coral);
-  --brand-dark: var(--coral-dk);
-  --brand-secondary: var(--lilac);
-  --brand-accent: var(--lime);
+  --border-primary: var(--ink-15);
+  --accent-primary: var(--cobalt);
 
-  font-family: "Geist", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: "Jost", "Futura", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -40,6 +40,17 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fraunces display style (brand.jsx DISPLAY). font-variation-settings has no
+   Tailwind utility, so the soft axis lives here. */
+@layer components {
+  .t-display {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variation-settings: "SOFT" 100;
+  }
 }
 
 body {

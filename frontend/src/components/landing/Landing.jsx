@@ -1,24 +1,34 @@
 import { useRef, useState, useEffect } from 'react';
 import {
-  motion,
+  motion as Motion,
   useScroll,
   useTransform,
   useMotionValueEvent,
   AnimatePresence,
   useInView,
 } from 'framer-motion';
+import { T as BRAND, COURSE_COLORS, DISPLAY, eventColor } from '@/components/shared/tokens';
+import { Icon, Lens, LogoMark, Marker } from '@/components/shared/brand';
+// Landing-local palette, resolved to the Overprint roles (tokens.js).
 const T = {
-  coral: '#ED6A4A',
-  lilac: '#C8B0DF',
-  lime: '#C9EE6F',
-  ink: '#1F1A22',
-  ink60: 'rgba(31,26,34,0.6)',
-  ink40: 'rgba(31,26,34,0.4)',
-  ink15: 'rgba(31,26,34,0.15)',
-  ink08: 'rgba(31,26,34,0.08)',
-  cream: '#F8F4ED',
-  paper: '#FCFAF5',
+  cobalt: BRAND.cobalt,
+  cobaltLt: BRAND.cobaltLt,
+  friend: BRAND.friend,
+  marigold: BRAND.marigold,
+  marigoldLt: BRAND.marigoldLt,
+  marigoldDk: BRAND.marigoldDk,
+  due: BRAND.due,
+  dueLt: BRAND.dueLt,
+  ink: BRAND.ink,
+  ink60: BRAND.ink60,
+  ink40: BRAND.ink40,
+  ink15: BRAND.ink15,
+  ink08: BRAND.ink08,
+  cream: BRAND.cream,
+  paper: BRAND.paper,
+  sand: BRAND.sand,
 };
+const course = (key) => COURSE_COLORS.find((c) => c.key === key).bg;
 
 // ─── HERO ─────────────────────────────────────────────────────────────────────
 
@@ -43,36 +53,30 @@ const agreeMessages = [
   { id: 8, author: 'jayden', text: "this is already the best plan we've ever made lol", mine: false, at: 0.96 },
 ];
 
-const authorColors = {
-  maya: T.lilac,
-  alex: '#F4A28A',
-  jayden: '#CDE6D2',
-  priya: T.lime,
-};
+// Friends are always the friend coral.
+const authorColors = { maya: T.friend, alex: T.friend, jayden: T.friend, priya: T.friend };
 
-const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+// Classes are light course colours with ink text; events are solid with
+// white text (the same rule as the app).
 const calBlocks = [
-  { day: 0, start: 9, end: 15, label: 'class', color: '#E5D5F2', dotColor: T.lime },
-  { day: 1, start: 10, end: 17, label: 'work', color: '#F6D9C1', dotColor: T.coral },
-  { day: 2, start: 9, end: 15, label: 'class', color: '#E5D5F2', dotColor: T.lime },
-  { day: 3, start: 10, end: 17, label: 'work', color: '#F6D9C1', dotColor: T.coral },
-  { day: 4, start: 9, end: 15, label: 'class', color: '#E5D5F2', dotColor: T.lime },
-  { day: 4, start: 15, end: 19, label: 'lab', color: '#DCF5A9', dotColor: '#3F5E14' },
-  { day: 6, start: 12, end: 14, label: 'brunch 🥞', color: '#F4A28A', dotColor: T.ink },
+  { day: 0, start: 9, end: 15, label: 'Classes', color: course('cornflower') },
+  { day: 1, start: 10, end: 17, label: 'Work', color: eventColor('brass'), event: true },
+  { day: 2, start: 9, end: 15, label: 'Classes', color: course('cornflower') },
+  { day: 3, start: 10, end: 17, label: 'Work', color: eventColor('brass'), event: true },
+  { day: 4, start: 9, end: 15, label: 'Classes', color: course('cornflower') },
+  { day: 4, start: 15, end: 19, label: 'Lab', color: course('mint') },
+  { day: 6, start: 12, end: 14, label: 'Brunch 🥞', color: eventColor('berry'), event: true },
 ];
 
-const hangoutBlock = { day: 5, start: 16, end: 19, label: 'hangout! 🎉', isEvent: true };
+const hangoutBlock = { day: 5, start: 16, end: 19, label: 'Hangout! 🎉', isEvent: true };
 
 const MIN_H = 8;
 const MAX_H = 20;
 const TOTAL_H = MAX_H - MIN_H;
 
-function hourLabel(h) {
-  if (h === 12) return '12pm';
-  if (h < 12) return `${h}am`;
-  return `${h - 12}pm`;
-}
+const hourLabel = (h) => `${String(h).padStart(2, '0')}:00`;
 
 function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
   const cellPx = compact ? 19 : 36;
@@ -85,16 +89,14 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
         borderRadius: 18,
         overflow: 'hidden',
         border: `1px solid ${T.ink15}`,
-        boxShadow: '0 8px 40px rgba(31,26,34,0.12)',
+        boxShadow: '0 8px 40px rgba(23,22,26,0.12)',
         width: '100%',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: `1px solid ${T.ink08}` }}>
-        <div style={{ width: 26, height: 26, borderRadius: 8, background: T.coral, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", color: '#fff', fontSize: 15, fontWeight: 500, lineHeight: 1 }}>t</span>
-        </div>
-        <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink }}>timetify</span>
-        <span style={{ marginLeft: 'auto', fontFamily: "'Geist Mono', monospace", fontSize: 9, color: T.ink40, letterSpacing: 1, textTransform: 'uppercase' }}>this week</span>
+        <LogoMark size={24} />
+        <span style={{ fontFamily: "'Jost', sans-serif", fontSize: 14, fontWeight: 600, color: T.ink }}>timetify</span>
+        <span style={{ marginLeft: 'auto', fontFamily: "'DM Mono', monospace", fontSize: 9, color: T.ink60, letterSpacing: 1, textTransform: 'uppercase' }}>This week</span>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '36px repeat(7, 1fr)', padding: '0 10px' }}>
@@ -105,11 +107,11 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
             style={{
               textAlign: 'center',
               padding: '8px 0 6px',
-              fontFamily: "'Geist Mono', monospace",
+              fontFamily: "'DM Mono', monospace",
               fontSize: 9,
               fontWeight: 500,
               letterSpacing: 1.2,
-              color: i === 5 ? T.coral : T.ink40,
+              color: i === 5 ? T.cobalt : T.ink60,
               textTransform: 'uppercase',
             }}
           >
@@ -135,9 +137,9 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                 position: 'absolute',
                 top: (h - MIN_H) * cellPx - 6,
                 right: 6,
-                fontFamily: "'Geist Mono', monospace",
+                fontFamily: "'DM Mono', monospace",
                 fontSize: 8,
-                color: T.ink40,
+                color: T.ink60,
                 letterSpacing: 0.4,
                 whiteSpace: 'nowrap',
               }}
@@ -169,7 +171,7 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                 const top = (b.start - MIN_H) * cellPx;
                 const h = (b.end - b.start) * cellPx - 2;
                 return (
-                  <motion.div
+                  <Motion.div
                     key={bi}
                     initial={{ scaleY: 0, opacity: 0 }}
                     animate={{ scaleY: blockReveal > 0.1 ? 1 : 0, opacity: blockReveal > 0.1 ? 1 : 0 }}
@@ -187,15 +189,15 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                       transformOrigin: 'top center',
                     }}
                   >
-                    <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 9, fontWeight: 600, color: T.ink, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 9, fontWeight: 600, color: b.event ? '#fff' : T.ink, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
                       {b.label}
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 );
               })}
 
             {di === hangoutBlock.day && (
-              <motion.div
+              <Motion.div
                 initial={{ scaleY: 0, opacity: 0 }}
                 animate={{ scaleY: hangoutReveal > 0.05 ? 1 : 0, opacity: hangoutReveal > 0.05 ? 1 : 0 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -206,20 +208,20 @@ function TimetableView({ blockReveal, hangoutReveal, compact = false }) {
                   top: (hangoutBlock.start - MIN_H) * cellPx,
                   height: (hangoutBlock.end - hangoutBlock.start) * cellPx - 2,
                   borderRadius: 6,
-                  background: T.coral,
+                  background: T.cobalt,
                   padding: '6px 5px',
                   transformOrigin: 'top center',
-                  boxShadow: '0 4px 14px rgba(237,106,74,0.4)',
+                  boxShadow: '0 4px 14px rgba(30,72,184,0.35)',
                   zIndex: 2,
                 }}
               >
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 10, fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 10, fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
                   {hangoutBlock.label}
                 </div>
-                <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>
-                  4pm – 7pm
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: 'rgba(255,255,255,0.7)', marginTop: 2 }}>
+                  16:00–19:00
                 </div>
-              </motion.div>
+              </Motion.div>
             )}
           </div>
         ))}
@@ -250,7 +252,6 @@ function HeroSection() {
 
   // Dark backdrop during the chaotic chat, brightening to cream as timetable resolves.
   const heroBg = useTransform(animProgress, [0.50, 0.62], [T.ink, T.cream]);
-  const hintColor = useTransform(animProgress, [0.50, 0.62], ['rgba(248,244,237,0.55)', 'rgba(31,26,34,0.4)']);
 
   // "we all suffer..." h1 bridges chat → timetable on the dark background.
   const interstitialOpacity = useTransform(animProgress, [0.36, 0.44, 0.54, 0.60], [0, 1, 1, 0]);
@@ -293,7 +294,7 @@ function HeroSection() {
 
   return (
     <div ref={containerRef} style={{ height: '580vh', position: 'relative' }}>
-      <motion.div
+      <Motion.div
         style={{
           position: 'sticky',
           top: 0,
@@ -307,13 +308,10 @@ function HeroSection() {
           opacity: heroExitOpacity,
         }}
       >
-        {/* background blobs */}
-        <div style={{ position: 'absolute', top: '8%', right: '7%', width: 280, height: 280, borderRadius: '60% 40% 55% 45%', background: T.lime, opacity: 0.15, filter: 'blur(48px)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', bottom: '12%', left: '5%', width: 220, height: 220, borderRadius: '45% 55% 60% 40%', background: T.lilac, opacity: 0.2, filter: 'blur(36px)', pointerEvents: 'none' }} />
 
 
         {/* ── INTERSTITIAL H1 (bridge between chat & timetable) ── */}
-        <motion.div
+        <Motion.div
           style={{
             opacity: interstitialOpacity,
             y: interstitialY,
@@ -329,54 +327,52 @@ function HeroSection() {
           <div style={{ textAlign: 'center', maxWidth: 880 }}>
             <div
               style={{
-                fontFamily: "'Geist Mono', monospace",
+                fontFamily: "'DM Mono', monospace",
                 fontSize: 11,
                 letterSpacing: 2,
                 textTransform: 'uppercase',
-                color: 'rgba(248,244,237,0.45)',
+                color: 'rgba(244,239,228,0.65)',
                 marginBottom: 18,
               }}
             >
-              every. single. week.
+              Every. Single. Week.
             </div>
-            <h1
+            <h2
               style={{
-                fontFamily: "'Bricolage Grotesque', sans-serif",
+                ...DISPLAY,
                 fontSize: 'clamp(34px, 5.5vw, 64px)',
-                fontWeight: 400,
-                color: T.cream,
-                letterSpacing: '-1.5px',
+                color: T.sand,
                 lineHeight: 1.08,
                 margin: 0,
               }}
             >
-              we all suffer from{' '}
-              <span style={{ color: T.coral }}>coming up a free timeslot</span>.
-            </h1>
+              We all struggle to{' '}
+              <span style={{ color: T.marigold }}>find a free time</span>.
+            </h2>
             {/* The h1 carries the brand voice but no search signal — nobody
                 types "coming up a free timeslot" into Google. This subhead says
                 plainly what the product is, in the same layer so it animates
                 with the headline and stays genuinely visible to readers. */}
             <p
               style={{
-                fontFamily: "'Geist', sans-serif",
+                fontFamily: "'Jost', sans-serif",
                 fontSize: 'clamp(15px, 2vw, 19px)',
                 fontWeight: 300,
-                color: 'rgba(248,244,237,0.7)',
+                color: 'rgba(244,239,228,0.8)',
                 lineHeight: 1.5,
                 letterSpacing: '-0.2px',
                 maxWidth: 620,
                 margin: '22px auto 0',
               }}
             >
-              timetify is a free class schedule app for students — share your
+              Timetify is a free class schedule app for students. Share your
               timetable with friends and find a time everyone&apos;s actually free.
             </p>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* ── CHAT LAYER ── */}
-        <motion.div
+        <Motion.div
           style={{
             opacity: chatOpacity,
             y: chatY,
@@ -396,7 +392,7 @@ function HeroSection() {
               maxWidth: 420,
               background: T.paper,
               borderRadius: 24,
-              boxShadow: '0 8px 48px rgba(31,26,34,0.12)',
+              boxShadow: '0 8px 48px rgba(23,22,26,0.12)',
               border: `1px solid ${T.ink15}`,
               overflow: 'hidden',
             }}
@@ -418,7 +414,7 @@ function HeroSection() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontFamily: "'Bricolage Grotesque', sans-serif",
+                      fontFamily: "'Fraunces', Georgia, serif",
                       fontSize: 9,
                       fontWeight: 600,
                       color: T.ink,
@@ -430,8 +426,8 @@ function HeroSection() {
                 ))}
               </div>
               <div>
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
-                <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 10, color: T.ink40 }}>maya, alex, jayden, priya</div>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
+                <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 10, color: T.ink40 }}>maya, alex, jayden, priya</div>
               </div>
             </div>
 
@@ -450,7 +446,7 @@ function HeroSection() {
             >
               <AnimatePresence initial={false}>
                 {visibleChat.map((msg) => (
-                  <motion.div
+                  <Motion.div
                     key={msg.id}
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -458,17 +454,18 @@ function HeroSection() {
                     style={{ display: 'flex', flexDirection: 'column', alignItems: msg.mine ? 'flex-end' : 'flex-start' }}
                   >
                     {!msg.mine && (
-                      <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
+                      <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
                         {msg.author}
                       </div>
                     )}
                     <div
                       style={{
-                        background: msg.mine ? T.coral : T.ink08,
+                        background: msg.mine ? T.cobalt : '#fff',
+                        border: msg.mine ? 'none' : `1px solid ${T.ink15}`,
                         color: msg.mine ? '#fff' : T.ink,
                         borderRadius: msg.mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                         padding: '7px 12px',
-                        fontFamily: "'Geist', sans-serif",
+                        fontFamily: "'Jost', sans-serif",
                         fontSize: 13,
                         lineHeight: 1.45,
                         maxWidth: '80%',
@@ -476,22 +473,22 @@ function HeroSection() {
                     >
                       {msg.text}
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 ))}
 
               </AnimatePresence>
 
               {visibleChat.length === 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.ink40, fontFamily: "'Geist', sans-serif", fontSize: 13 }}>
-                  scroll down ↓
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: T.ink60, fontFamily: "'Jost', sans-serif", fontSize: 13 }}>
+                  Scroll down ↓
                 </div>
               )}
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* ── TIMETABLE + AGREEMENT LAYER ── */}
-        <motion.div
+        <Motion.div
           style={{
             opacity: tableOpacity,
             scaleY: tableScaleY,
@@ -508,17 +505,17 @@ function HeroSection() {
           }}
         >
           {/* wordmark */}
-          <motion.div style={{ opacity: wordmarkOpacity, y: wordmarkY, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <img src="/favicon.svg" width={36} height={36} alt="" style={{ borderRadius: 10 }} />
+          <Motion.div style={{ opacity: wordmarkOpacity, y: wordmarkY, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+            <LogoMark size={40} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontSize: 32, fontWeight: 400, color: T.ink, letterSpacing: '-1px', lineHeight: 1 }}>
+              <span style={{ fontFamily: "'Jost', sans-serif", fontSize: 30, fontWeight: 600, color: T.ink, lineHeight: 1 }}>
                 timetify
               </span>
-              <span style={{ fontFamily: "'Geist', sans-serif", fontSize: 13, color: T.ink60, letterSpacing: '-0.1px' }}>
-                stop the thread. find a time in seconds.
+              <span style={{ fontFamily: "'Jost', sans-serif", fontSize: 13, color: T.ink60, letterSpacing: '-0.1px' }}>
+                Stop the thread. Find a time in seconds.
               </span>
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* timetable + chatroom (side-by-side desktop, stacked mobile) */}
           <div
@@ -535,11 +532,11 @@ function HeroSection() {
               minHeight: 0,
             }}
           >
-            <motion.div style={{ flex: isMobile ? '0 0 auto' : '1 1 320px', minWidth: 0, opacity: timetableOpacity, y: timetableY }}>
+            <Motion.div style={{ flex: isMobile ? '0 0 auto' : '1 1 320px', minWidth: 0, opacity: timetableOpacity, y: timetableY }}>
               <TimetableView blockReveal={blockReveal} hangoutReveal={hangoutReveal} compact={isMobile} />
-            </motion.div>
+            </Motion.div>
 
-            <motion.div
+            <Motion.div
               style={{
                 opacity: myMsgOpacity,
                 y: myMsgY,
@@ -555,7 +552,7 @@ function HeroSection() {
                   background: T.paper,
                   borderRadius: 16,
                   border: `1px solid ${T.ink15}`,
-                  boxShadow: '0 8px 28px rgba(31,26,34,0.08)',
+                  boxShadow: '0 8px 28px rgba(23,22,26,0.08)',
                   overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
@@ -579,7 +576,7 @@ function HeroSection() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontFamily: "'Bricolage Grotesque', sans-serif",
+                          fontFamily: "'Fraunces', Georgia, serif",
                           fontSize: 8,
                           fontWeight: 600,
                           color: T.ink,
@@ -590,7 +587,7 @@ function HeroSection() {
                       </div>
                     ))}
                   </div>
-                  <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 12, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
+                  <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 12, fontWeight: 600, color: T.ink, lineHeight: 1.2 }}>the crew 🤙</div>
                 </div>
 
                 <div
@@ -607,11 +604,11 @@ function HeroSection() {
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                     <div
                       style={{
-                        background: T.coral,
+                        background: T.cobalt,
                         color: '#fff',
                         borderRadius: '16px 16px 4px 16px',
                         padding: '7px 12px',
-                        fontFamily: "'Geist', sans-serif",
+                        fontFamily: "'Jost', sans-serif",
                         fontSize: 12.5,
                         lineHeight: 1.45,
                         maxWidth: '85%',
@@ -624,63 +621,64 @@ function HeroSection() {
                   {/* agreement messages — same style as before-chat */}
                   <AnimatePresence initial={false}>
                     {visibleAgree.map((msg) => (
-                      <motion.div
+                      <Motion.div
                         key={msg.id}
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ type: 'spring', stiffness: 380, damping: 26 }}
                         style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
                       >
-                        <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
+                        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: T.ink40, letterSpacing: 0.5, marginBottom: 2, marginLeft: 2 }}>
                           {msg.author}
                         </div>
                         <div style={{
-                          background: T.ink08,
+                          background: '#fff',
+                          border: `1px solid ${T.ink15}`,
                           color: T.ink,
                           borderRadius: '16px 16px 16px 4px',
                           padding: '7px 12px',
-                          fontFamily: "'Geist', sans-serif",
+                          fontFamily: "'Jost', sans-serif",
                           fontSize: 12.5,
                           lineHeight: 1.45,
                           maxWidth: '85%',
                         }}>
                           {msg.text}
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     ))}
                   </AnimatePresence>
 
                   {progress >= 0.97 && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 0.15 }}
                       style={{
                         alignSelf: 'center',
                         marginTop: 20,
-                        background: T.lime,
+                        background: T.dueLt,
                         borderRadius: 99,
                         padding: '6px 16px',
-                        fontFamily: "'Geist', sans-serif",
-                        fontSize: 11,
+                        fontFamily: "'Jost', sans-serif",
+                        fontSize: 12,
                         fontWeight: 600,
-                        color: '#3F5E14',
+                        color: T.due,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
                       }}
                     >
-                      <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#3F5E14', display: 'inline-block' }} />
-                      all going
-                    </motion.div>
+                      <span style={{ width: 7, height: 7, borderRadius: '50%', background: T.due, display: 'inline-block' }} />
+                      Everyone&apos;s going
+                    </Motion.div>
                   )}
                   <div ref={chatEndRef} />
                 </div>
               </div>
-            </motion.div>
+            </Motion.div>
           </div>
-        </motion.div>
-      </motion.div>
+        </Motion.div>
+      </Motion.div>
     </div>
   );
 }
@@ -689,39 +687,34 @@ function HeroSection() {
 
 const features = [
   {
-    icon: '🗓️',
-    title: 'find a time, fast',
-    desc: "timetify looks at everyone's schedule and surfaces the slots that work. no more \"when are you free?\" threads.",
-    accent: T.coral,
-    accentBg: '#FFF0EB',
+    icon: <Lens size={22} />,
+    title: 'Find a time, fast',
+    desc: "Timetify looks at everyone's schedule and shows the times that work. No more \"when are you free?\" threads.",
+    accentBg: T.marigold,
   },
   {
-    icon: '📨',
-    title: 'send the invite',
-    desc: "create an event and invite friends in seconds. they get a notification, accept or decline, and you're done.",
-    accent: T.lilac,
-    accentBg: '#F2ECFA',
+    icon: <Marker kind="invite" size={20} color={T.ink} />,
+    title: 'Send the invite',
+    desc: "Create an event and invite friends in seconds. They get a notification, say yes or no, and you're done.",
+    accentBg: T.marigoldLt,
   },
   {
-    icon: '💬',
-    title: 'chat comes built in',
-    desc: 'every event gets a group chat. coordinate logistics, share the vibe, hype each other up — all in one place.',
-    accent: '#7A5BA0',
-    accentBg: '#F0EAFA',
+    icon: <Icon name="msg" size={22} color="#fff" stroke={2} />,
+    title: 'Chat comes built in',
+    desc: 'Every event gets a group chat. Sort out the details, share the plan and hype each other up, all in one place.',
+    accentBg: T.cobalt,
   },
   {
-    icon: '🟢',
-    title: "see who's free now",
-    desc: "a live dot next to friends' names shows when they're between classes or have a free block. spontaneous plans, easy.",
-    accent: '#3F5E14',
-    accentBg: '#F2FAE0',
+    icon: <Marker kind="class" size={18} color={T.friend} />,
+    title: "See who's free now",
+    desc: "A dot next to friends' names shows when they're between classes or have a free block. Spontaneous plans, easy.",
+    accentBg: T.cobaltLt,
   },
   {
-    icon: '📸',
-    title: 'snap your moments',
-    desc: 'share quick photo and video snaps with friends. they live in your class and friend groups — no algorithm, just your crew.',
-    accent: '#5A3A85',
-    accentBg: '#EFE8FA',
+    icon: <Icon name="cam" size={22} color="#fff" stroke={2} />,
+    title: 'Snap your moments',
+    desc: 'Share quick photo and video snaps with friends. They stay with your classes and friend groups. No algorithm, just your people.',
+    accentBg: T.ink,
   },
 ];
 
@@ -730,17 +723,17 @@ function FeatureCard({ feature, index }) {
   const inView = useInView(ref, { once: true, margin: '-60px' });
 
   return (
-    <motion.div
+    <Motion.div
       ref={ref}
       initial={{ opacity: 0, y: 28 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.55, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ boxShadow: '0 8px 32px rgba(31,26,34,0.1)', y: -2 }}
+      whileHover={{ boxShadow: '0 8px 32px rgba(23,22,26,0.1)', y: -2 }}
       style={{
-        background: T.paper,
-        borderRadius: 20,
+        background: '#fff',
+        borderRadius: 24,
         padding: '28px 28px',
-        border: `1px solid ${T.ink15}`,
+        boxShadow: '0 6px 20px rgba(23,22,26,0.10)',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
@@ -765,22 +758,20 @@ function FeatureCard({ feature, index }) {
       <div>
         <div
           style={{
-            fontFamily: "'Bricolage Grotesque', sans-serif",
-            fontSize: 20,
-            fontWeight: 500,
+            ...DISPLAY,
+            fontSize: 22,
             color: T.ink,
-            letterSpacing: '-0.3px',
             lineHeight: 1.2,
             marginBottom: 6,
           }}
         >
           {feature.title}
         </div>
-        <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 14, color: T.ink60, lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 14, color: T.ink60, lineHeight: 1.55, margin: 0 }}>
           {feature.desc}
         </p>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }
 
@@ -789,23 +780,23 @@ function MiniScheduleDemo() {
   const inView = useInView(ref, { once: true, margin: '-40px' });
 
   const friends = [
-    { name: 'maya', color: '#C8B0DF', free: true },
-    { name: 'alex', color: '#F4A28A', free: false },
-    { name: 'jayden', color: '#CDE6D2', free: true },
-    { name: 'priya', color: '#C9EE6F', free: true },
-    { name: 'sam', color: '#F6D9C1', free: false },
+    { name: 'Maya', free: true },
+    { name: 'Alex', free: false },
+    { name: 'Jayden', free: true },
+    { name: 'Priya', free: true },
+    { name: 'Sam', free: false },
   ];
 
   return (
-    <motion.div
+    <Motion.div
       ref={ref}
       initial={{ opacity: 0, y: 32 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       style={{
-        background: T.paper,
-        borderRadius: 20,
-        border: `1px solid ${T.ink15}`,
+        background: '#fff',
+        borderRadius: 24,
+        boxShadow: '0 6px 20px rgba(23,22,26,0.10)',
         padding: 24,
         maxWidth: 360,
         margin: '0 auto',
@@ -813,19 +804,19 @@ function MiniScheduleDemo() {
     >
       <div
         style={{
-          fontFamily: "'Geist Mono', monospace",
+          fontFamily: "'DM Mono', monospace",
           fontSize: 10,
           letterSpacing: 1.2,
-          color: T.ink40,
+          color: T.ink60,
           textTransform: 'uppercase',
           marginBottom: 14,
         }}
       >
-        free right now
+        Free right now
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {friends.map((f, i) => (
-          <motion.div
+          <Motion.div
             key={f.name}
             initial={{ opacity: 0, x: -10 }}
             animate={inView ? { opacity: 1, x: 0 } : {}}
@@ -838,11 +829,11 @@ function MiniScheduleDemo() {
                   width: 36,
                   height: 36,
                   borderRadius: '50%',
-                  background: f.color,
+                  background: T.friend,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
+                  fontFamily: "'Fraunces', Georgia, serif",
                   fontSize: 14,
                   fontWeight: 600,
                   color: T.ink,
@@ -851,7 +842,7 @@ function MiniScheduleDemo() {
                 {f.name[0]}
               </div>
               {f.free && (
-                <motion.div
+                <Motion.div
                   animate={{ scale: [1, 1.2, 1] }}
                   transition={{ repeat: Infinity, duration: 2, delay: i * 0.3 }}
                   style={{
@@ -861,39 +852,39 @@ function MiniScheduleDemo() {
                     width: 10,
                     height: 10,
                     borderRadius: '50%',
-                    background: T.lime,
-                    border: `2px solid ${T.paper}`,
+                    background: T.marigold,
+                    border: '2px solid #fff',
                   }}
                 />
               )}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink, lineHeight: 1.2 }}>
+              <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 14, fontWeight: 500, color: T.ink, lineHeight: 1.2 }}>
                 {f.name}
               </div>
-              <div style={{ fontFamily: "'Geist', sans-serif", fontSize: 11, color: f.free ? '#3F5E14' : T.ink40 }}>
-                {f.free ? 'free until 3pm' : 'in class'}
+              <div style={{ fontFamily: "'Jost', sans-serif", fontSize: 12, color: T.ink60 }}>
+                {f.free ? 'Free until 15:00' : 'In class'}
               </div>
             </div>
             {f.free && (
               <div
                 style={{
-                  background: '#F2FAE0',
+                  background: T.marigoldLt,
                   borderRadius: 99,
                   padding: '3px 10px',
-                  fontFamily: "'Geist', sans-serif",
-                  fontSize: 11,
-                  color: '#3F5E14',
-                  fontWeight: 500,
+                  fontFamily: "'Jost', sans-serif",
+                  fontSize: 12,
+                  color: T.marigoldDk,
+                  fontWeight: 600,
                 }}
               >
-                free
+                Free
               </div>
             )}
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
-    </motion.div>
+    </Motion.div>
   );
 }
 
@@ -904,7 +895,7 @@ function FeaturesSection() {
   return (
     <section style={{ background: T.cream, padding: '100px 24px 120px' }}>
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
-        <motion.div
+        <Motion.div
           ref={headRef}
           initial={{ opacity: 0, y: 24 }}
           animate={headInView ? { opacity: 1, y: 0 } : {}}
@@ -914,36 +905,34 @@ function FeaturesSection() {
           <div
             style={{
               display: 'inline-block',
-              background: '#FFF0EB',
+              background: T.cobaltLt,
               borderRadius: 99,
               padding: '4px 14px',
-              fontFamily: "'Geist Mono', monospace",
-              fontSize: 10,
+              fontFamily: "'DM Mono', monospace",
+              fontSize: 11,
               letterSpacing: 1.2,
-              color: T.coral,
+              color: T.cobalt,
               textTransform: 'uppercase',
               marginBottom: 16,
             }}
           >
-            what timetify does
+            What Timetify does
           </div>
           <h2
             style={{
-              fontFamily: "'Bricolage Grotesque', sans-serif",
+              ...DISPLAY,
               fontSize: 'clamp(32px, 5vw, 52px)',
-              fontWeight: 400,
               color: T.ink,
-              letterSpacing: '-1.5px',
               lineHeight: 1.1,
               margin: '0 0 16px',
             }}
           >
-            scheduling, without the chaos
+            Scheduling, without the chaos
           </h2>
-          <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 17, color: T.ink60, lineHeight: 1.55, maxWidth: 500, margin: '0 auto' }}>
-            timetify connects your schedule with your friends' — so you spend less time coordinating and more time actually hanging out.
+          <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 17, color: T.ink60, lineHeight: 1.55, maxWidth: 500, margin: '0 auto' }}>
+            Timetify puts your schedule next to your friends&apos;, so you spend less time coordinating and more time actually hanging out.
           </p>
-        </motion.div>
+        </Motion.div>
 
         <div
           style={{
@@ -967,7 +956,7 @@ function FeaturesSection() {
           }}
         >
           <div>
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
@@ -978,29 +967,27 @@ function FeaturesSection() {
                   width: 10,
                   height: 10,
                   borderRadius: '50%',
-                  background: T.lime,
+                  background: T.marigold,
                   marginBottom: 16,
-                  boxShadow: '0 0 0 4px rgba(201,238,111,0.25)',
+                  boxShadow: '0 0 0 4px rgba(255,182,39,0.3)',
                 }}
               />
               <h3
                 style={{
-                  fontFamily: "'Bricolage Grotesque', sans-serif",
+                  ...DISPLAY,
                   fontSize: 'clamp(24px, 3.5vw, 36px)',
-                  fontWeight: 400,
                   color: T.ink,
-                  letterSpacing: '-0.8px',
                   lineHeight: 1.15,
                   margin: '0 0 14px',
                 }}
               >
-                know when your people are free
+                Know when your people are free
               </h3>
-              <p style={{ fontFamily: "'Geist', sans-serif", fontSize: 15, color: T.ink60, lineHeight: 1.6, margin: 0 }}>
-                a live green dot shows up when friends have a gap in their schedule.
-                no more "you free?" texts — just see it, and make plans.
+              <p style={{ fontFamily: "'Jost', sans-serif", fontSize: 15, color: T.ink60, lineHeight: 1.6, margin: 0 }}>
+                A dot shows up when friends have a gap in their schedule.
+                No more &ldquo;you free?&rdquo; texts. Just see it, and make plans.
               </p>
-            </motion.div>
+            </Motion.div>
           </div>
           <MiniScheduleDemo />
         </div>
@@ -1019,7 +1006,7 @@ function CtaSection() {
     <section
       style={{
         padding: '120px 24px',
-        background: T.coral,
+        background: T.cobalt,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -1028,10 +1015,8 @@ function CtaSection() {
         overflow: 'hidden',
       }}
     >
-      <div style={{ position: 'absolute', top: '-10%', right: '-8%', width: 320, height: 320, borderRadius: '60% 40% 55% 45%', background: '#fff', opacity: 0.06, filter: 'blur(48px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '-12%', left: '-5%', width: 280, height: 280, borderRadius: '45% 55% 60% 40%', background: '#fff', opacity: 0.05, filter: 'blur(40px)', pointerEvents: 'none' }} />
 
-      <motion.div
+      <Motion.div
         ref={ref}
         initial={{ opacity: 0, y: 24 }}
         animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -1040,57 +1025,74 @@ function CtaSection() {
       >
         <h2
           style={{
-            fontFamily: "'Bricolage Grotesque', sans-serif",
+            ...DISPLAY,
             fontSize: 'clamp(2rem, 5vw, 3.5rem)',
-            fontWeight: 400,
-            color: '#fff',
-            letterSpacing: '-1.5px',
+            color: T.sand,
             marginBottom: 20,
           }}
         >
-          ready to stop the thread?
+          Ready to stop the thread?
         </h2>
-        <p style={{ fontFamily: "'Geist', sans-serif", fontSize: '1.1rem', color: 'rgba(255,255,255,0.85)', marginBottom: 48, maxWidth: 480, margin: '0 auto 48px' }}>
-          join students and actually coordinate. no more "what time?" group chats.
+        <p style={{ fontFamily: "'Jost', sans-serif", fontSize: '1.1rem', color: 'rgba(244,239,228,0.85)', maxWidth: 480, margin: '0 auto 48px' }}>
+          Join other students and actually make plans. No more &ldquo;what time?&rdquo; group chats.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'center' }}>
-          <a href="/register" style={{ textDecoration: 'none' }}>
-            <button
-              style={{
-                background: '#fff',
-                color: T.coral,
-                border: 'none',
-                borderRadius: 999,
-                padding: '12px 28px',
-                fontFamily: "'Geist', sans-serif",
-                fontSize: 15,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              sign up free
-            </button>
+          <a href="/register" className="min-h-[52px] px-7 rounded-full bg-sand text-cobalt text-[15px] font-semibold inline-flex items-center hover:bg-white">
+            Sign up free
           </a>
-          <a href="/login" style={{ textDecoration: 'none' }}>
-            <button
-              style={{
-                background: 'transparent',
-                color: '#fff',
-                border: '2px solid rgba(255,255,255,0.7)',
-                borderRadius: 999,
-                padding: '12px 28px',
-                fontFamily: "'Geist', sans-serif",
-                fontSize: 15,
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              log in
-            </button>
+          <a href="/login" className="min-h-[52px] px-7 rounded-full border-2 border-sand/80 text-sand text-[15px] font-semibold inline-flex items-center hover:bg-white/10">
+            Sign in
           </a>
         </div>
-      </motion.div>
+      </Motion.div>
+    </section>
+  );
+}
+
+// ─── SIGNATURE PANEL ─────────────────────────────────────────────────────────
+// The first screen: cobalt, sand type, the line the brand is built on. Two
+// weeks drawn as columns, with the hours they share in marigold + the lens.
+
+function OverlapArt() {
+  const col = (x, blocks) => blocks.map(([y, h, fill], i) => (
+    <rect key={`${x}-${i}`} x={x} y={y} width={64} height={h} rx={14} fill={fill} />
+  ));
+  return (
+    <svg viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Two timetables side by side, with the time both are free highlighted">
+      <rect x="0" y="0" width="300" height="300" rx="36" fill="rgba(244,239,228,0.08)" />
+      {col(40, [[34, 70, COURSE_COLORS[0].bg], [168, 56, COURSE_COLORS[3].bg], [236, 36, COURSE_COLORS[0].bg]])}
+      {col(196, [[34, 44, T.friend], [90, 40, T.friend], [184, 88, T.friend]])}
+      <rect x="28" y="116" width="244" height="42" rx="21" fill={T.marigold} />
+      <g transform="translate(133 120) scale(2.4)"><path d="M7 1A8 8 0 0 1 7 13A8 8 0 0 1 7 1Z" fill={T.ink} /></g>
+    </svg>
+  );
+}
+
+function SignaturePanel() {
+  return (
+    <section className="bg-cobalt text-sand px-6 md:px-10 pt-14 pb-16 md:pt-20 md:pb-24 overflow-hidden">
+      <div className="max-w-[1080px] mx-auto flex flex-wrap items-center gap-10 md:gap-16">
+        <div className="flex-[1_1_420px] min-w-0 flex flex-col gap-6">
+          <span className="font-mono text-xs tracking-[0.08em] uppercase text-sand/70">Free for students</span>
+          <h1 className="t-display m-0 text-[48px] sm:text-[64px] md:text-[80px] leading-[0.95]">Where your weeks overlap.</h1>
+          <p className="m-0 text-lg md:text-xl text-sand/85 max-w-[34rem] leading-relaxed">
+            Timetify is a free class schedule app. Share your timetable with friends and
+            see the times you&apos;re all actually free.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <a href="/register" className="min-h-[52px] px-7 rounded-full bg-sand text-cobalt text-base font-semibold inline-flex items-center hover:bg-white">
+              Sign up free
+            </a>
+            <a href="/login" className="min-h-[52px] px-7 rounded-full border-2 border-sand/80 text-sand text-base font-semibold inline-flex items-center hover:bg-white/10">
+              Sign in
+            </a>
+          </div>
+        </div>
+        <div className="flex-[1_1_280px] max-w-[380px] aspect-square mx-auto">
+          <OverlapArt />
+        </div>
+      </div>
     </section>
   );
 }
@@ -1099,7 +1101,8 @@ function CtaSection() {
 
 export default function Landing() {
   return (
-    <div style={{ fontFamily: "'Geist', sans-serif", background: T.cream, color: T.ink }}>
+    <div style={{ fontFamily: "'Jost', sans-serif", background: T.cream, color: T.ink }}>
+      <SignaturePanel />
       <HeroSection />
       <FeaturesSection />
       <CtaSection />

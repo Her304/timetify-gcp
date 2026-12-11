@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { T, FF, MonoLabel } from "@/components/shared/brand";
+import { T } from "@/components/shared/brand";
 import SnapCaptureModal from "@/components/snap/SnapCaptureModal";
 import SnapViewerModal from "@/components/snap/SnapViewerModal";
 import GroupCreateModal from "@/components/chat/GroupCreateModal";
@@ -244,25 +244,15 @@ export const Feed = ({
   return (
     <>
       {connectToast && (
-        <div
-          className="fixed top-4 right-4 px-5 py-3 rounded-full shadow-xl z-50 text-sm font-semibold"
-          style={{ background: T.coral, color: "#fff" }}
-        >
-          friend request sent!
+        <div role="status" className="fixed top-4 right-4 px-5 py-3 rounded-full shadow-float z-50 text-[15px] font-semibold bg-cobalt text-white">
+          Friend request sent
         </div>
       )}
 
       <div className="flex flex-col gap-6 pb-24">
-        <div className="flex items-end justify-between flex-wrap gap-3">
-          <div>
-            <h1
-              className="text-5xl md:text-6xl text-ink leading-none"
-              style={{ fontFamily: FF.serif, letterSpacing: -1.4 }}
-            >
-              your feed
-            </h1>
-          </div>
-          <MonoLabel fs={13} ls={1.6}>{todayLabel()}</MonoLabel>
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-xs tracking-[0.06em] uppercase text-ink-60">{todayLabel()}</span>
+          <h1 className="t-display m-0 text-[40px] md:text-[48px] leading-none">Feed</h1>
         </div>
 
         <PeopleSearch
@@ -281,22 +271,13 @@ export const Feed = ({
         {!searching && (
           <>
             <div className="flex items-center gap-2 flex-wrap">
-              <FilterChip value="today" label="today" dot={T.lime} active={filter === "today"} onSelect={setFilter} />
-              <FilterChip value="my_classes" label="my classes" dot={T.coral} active={filter === "my_classes"} onSelect={setFilter} />
-              <FilterChip value="friends" label="friends" dot={T.lilac} active={filter === "friends"} onSelect={setFilter} />
+              <FilterChip value="today" label="Today" dot={T.marigold} active={filter === "today"} onSelect={setFilter} />
+              <FilterChip value="my_classes" label="My classes" dot={T.cobalt} active={filter === "my_classes"} onSelect={setFilter} />
+              <FilterChip value="friends" label="Friends" dot={T.friend} active={filter === "friends"} onSelect={setFilter} />
               {liveCount > 0 && (
-                <span
-                  className="inline-flex flex-col items-center justify-center w-11 h-11 rounded-full ml-auto"
-                  style={{
-                    background: "#F6D9C1",
-                    color: T.coralDk,
-                    fontFamily: FF.mono,
-                    letterSpacing: 0.4,
-                    lineHeight: 1,
-                  }}
-                >
-                  <span className="text-sm font-semibold">{liveCount}</span>
-                  <span className="text-[10px] opacity-70 mt-0.5">on</span>
+                <span className="ml-auto min-h-[40px] px-3.5 rounded-full bg-cobalt-light text-cobalt text-[15px] font-semibold inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cobalt" aria-hidden="true" />
+                  {liveCount} snapping now
                 </span>
               )}
             </div>
@@ -320,13 +301,13 @@ export const Feed = ({
             <div className="flex items-center gap-2 md:hidden">
               <FilterChip
                 value="messages"
-                label="messages"
+                label="Messages"
                 active={chatTab === "messages"}
                 onSelect={setChatTab}
               />
               <FilterChip
                 value="groups"
-                label="group chat"
+                label="Group chats"
                 active={chatTab === "groups"}
                 onSelect={setChatTab}
               />

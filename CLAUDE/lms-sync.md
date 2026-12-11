@@ -38,7 +38,7 @@
 
 ## Official exam schedule (`main/exam_schedule.py`, "find my exam schedule")
 
-- The panel's start screen offers **record my courses** or **find my exam schedule** (school → campus → courses → results → review).
+- The panel's start screen offers **Record my courses** or **Find my exam schedule** (school → campus → courses → results → review).
 - Laurier publishes `students.wlu.ca/academics/exams/assets/resources/{campus}{term}E.txt` (campus `waterloo|brantford|milton`, term = the D2L code suffix `YYYY01|05|09`), an HTML `<table id="examSchedule">` fragment the schedule page loads with JS. **Both the page and the file are behind Laurier SSO**: a server gets a 302 to `idp.wlu.ca`. So the extension reads it in the student's browser and posts the text to `POST /api/exam-schedule/lookup/`; the server parses and matches, it never fetches.
 - **How the extension reads it:** the panel saves the request (`pendingExamLookup`) and sends **the student's own D2L tab** to the `.txt` file. `exams.js` (content script on `/academics/exams/assets/resources/*` and `/404/*`) copies `document.body.innerText`, sends it to the worker → `/api/exam-schedule/lookup/`, stores `examResults`, and `location.replace`s back to MyLearningSpace, where the panel reopens on the results. A visible top-level visit is the only reliable read we found:
   - a script `fetch` can't follow the SSO redirect once the session lapses (cross-origin → "Failed to fetch"; the schedule page's own table fails the same way);

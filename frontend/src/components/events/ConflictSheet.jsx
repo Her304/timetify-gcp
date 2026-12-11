@@ -1,26 +1,40 @@
-import { T, FF, Icon, MonoLabel } from "@/components/shared/brand";
+import { Icon } from "@/components/shared/brand";
+import Sheet from "@/components/shared/Sheet";
+import { btnClass } from "@/components/shared/ui";
 
-// Renders one human-readable line per clashing block.
-const conflictLine = (c, currentUserId) => {
-  const who = c.user_id === currentUserId ? "you" : c.username;
+const hm = (t) => String(t || "").slice(0, 5);
+
+// One clashing block: who, what, when.
+function ConflictRow({ c, currentUserId }) {
+  const who = c.user_id === currentUserId ? "You" : c.username;
   const what = c.kind === "course" ? c.course_id : `“${c.event_name}”`;
-  return `${who} · ${what} · ${c.day} ${c.start_time}–${c.end_time}`;
-};
+  return (
+    <li className="flex items-center gap-3 min-h-[48px] px-3.5 py-2 rounded-2xl bg-white border border-exam/30">
+      <span className="w-8 h-8 rounded-full bg-exam-light text-exam inline-flex items-center justify-center shrink-0" aria-hidden="true">
+        <Icon name={c.kind === "course" ? "file" : "calendar"} size={16} stroke={2} />
+      </span>
+      <span className="min-w-0 flex flex-col">
+        <span className="text-[15px] font-semibold truncate">{what}</span>
+        <span className="text-[13px] text-ink-60">
+          {who} · {c.day} <span className="font-mono">{hm(c.start_time)}–{hm(c.end_time)}</span>
+        </span>
+      </span>
+    </li>
+  );
+}
 
 /**
- * Conflict resolution sheet shown when a new/accepted event clashes with an
- * existing class or event.
+ * Shown when a new or accepted event clashes with an existing class or event.
  *
  * Variants:
- *   "creator" — the creator's OWN schedule clashes. Offers skip / keep both /
- *               change timing.
- *   "self"    — an invitee accepting, or a requester asking to join, has a
- *               clash. Offers skip / keep both / decline (or cancel).
- *   "host"    — an invitee the creator picked has a clash; the creator can't
- *               decide for them. Offers let-them-decide / change timing / delete.
+ *   "creator" — the creator's own schedule clashes. Skip / keep both / change time.
+ *   "self"    — an invitee accepting (or a requester asking to join) has a
+ *               clash. Skip / keep both / decline (or cancel).
+ *   "host"    — someone the creator invited is busy; the creator can't decide
+ *               for them. Invite anyway / change time / don't create.
  *
- * Handlers are wired by the caller; only the buttons whose handler is provided
- * render. onSkip/onKeepBoth resolve with the matching conflict_resolution.
+ * Only the buttons whose handler is passed render. onSkip/onKeepBoth resolve
+ * with the matching conflict_resolution.
  */
 export default function ConflictSheet({
   variant = "self",
@@ -33,143 +47,37 @@ export default function ConflictSheet({
   onLetDecide,
   onDelete,
   onDecline,
-  declineLabel = "decline",
+  declineLabel = "Decline",
   onClose,
 }) {
   const heading =
-    variant === "host" ? "someone you invited is busy"
-    : variant === "creator" ? "this clashes with your schedule"
-    : "you have a time conflict";
+    variant === "host" ? "Someone you invited is busy"
+    : variant === "creator" ? "This clashes with your schedule"
+    : "You have a time clash";
 
   const blurb =
     variant === "host"
-      ? "they can’t pick for themselves yet — invite anyway and let them decide, or change the time."
+      ? "They'll choose for themselves when they reply. Invite them anyway, or pick another time."
       : variant === "self"
-      ? "skip the clashing block so only this event shows, or keep both on your schedule."
-      : "skip the clashing block so only this event shows on that day, or keep both.";
-
-  const btnBase =
-    "w-full px-4 py-3 rounded-2xl text-sm font-semibold lowercase disabled:opacity-40 transition-colors text-left";
+      ? "Skip the clashing block so only this event shows, or keep both on your schedule."
+      : "Skip the clashing block so only this event shows that day, or keep both.";
 
   return (
-    <div
-      className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4"
-      onClick={(e) => { e.stopPropagation(); onClose && onClose(); }}
-    >
-      <div
-        className="w-full max-w-md rounded-3xl overflow-hidden flex flex-col"
-        style={{ background: T.ink, color: "#fff", maxHeight: "90vh" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* header */}
-        <div className="flex items-start justify-between px-5 py-4 border-b" style={{ borderColor: "rgba(255,255,255,.08)" }}>
-          <div className="min-w-0 pr-2">
-            <MonoLabel color="rgba(255,255,255,.55)" fs={10}>time conflict</MonoLabel>
-            <h2 className="text-xl leading-tight mt-1" style={{ fontFamily: FF.serif, letterSpacing: -0.4 }}>
-              {heading}
-            </h2>
-          </div>
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="w-8 h-8 rounded-full grid place-items-center flex-shrink-0"
-              style={{ background: "rgba(255,255,255,.12)" }}
-              aria-label="close"
-            >
-              <Icon name="x" size={14} color="#fff" />
-            </button>
-          )}
-        </div>
-
-        {/* body */}
-        <div className="px-5 py-4 flex flex-col gap-3 overflow-y-auto">
-          <p className="text-[12px] lowercase" style={{ color: "rgba(255,255,255,.65)", fontFamily: FF.sans }}>
-            {blurb}
-          </p>
-          <div className="flex flex-col gap-1.5">
-            {conflicts.map((c, i) => (
-              <div
-                key={`${c.kind}-${c.user_id}-${i}`}
-                className="flex items-center gap-2 px-3 py-2 rounded-2xl text-[12px] lowercase"
-                style={{
-                  background: "rgba(237,106,74,.14)",
-                  border: `1px solid ${T.coral}`,
-                  color: "#fff",
-                  fontFamily: FF.mono,
-                  letterSpacing: 0.3,
-                }}
-              >
-                <Icon name={c.kind === "course" ? "file" : "calendar"} size={13} color={T.coral} />
-                <span className="truncate">{conflictLine(c, currentUserId)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* footer — action stack */}
-        <div className="px-5 py-4 border-t flex flex-col gap-2" style={{ borderColor: "rgba(255,255,255,.08)" }}>
-          {onSkip && (
-            <button
-              onClick={onSkip}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: T.coral, color: "#fff" }}
-            >
-              skip the clashing block →
-            </button>
-          )}
-          {onKeepBoth && (
-            <button
-              onClick={onKeepBoth}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: "rgba(255,255,255,.10)", color: "#fff", border: "1px solid rgba(255,255,255,.18)" }}
-            >
-              keep both on my schedule
-            </button>
-          )}
-          {onLetDecide && (
-            <button
-              onClick={onLetDecide}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: T.coral, color: "#fff" }}
-            >
-              invite anyway · let them decide →
-            </button>
-          )}
-          {onChangeTiming && (
-            <button
-              onClick={onChangeTiming}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: "rgba(255,255,255,.10)", color: "#fff", border: "1px solid rgba(255,255,255,.18)" }}
-            >
-              change the timing
-            </button>
-          )}
-          {onDecline && (
-            <button
-              onClick={onDecline}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: "transparent", color: "rgba(255,255,255,.7)", border: "1px solid rgba(255,255,255,.16)" }}
-            >
-              {declineLabel}
-            </button>
-          )}
-          {onDelete && (
-            <button
-              onClick={onDelete}
-              disabled={busy}
-              className={btnBase}
-              style={{ background: "transparent", color: T.coral, border: `1px solid ${T.coral}` }}
-            >
-              don’t create the event
-            </button>
-          )}
-        </div>
+    <Sheet eyebrow="Time clash" title={heading} onClose={onClose || (() => {})} size="sm" zIndex={60}>
+      <p className="m-0 text-[15px] text-ink-60">{blurb}</p>
+      <ul className="m-0 mt-3 p-0 list-none flex flex-col gap-2">
+        {conflicts.map((c, i) => (
+          <ConflictRow key={`${c.kind}-${c.user_id}-${i}`} c={c} currentUserId={currentUserId} />
+        ))}
+      </ul>
+      <div className="flex flex-col gap-2 mt-5">
+        {onSkip && <button type="button" onClick={onSkip} disabled={busy} className={btnClass("primary", "w-full")}>Skip the clashing block</button>}
+        {onLetDecide && <button type="button" onClick={onLetDecide} disabled={busy} className={btnClass("primary", "w-full")}>Invite anyway</button>}
+        {onKeepBoth && <button type="button" onClick={onKeepBoth} disabled={busy} className={btnClass("outline", "w-full")}>Keep both</button>}
+        {onChangeTiming && <button type="button" onClick={onChangeTiming} disabled={busy} className={btnClass("outline", "w-full")}>Change the time</button>}
+        {onDecline && <button type="button" onClick={onDecline} disabled={busy} className={btnClass("quiet", "w-full")}>{declineLabel}</button>}
+        {onDelete && <button type="button" onClick={onDelete} disabled={busy} className={btnClass("danger-outline", "w-full")}>Don't create the event</button>}
       </div>
-    </div>
+    </Sheet>
   );
 }

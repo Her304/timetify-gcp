@@ -48,7 +48,7 @@ export const DropdownAccountButton = () => {
                     <Dropdown.Separator />
 
                     <Dropdown.Section selectionMode="single" selectedKeys={selectedAccount} onSelectionChange={setSelectedAccount}>
-                        <Dropdown.SectionHeader className="px-4 pt-1.5 pb-0.5 text-xs font-semibold text-brand-secondary">
+                        <Dropdown.SectionHeader className="px-4 pt-1.5 pb-0.5 text-xs font-semibold text-cobalt">
                             Switch Account
                         </Dropdown.SectionHeader>
 

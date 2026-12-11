@@ -1,46 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { AppMark, T, FF, Icon, ProfileAvatar } from "@/components/shared/brand";
+import { Icon, Wordmark } from "@/components/shared/brand";
 import { authenticatedFetch } from "@/utils/api";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { NavIcon } from "./nav-icons";
+import { NAV_ITEMS, activeNavKey, notificationCount } from "./nav-items";
+import { BellButton, CountBadge } from "./nav-buttons";
 import AddMenu from "./AddMenu";
 
-const NavItem = ({ active, href, icon, label, badge, tourId }) => (
+// One tab in the white floating pill. Active = sand chip, bold ink; inactive =
+// muted ink. Feed carries the unread-chat count when you're elsewhere.
+const NavItem = ({ item, active, badge }) => (
   <a
-    href={href}
-    data-tour={tourId}
-    className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
-      active ? "bg-ink text-cream" : "text-ink-60 hover:text-ink"
+    href={item.href}
+    data-tour={item.tour}
+    aria-current={active ? "page" : undefined}
+    className={`relative inline-flex items-center gap-2 min-h-[48px] px-[18px] rounded-full text-[15px] whitespace-nowrap transition-colors ${
+      active ? "bg-chip text-ink font-bold" : "text-ink-60 font-medium hover:text-ink"
     }`}
-    style={{ fontFamily: FF.sans, letterSpacing: -0.1 }}
   >
-    <NavIcon name={icon} size={18} />
-    <span className="lowercase">{label}</span>
-    {badge > 0 && (
-      <span
-        className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold leading-none"
-        style={{
-          background: T.coral,
-          color: "#fff",
-          fontFamily: FF.mono,
-          letterSpacing: 0.2,
-        }}
-      >
-        {badge > 9 ? "9+" : badge}
-      </span>
-    )}
+    <NavIcon name={item.icon} size={20} active={active} />
+    {item.label}
+    {badge > 0 && <CountBadge count={badge} />}
   </a>
 );
 
-export const HeaderNavApp = ({ currentUser, onLogout, onRespondToRequest, onRespondToEventInvite, onAddClass, onAddEvent, unreadChatCount = 0 }) => {
+export const HeaderNavApp = ({ currentUser, onRespondToRequest, onRespondToEventInvite, onAddClass, onAddEvent, unreadChatCount = 0 }) => {
   const location = useLocation();
-  const path = location.pathname;
-
-  const isSchedule = path === "/";
-  const isFeed = path === "/feed";
-
-  const avatarLetter = (currentUser?.username?.[0] || currentUser?.email?.[0] || "U").toLowerCase();
+  const activeKey = activeNavKey(location.pathname);
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [notifications, setNotifications] = useState(null);
@@ -81,100 +68,39 @@ export const HeaderNavApp = ({ currentUser, onLogout, onRespondToRequest, onResp
     return result;
   };
 
-  // Bell badge counts actionable items the user can still act on:
-  // friend requests + unseen snaps + pending event/study invites + reports
-  // against me that are still appealable. Filed-report status updates are
-  // passive (read-only summary).
-  const actionableReports =
-    (notifications?.reports_received || []).filter((r) => r.can_appeal).length;
-    
-  const recentInviteResponses = (notifications?.event_invite_responses || []).filter((r) => {
-    if (!r.responded_at) return false;
-    const diffDays = (Date.now() - new Date(r.responded_at).getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays <= 7;
-  }).length;
-
-  const unreadCount =
-    (notifications?.friend_requests?.length ?? 0) +
-    (notifications?.new_snaps?.length ?? 0) +
-    (notifications?.event_invites?.length ?? 0) +
-    (notifications?.event_join_requests?.length ?? 0) +
-    (notifications?.study_invites?.length ?? 0) +
-    actionableReports +
-    recentInviteResponses;
+  const unreadCount = notificationCount(notifications);
 
   return (
-    <div className="hidden md:flex items-center gap-4 bg-cream border-b border-ink-8 px-6 h-16 flex-shrink-0 sticky top-0 z-30">
-      {/* Logo */}
-      <a href="/" className="flex items-center gap-2 flex-shrink-0">
-        <AppMark size={32} />
-        <span className="text-2xl text-ink leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.6 }}>
-          timetify
-        </span>
+    <header className="hidden md:flex flex-wrap items-center justify-between gap-x-5 gap-y-3 bg-cream px-8 py-4 flex-shrink-0 sticky top-0 z-30">
+      <a href="/" aria-label="Timetify home" className="inline-flex items-center flex-shrink-0">
+        <Wordmark withMark size={24} />
       </a>
 
-      {/* Primary nav */}
-      <nav className="flex items-center gap-1 ml-4">
-        <NavItem
-          active={isFeed}
-          href="/feed"
-          icon="feed"
-          label="feed"
-          badge={isFeed ? 0 : unreadChatCount}
-          tourId="feed"
-        />
-        <NavItem active={isSchedule} href="/" icon="schedule" label="schedule" tourId="schedule" />
+      <nav
+        aria-label="Main"
+        className="flex gap-1 p-[5px] rounded-full bg-white border border-[#EAE3D5] shadow-float"
+      >
+        {NAV_ITEMS.map((item) => (
+          <NavItem
+            key={item.key}
+            item={item}
+            active={activeKey === item.key}
+            badge={item.key === "feed" && activeKey !== "feed" ? unreadChatCount : 0}
+          />
+        ))}
       </nav>
 
-      {/* Right cluster */}
-      <div className="flex items-center gap-3 flex-shrink-0 ml-auto">
-        {/* "+" add menu */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setAddMenuOpen((v) => !v)}
-            data-tour="add"
-            className="w-10 h-10 rounded-full flex items-center justify-center transition-opacity hover:opacity-90"
-            style={{ background: T.coral }}
-            aria-label="add"
-            aria-expanded={addMenuOpen}
-          >
-            <Icon name="plus" size={20} color="#fff" />
-          </button>
-          {addMenuOpen && (
-            <AddMenu
-              variant="popover"
-              onClose={() => setAddMenuOpen(false)}
-              onAddClass={onAddClass}
-              onAddEvent={onAddEvent}
-            />
-          )}
-        </div>
-
-        {/* Bell + panel */}
+      <div className="flex items-center gap-2.5 flex-shrink-0">
         <div className="relative" ref={bellRef}>
-          <button
-            type="button"
+          <BellButton
+            count={unreadCount}
+            expanded={panelOpen}
             onClick={() => {
               const next = !panelOpen;
               setPanelOpen(next);
               if (next) fetchNotifications();
             }}
-            data-tour="bell"
-            className="w-10 h-10 rounded-full bg-white border border-ink-15 flex items-center justify-center hover:bg-ink-8 transition-colors"
-            aria-label="notifications"
-          >
-            <Icon name="bell" size={18} color={T.ink} />
-          </button>
-          {/* Unread badge */}
-          {unreadCount > 0 && (
-            <span
-              className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white pointer-events-none"
-              style={{ background: T.coral, fontFamily: FF.mono }}
-            >
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
+          />
           {panelOpen && (
             <NotificationsPanel
               notifications={notifications}
@@ -188,27 +114,29 @@ export const HeaderNavApp = ({ currentUser, onLogout, onRespondToRequest, onResp
           )}
         </div>
 
-        <a href="/profile" data-tour="profile" className="hover:opacity-90 transition-opacity">
-          <ProfileAvatar
-            profilePictureUrl={currentUser?.profile_picture_url}
-            name={avatarLetter}
-            bg={T.lilac}
-            fg={T.ink}
-            size={40}
-          />
-        </a>
-        {onLogout && (
+        {/* Primary action. Opens the add menu (course or event). */}
+        <div className="relative">
           <button
             type="button"
-            onClick={onLogout}
-            className="h-10 pl-3 pr-4 rounded-full flex items-center gap-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap lowercase"
-            style={{ background: T.coral, fontFamily: FF.sans }}
+            onClick={() => setAddMenuOpen((v) => !v)}
+            data-tour="add"
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
+            className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full bg-cobalt text-white text-[15px] font-bold shadow-[0_10px_24px_rgba(30,72,184,0.30)] transition-colors hover:bg-cobalt-dark"
           >
-            <Icon name="logout" size={16} color="#fff" />
-            log out
+            <Icon name="plus" size={20} color="currentColor" stroke={2} />
+            Add
           </button>
-        )}
+          {addMenuOpen && (
+            <AddMenu
+              variant="popover"
+              onClose={() => setAddMenuOpen(false)}
+              onAddClass={onAddClass}
+              onAddEvent={onAddEvent}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </header>
   );
 };

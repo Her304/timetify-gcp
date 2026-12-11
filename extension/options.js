@@ -11,12 +11,12 @@ chrome.runtime.sendMessage({ type: "currentServer" }, (res) => {
 for (const r of radios) {
   r.addEventListener("change", async () => {
     await chrome.storage.local.set({ server: r.value });
-    msg.textContent = `sending to ${r.value === "prod" ? "production" : "local dev"}.`;
+    msg.textContent = `Sending to ${r.value === "prod" ? "production" : "local development"}.`;
   });
 }
 
 document.getElementById("signout").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "signOut" }, (res) => {
-    msg.textContent = res && res.ok ? "signed out." : "couldn't sign out.";
+    msg.textContent = res && res.ok ? "Signed out." : "Couldn't sign out.";
   });
 });

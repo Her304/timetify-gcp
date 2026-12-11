@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { T, FF, Icon, MonoLabel } from "@/components/shared/brand";
+import { Icon, Lens } from "@/components/shared/brand";
+import { FieldLabel } from "@/components/shared/Sheet";
+import { btnClass, fieldClass } from "@/components/shared/ui";
 import { authenticatedFetch } from "@/utils/api";
 
 const todayIso = () => {
@@ -9,70 +11,45 @@ const todayIso = () => {
 
 const formatDisplayDate = (iso) => {
   if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-  return `${months[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 };
 
-// ISO datetime → local "HH:MM" for a <input type="time"> value.
+// ISO datetime → local "HH:MM" (also a <input type="time"> value).
 const isoToTimeInput = (iso) => {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-const fmtSlotTime = (iso) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
-
 const fmtSlotDuration = (mins) => {
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 };
 
-const inputStyle = (T) => ({
-  background: T.cream,
-  color: T.ink,
-  border: `1px solid ${T.ink15 || "rgba(31,26,34,.15)"}`,
-  fontFamily: FF.sans,
-  borderRadius: 10,
-  padding: "8px 12px",
-  fontSize: 14,
-  width: "100%",
-  outline: "none",
-});
+const PANEL = "absolute bottom-full left-0 right-0 mb-2 mx-3 rounded-3xl overflow-hidden shadow-float border border-ink-15 bg-white z-30";
 
 // Slash command picker: shows when user types "/" in the chat input.
 // Currently only has "event" but is extensible.
 export function SlashCommandMenu({ onSelect }) {
   return (
-    <div
-      className="absolute bottom-full left-0 right-0 mb-1 mx-3 rounded-2xl overflow-hidden shadow-lg z-30"
-      style={{ background: "#fff", border: `1px solid ${T.ink08}` }}
-    >
-      <div
-        className="px-3 py-2 border-b flex items-center gap-1.5"
-        style={{ borderColor: T.ink08 }}
-      >
-        <MonoLabel fs={9} ls={1}>commands</MonoLabel>
-      </div>
+    <div className={PANEL} role="menu" aria-label="Commands">
+      <div className="px-4 pt-3 pb-1 font-mono text-[11px] tracking-[0.06em] uppercase text-ink-60">Commands</div>
       <button
         type="button"
+        role="menuitem"
         onClick={() => onSelect("event")}
-        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-cream transition-colors text-left"
+        className="w-full min-h-[56px] flex items-center gap-3 px-4 py-2.5 hover:bg-paper transition-colors text-left"
       >
-        <div
-          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: T.lilac }}
-        >
-          <Icon name="calendar" size={16} color={T.ink} />
-        </div>
-        <div>
-          <div className="text-sm lowercase" style={{ fontFamily: FF.sans, color: T.ink }}>event</div>
-          <div className="text-[11px]" style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.4 }}>
-            create an event with this chat
-          </div>
-        </div>
+        <span className="w-9 h-9 rounded-xl bg-cobalt text-white inline-flex items-center justify-center shrink-0" aria-hidden="true">
+          <Icon name="calendar" size={18} stroke={2} />
+        </span>
+        <span className="flex flex-col">
+          <span className="text-[15px] font-semibold">Event</span>
+          <span className="text-[13px] text-ink-60">Plan something with everyone here</span>
+        </span>
       </button>
     </div>
   );
@@ -99,7 +76,7 @@ export function ChatEventWizard({ roomId, memberIds = [], onClose, onCreated }) 
 
   const goNext = () => {
     if (step === 1 && !step1Valid) {
-      setError("name and date are required");
+      setError("Give it a name and a date.");
       return;
     }
     setError(null);
@@ -145,7 +122,7 @@ export function ChatEventWizard({ roomId, memberIds = [], onClose, onCreated }) 
   const submit = async () => {
     if (submitting) return;
     if (!startTime || !endTime || startTime >= endTime) {
-      setError("pick a start and end time (end must be after start)");
+      setError("Pick a start and an end time, with the end after the start.");
       return;
     }
     setSubmitting(true);
@@ -173,145 +150,79 @@ export function ChatEventWizard({ roomId, memberIds = [], onClose, onCreated }) 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (data.error === "overlap") {
-          setError("this overlaps with an existing event or class — try a different time");
+          setError("That clashes with a class or event. Try another time.");
         } else {
-          setError(data.detail || data.end_time || "couldn't create event");
+          setError(String(data.detail || data.end_time || "Couldn't create the event. Try again."));
         }
         setSubmitting(false);
         return;
       }
       onCreated?.(data);
     } catch {
-      setError("network error");
+      setError("Couldn't reach Timetify. Try again.");
       setSubmitting(false);
     }
   };
 
   return (
-    <div
-      className="absolute bottom-full left-0 right-0 mb-1 mx-3 rounded-2xl overflow-hidden shadow-lg z-30"
-      style={{ background: "#fff", border: `1px solid ${T.ink08}` }}
-    >
-      {/* Header */}
-      <div
-        className="flex items-center gap-2 px-3 py-2.5 border-b"
-        style={{ borderColor: T.ink08 }}
-      >
-        <div
-          className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0"
-          style={{ background: T.lilac }}
-        >
-          <Icon name="calendar" size={13} color={T.ink} />
-        </div>
-        <span
-          className="flex-1 text-sm lowercase"
-          style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-        >
-          {step === 1 ? "new event" : "details"}
-        </span>
-        <div className="flex items-center gap-1">
-          {[1, 2].map((s) => (
-            <div
-              key={s}
-              className="w-1.5 h-1.5 rounded-full transition-colors"
-              style={{ background: s === step ? T.coral : T.ink15 || T.ink08 }}
-            />
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-cream ml-1"
-          aria-label="close"
-        >
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={T.ink60} strokeWidth="2.4" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+    <div className={PANEL} role="dialog" aria-label="New event">
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-ink-15">
+        <span className="flex-1 t-display text-lg">{step === 1 ? "New event" : "When and where"}</span>
+        <span className="text-[13px] text-ink-60">Step {step} of 2</span>
+        <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full inline-flex items-center justify-center text-ink-60 hover:bg-ink-8">
+          <Icon name="x" size={16} stroke={2} />
         </button>
       </div>
 
-      <div className="px-3 py-3 flex flex-col gap-3">
+      <div className="px-4 py-3.5 flex flex-col gap-3 max-h-[60dvh] overflow-y-auto">
         {step === 1 && (
           <>
-            <input
-              autoFocus
-              type="text"
-              placeholder="event name"
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 100))}
-              style={inputStyle(T)}
-              className="placeholder:text-ink-40"
-            />
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              style={inputStyle(T)}
-            />
+            <div>
+              <FieldLabel htmlFor="cw-name">Name</FieldLabel>
+              <input id="cw-name" autoFocus type="text" placeholder="Study session" value={name} onChange={(e) => setName(e.target.value.slice(0, 100))} className={fieldClass()} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="cw-date">Date</FieldLabel>
+              <input id="cw-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass()} />
+            </div>
           </>
         )}
 
         {step === 2 && (
           <>
-            <div
-              className="rounded-xl px-3 py-2.5"
-              style={{ background: T.cream }}
-            >
-              <div
-                className="text-sm font-medium lowercase truncate"
-                style={{ fontFamily: FF.serif, color: T.ink, letterSpacing: -0.2 }}
-              >
-                {name}
-              </div>
-              <div
-                className="text-[11px] mt-0.5"
-                style={{ fontFamily: FF.mono, color: T.ink60, letterSpacing: 0.3 }}
-              >
-                {formatDisplayDate(date)} · {startTime}–{endTime}
-              </div>
+            <div className="rounded-2xl px-3.5 py-2.5 bg-paper">
+              <div className="text-[15px] font-semibold truncate">{name}</div>
+              <div className="text-[13px] text-ink-60">{formatDisplayDate(date)} · <span className="font-mono">{startTime}–{endTime}</span></div>
             </div>
 
-            {/* Shared free time for everyone in this chat on the chosen day */}
-            <div>
-              <div
-                className="text-[10px] uppercase mb-1.5 px-0.5"
-                style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.8 }}
-              >
-                {memberIds.length > 0 ? "everyone's free" : "your free time"}
-              </div>
+            {/* Shared free time for everyone in this chat that day */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold inline-flex items-center gap-1.5">
+                {memberIds.length > 0 && <span className="w-5 h-5 rounded-full bg-marigold inline-flex items-center justify-center" aria-hidden="true"><Lens size={10} /></span>}
+                {memberIds.length > 0 ? "Everyone's free" : "You're free"}
+              </span>
               {gapsLoading ? (
                 <div className="flex gap-1.5">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-7 w-24 rounded-full animate-pulse" style={{ background: T.ink08 }} />
-                  ))}
+                  {[1, 2, 3].map((i) => <div key={i} className="h-10 w-28 rounded-full bg-ink-8 animate-pulse" />)}
                 </div>
               ) : gapsErr ? (
-                <div className="text-[11px] lowercase px-0.5" style={{ fontFamily: FF.sans, color: T.ink40 }}>
-                  couldn't load free times — pick a time below
-                </div>
+                <p className="m-0 text-[13px] text-ink-60">Couldn't load free times. Pick a time below.</p>
               ) : gaps.length === 0 ? (
-                <div className="text-[11px] lowercase px-0.5" style={{ fontFamily: FF.sans, color: T.ink40 }}>
-                  no shared free slots this day — pick a time below
-                </div>
+                <p className="m-0 text-[13px] text-ink-60">No time you're all free that day. Pick a time below.</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {gaps.map((gap, idx) => {
-                    const active = selectedGap === idx;
+                    const on = selectedGap === idx;
                     return (
                       <button
                         key={idx}
                         type="button"
+                        aria-pressed={on}
                         onClick={() => pickGap(gap, idx)}
-                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold lowercase transition-colors"
-                        style={{
-                          background: active ? T.coral : T.cream,
-                          color: active ? "#fff" : T.ink,
-                          border: `1px solid ${active ? T.coral : T.ink15 || T.ink08}`,
-                          fontFamily: FF.sans,
-                        }}
+                        className={`min-h-[40px] px-3.5 rounded-full text-[13px] font-semibold transition-colors ${on ? "bg-marigold text-ink ring-2 ring-marigold-dark/40" : "bg-marigold-light text-ink hover:bg-marigold/60"}`}
                       >
-                        {fmtSlotTime(gap.start)}–{fmtSlotTime(gap.end)}
-                        <span style={{ opacity: 0.6 }}> · {fmtSlotDuration(gap.duration_minutes)}</span>
+                        <span className="font-mono">{isoToTimeInput(gap.start)}–{isoToTimeInput(gap.end)}</span>
+                        <span className="text-marigold-dark"> · {fmtSlotDuration(gap.duration_minutes)}</span>
                       </button>
                     );
                   })}
@@ -319,100 +230,39 @@ export function ChatEventWizard({ roomId, memberIds = [], onClose, onCreated }) 
               )}
             </div>
 
-            {/* Fine-tune the exact start / end */}
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <div
-                  className="text-[10px] uppercase mb-1 px-0.5"
-                  style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.8 }}
-                >
-                  from
-                </div>
-                <input
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => { setStartTime(e.target.value); setSelectedGap(null); }}
-                  style={inputStyle(T)}
-                />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <FieldLabel htmlFor="cw-from">Starts</FieldLabel>
+                <input id="cw-from" type="time" value={startTime} onChange={(e) => { setStartTime(e.target.value); setSelectedGap(null); }} className={fieldClass("font-mono")} />
               </div>
-              <div className="flex-1">
-                <div
-                  className="text-[10px] uppercase mb-1 px-0.5"
-                  style={{ fontFamily: FF.mono, color: T.ink40, letterSpacing: 0.8 }}
-                >
-                  to
-                </div>
-                <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => { setEndTime(e.target.value); setSelectedGap(null); }}
-                  style={inputStyle(T)}
-                />
+              <div>
+                <FieldLabel htmlFor="cw-to">Ends</FieldLabel>
+                <input id="cw-to" type="time" value={endTime} onChange={(e) => { setEndTime(e.target.value); setSelectedGap(null); }} className={fieldClass("font-mono")} />
               </div>
             </div>
-
-            <input
-              type="text"
-              placeholder="location (optional)"
-              value={location}
-              onChange={(e) => setLocation(e.target.value.slice(0, 200))}
-              style={inputStyle(T)}
-              className="placeholder:text-ink-40"
-            />
-            <div
-              className="text-[11px] lowercase px-0.5"
-              style={{ fontFamily: FF.sans, color: T.ink40 }}
-            >
+            <div>
+              <FieldLabel htmlFor="cw-where">Where <span className="font-normal text-ink-60">(optional)</span></FieldLabel>
+              <input id="cw-where" type="text" placeholder="Library, room 2" value={location} onChange={(e) => setLocation(e.target.value.slice(0, 200))} className={fieldClass()} />
+            </div>
+            <p className="m-0 text-[13px] text-ink-60">
               {memberIds.length > 0
-                ? `${memberIds.length} chat member${memberIds.length !== 1 ? "s" : ""} will be invited`
-                : "no other members to invite"}
-            </div>
+                ? `Invites ${memberIds.length} ${memberIds.length === 1 ? "person" : "people"} from this chat.`
+                : "No one else here to invite."}
+            </p>
           </>
         )}
 
-        {error && (
-          <div
-            className="text-[12px] lowercase px-0.5"
-            style={{ color: T.coral, fontFamily: FF.sans }}
-          >
-            {error}
-          </div>
-        )}
+        {error && <p role="alert" className="m-0 text-[13px] text-exam">{error}</p>}
 
         <div className="flex gap-2 justify-end">
           {step === 2 && (
-            <button
-              type="button"
-              onClick={() => { setError(null); setStep(1); }}
-              className="px-3 py-2 rounded-xl text-sm lowercase"
-              style={{ fontFamily: FF.sans, color: T.ink60, background: T.cream }}
-            >
-              back
-            </button>
+            <button type="button" onClick={() => { setError(null); setStep(1); }} className={btnClass("quiet")}>Back</button>
           )}
-          {step === 1 && (
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={!step1Valid}
-              className="px-4 py-2 rounded-xl text-sm lowercase disabled:opacity-40"
-              style={{ fontFamily: FF.sans, background: T.coral, color: "#fff" }}
-            >
-              next
-            </button>
-          )}
-          {step === 2 && (
-            <button
-              type="button"
-              onClick={submit}
-              disabled={submitting}
-              className="px-4 py-2 rounded-xl text-sm lowercase disabled:opacity-40 flex items-center gap-2"
-              style={{ fontFamily: FF.sans, background: T.coral, color: "#fff" }}
-            >
-              {submitting && (
-                <span className="inline-block w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-              )}
-              create event
+          {step === 1 ? (
+            <button type="button" onClick={goNext} disabled={!step1Valid} className={btnClass("primary")}>Next</button>
+          ) : (
+            <button type="button" onClick={submit} disabled={submitting} className={btnClass("primary")}>
+              {submitting ? "Creating…" : "Create event"}
             </button>
           )}
         </div>

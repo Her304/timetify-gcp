@@ -20,6 +20,7 @@ import AdSenseLoader from "@/components/shared/AdSenseLoader";
 import { Footer } from "@/components/application/footer/footer";
 import Landing from "@/components/landing/Landing";
 import OnboardingTour from "@/components/onboarding/OnboardingTour";
+import { forgetFilters } from "@/components/week/friend-filter";
 
 // Route-level code splitting. Every component below was previously in the
 // single entry chunk, so a logged-out visitor to the landing page downloaded
@@ -29,8 +30,8 @@ import OnboardingTour from "@/components/onboarding/OnboardingTour";
 // on purpose: they are the entry points for logged-out traffic, and making them
 // lazy would put a second round trip in front of the largest contentful paint
 // on exactly the pages search traffic lands on.
-const WeekView = lazy(() =>
-  import("@/components/home/week_view").then((m) => ({ default: m.WeekView })),
+const WeekScreen = lazy(() =>
+  import("@/components/week/WeekScreen"),
 );
 const Feed = lazy(() =>
   import("@/components/feed/feed").then((m) => ({ default: m.Feed })),
@@ -56,11 +57,12 @@ const AddEventPage = lazy(() => import("@/components/events/AddEventPage"));
 // New-user coach-mark tour. Each step spotlights a real nav anchor
 // (data-tour="…") in the header / bottom bar, in the order the user meets them.
 const ONBOARDING_STEPS = [
-  { target: "schedule", title: "your schedule", body: "your week at a glance — every class and event lives right here." },
-  { target: "bell", title: "notifications", body: "friend requests, event invites and snaps all land in here." },
-  { target: "profile", title: "your profile", body: "tweak your details and profile picture anytime you like." },
-  { target: "add", title: "add & upload", body: "tap + to add classes or events. start by uploading your schedule — we'll parse it for you." },
-  { target: "feed", title: "the feed", body: "your social hub — friends, snaps and study plans. jump in!" },
+  { target: "schedule", title: "Your schedule", body: "Every class and event in one place, by day, week or month." },
+  { target: "classes", title: "Your classes", body: "Each course with its exams, deadlines and weekly topics." },
+  { target: "bell", title: "Notifications", body: "Friend requests, event invites and snaps land here." },
+  { target: "feed", title: "Feed", body: "Friends, chats, snaps and study plans." },
+  { target: "profile", title: "Profile", body: "Your details, friends and profile picture." },
+  { target: "add", title: "Add a course", body: "Start by uploading a syllabus. We read it, you check it." },
 ];
 
 const simpleItems = [];
@@ -69,7 +71,6 @@ const HeaderNavigationSimpleDemo = () => <HeaderNavigationBase activeUrl="/" ite
 // ---------- App ----------
 const App = () => {
   const [personalSchedule, setPersonalSchedule] = useState([]);
-  const [friendsSchedule, setFriendsSchedule] = useState([]);
   const [totalClasses, setTotalClasses] = useState([]);
   const [allClasses, setAllClasses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,6 +99,8 @@ const App = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
+    localStorage.removeItem("course_colors");
+    forgetFilters();
     setToken(null);
     setCurrentUser(null);
     window.location.href = "/login";
@@ -134,7 +137,6 @@ const App = () => {
 
         const rawTodayClasses = data[currentDay] || [];
         const myClasses = rawTodayClasses.filter(c => c.owner === "Me").map(c => mapClass(c, currentDay));
-        const otherClasses = rawTodayClasses.filter(c => c.owner !== "Me").map(c => ({ ...mapClass(c, currentDay), friend: c.owner }));
 
         const allSchedule = Object.keys(data)
           .filter(day => ["MON","TUE","WED","THU","FRI","SAT","SUN"].includes(day))
@@ -145,7 +147,6 @@ const App = () => {
           .flatMap(day => data[day].map(c => mapClass(c, day)));
 
         setPersonalSchedule(myClasses);
-        setFriendsSchedule(otherClasses);
         setTotalClasses(allSchedule);
         setAllClasses(combinedSchedule);
         setLoading(false);
@@ -193,6 +194,9 @@ const App = () => {
     fetchSnapFeed();
     fetchEvents();
     fetchScheduleSkips();
+    // Load everything once per sign-in. fetchEvents/fetchScheduleSkips are
+    // recreated every render, so listing them would refetch on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const currentMonday = () => {
@@ -256,7 +260,7 @@ const App = () => {
       }
       // Surface the 409 conflict payload so the caller can prompt skip/keep.
       return { ok: res.ok, status: res.status, data };
-    } catch (err) {
+    } catch {
       return { ok: false, status: 0, data: {} };
     }
   };
@@ -364,7 +368,7 @@ const App = () => {
       // user navigates to the schedule from there (a full load that refetches).
       if (response.ok) return { success: true };
       else { setCourseErrors(data); return { success: false }; }
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred."] });
       return { success: false };
     }
@@ -380,7 +384,7 @@ const App = () => {
       if (response.status === 429) return { success: false, rateLimited: true, data };
       setCourseErrors(data);
       return { success: false };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred during analysis."] });
       return { success: false };
     }
@@ -402,7 +406,7 @@ const App = () => {
       // Surface the failure payload so callers (e.g. the Add page) can route to
       // a dedicated screen for structured errors like {error: "overlap"}.
       return { success: false, data };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred during finalization."] });
       return { success: false };
     }
@@ -414,7 +418,7 @@ const App = () => {
       const response = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/lms/imports/${encodeURIComponent(id)}/`);
       if (!response.ok) return { success: false, status: response.status };
       return { success: true, data: await response.json() };
-    } catch (err) {
+    } catch {
       return { success: false };
     }
   }, []);
@@ -431,7 +435,7 @@ const App = () => {
       if (response.ok) return { success: true, data };
       setCourseErrors(data);
       return { success: false, data };
-    } catch (err) {
+    } catch {
       setCourseErrors({ non_field_errors: ["An unexpected error occurred while saving."] });
       return { success: false };
     }
@@ -442,7 +446,7 @@ const App = () => {
       const response = await authenticatedFetch(`${import.meta.env.VITE_API_URL}/api/friends/search/?q=${query}`);
       if (response.ok) return await response.json();
       return [];
-    } catch (err) { return []; }
+    } catch { return []; }
   };
 
   const sendFriendRequest = async (friendId) => {
@@ -479,7 +483,6 @@ const App = () => {
       loading={loading}
       error={error}
       personalSchedule={personalSchedule}
-      friendsSchedule={friendsSchedule}
       totalClasses={totalClasses}
       allClasses={allClasses}
       snapsByCourse={snapsByCourse}
@@ -520,7 +523,6 @@ const AppShell = ({
   loading,
   error,
   personalSchedule,
-  friendsSchedule,
   totalClasses,
   allClasses,
   snapsByCourse,
@@ -571,6 +573,20 @@ const AppShell = ({
   // landing route we drop the app's h-screen/overflow-hidden wrapper and let
   // the page scroll naturally.
   const isLandingRoute = !currentUser && location.pathname === "/";
+  // Signed-in Week screen: full-bleed, own mobile header.
+  const isWeekRoute = !!currentUser && location.pathname === "/";
+  // Screens that lay out their own page width and draw their own mobile
+  // header (so the shared top bar and page padding stay off).
+  const isOwnLayoutRoute =
+    isWeekRoute ||
+    (!!currentUser && (location.pathname === "/class" || location.pathname.startsWith("/class/") || location.pathname === "/Add"));
+  // Signed-out account screens (AuthLayout) carry their own logo, so the
+  // marketing header would only duplicate it.
+  const isAuthRoute =
+    !currentUser &&
+    (["/login", "/register"].includes(location.pathname) ||
+      location.pathname.startsWith("/reset-password") ||
+      location.pathname.startsWith("/invite/"));
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   // <main> is the scroll container (overflow-y-auto), so window.scrollTo is
   // a no-op. Reset its scrollTop on every route change so footer links and
@@ -634,24 +650,28 @@ const AppShell = ({
   const showOnboarding =
     !!currentUser && currentUser.onboarding_completed === false && !loading && !isChatThread;
 
+  // `relative` on the app shell makes it the containing block for any
+  // absolutely positioned element without a positioned ancestor (e.g. an
+  // sr-only label deep in a scrolled list), so overflow-hidden clips it instead
+  // of it stretching the document and adding a second, window scrollbar.
   return (
-    <div className={`flex flex-col w-full ${currentUser ? "bg-cream" : "bg-white"} ${isLandingRoute ? "min-h-screen" : "h-screen overflow-hidden"}`}>
+    <div className={`flex flex-col w-full bg-cream ${isLandingRoute ? "min-h-screen" : "relative h-screen overflow-hidden"}`}>
       {currentUser ? (
         <HeaderNavApp
           currentUser={currentUser}
-          onLogout={logoutUser}
           onRespondToRequest={respondToFriendRequest}
           onRespondToEventInvite={respondToEventInvite}
           onAddClass={() => navigate("/Add")}
           onAddEvent={() => navigate("/add-event")}
           unreadChatCount={unreadChatCount}
         />
-      ) : (
+      ) : isAuthRoute ? null : (
         <div className={isLandingRoute ? "fixed top-0 left-0 right-0 z-50" : ""}>
           <HeaderNavigationSimpleDemo />
         </div>
       )}
-      {currentUser && !isChatThread && (
+      {/* Week, Classes and Add draw their own mobile header. */}
+      {currentUser && !isChatThread && !isOwnLayoutRoute && (
         <MobileTopBar
           currentUser={currentUser}
           onRespondToRequest={respondToFriendRequest}
@@ -662,11 +682,11 @@ const AppShell = ({
       <RouteSeo />
       {location.pathname.startsWith("/blog") && <AdSenseLoader />}
 
-      <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-16" : "overflow-y-auto"} flex flex-col`}>
-        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event") || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
+      <main ref={mainRef} className={`flex-1 ${isLandingRoute ? "pt-14 lg:pt-[76px]" : "overflow-y-auto"} flex flex-col`}>
+        <div className={`flex-1 ${(currentUser && location.pathname !== "/add-event" && !isOwnLayoutRoute) || ["/about", "/help", "/privacy", "/terms", "/community"].includes(location.pathname) || location.pathname.startsWith("/blog") ? "p-4 md:p-8 max-w-7xl w-full mx-auto" : ""}`}>
           {/* Required by the lazy() route components above. */}
           <Suspense
-            fallback={<p className="text-center text-sm text-ink-60 py-16">loading…</p>}
+            fallback={<p className="text-center text-[15px] text-ink-60 py-16">Loading…</p>}
           >
           <Routes>
             <Route
@@ -679,19 +699,21 @@ const AppShell = ({
                       <div className="h-32 bg-ink-8 rounded-2xl animate-pulse" />
                     </div>
                   ) : error ? (
-                    <div className="p-4 bg-coral-light border border-coral text-coral-dark rounded-2xl">
-                      <p className="font-semibold">Error loading schedule</p>
-                      <p className="text-sm">{error}</p>
+                    <div role="alert" className="p-4 bg-exam-light text-exam-dark rounded-2xl">
+                      <p className="m-0 font-semibold">Couldn't load your schedule</p>
+                      <p className="m-0 text-sm">{error}</p>
                     </div>
                   ) : (
-                    <WeekView
+                    <WeekScreen
                       allClasses={allClasses}
                       events={events}
                       scheduleSkips={scheduleSkips}
                       currentUser={currentUser}
+                      friendsList={friendsList}
                       picByUsername={picByUsername}
                       onEventsChanged={onEventsChanged}
                       respondToEventInvite={respondToEventInvite}
+                      respondToFriendRequest={respondToFriendRequest}
                     />
                   )
                 ) : (
@@ -734,7 +756,7 @@ const AppShell = ({
               path="/class"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <ClassDetails Class_details={totalClasses} />
+                  <ClassDetails currentUser={currentUser} respondToFriendRequest={respondToFriendRequest} respondToEventInvite={respondToEventInvite} />
                 </ProtectedRoute>
               }
             />
@@ -742,7 +764,7 @@ const AppShell = ({
               path="/class/:courseName"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <ClassDetails Class_details={totalClasses} />
+                  <ClassDetails currentUser={currentUser} respondToFriendRequest={respondToFriendRequest} respondToEventInvite={respondToEventInvite} />
                 </ProtectedRoute>
               }
             />
@@ -772,7 +794,7 @@ const AppShell = ({
               path="/profile"
               element={
                 <ProtectedRoute currentUser={currentUser}>
-                  <Profile currentUser={currentUser} setCurrentUser={setCurrentUser} Class_details={totalClasses} onLogout={logoutUser} />
+                  <Profile currentUser={currentUser} setCurrentUser={setCurrentUser} events={events} onLogout={logoutUser} />
                 </ProtectedRoute>
               }
             />
@@ -806,7 +828,6 @@ const AppShell = ({
 
       {currentUser && !isChatThread && (
         <MobileBottomNav
-          currentUser={currentUser}
           unreadChatCount={unreadChatCount}
           onAddClass={() => navigate("/Add")}
           onAddEvent={() => navigate("/add-event")}

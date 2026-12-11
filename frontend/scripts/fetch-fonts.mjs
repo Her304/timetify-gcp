@@ -33,10 +33,13 @@ const OUT_DIR = path.join(ROOT, "public", "fonts");
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
+// Overprint brand (DESIGN.md): Fraunces for display (soft axis), Jost for the
+// interface and wordmark, DM Mono for times and data. DM Mono has no variable
+// build, so it comes back as one file per weight.
 const FAMILIES = [
-  "Bricolage+Grotesque:opsz,wght@12..96,300..700",
-  "Geist:wght@300..700",
-  "Geist+Mono:wght@400..600",
+  "Fraunces:opsz,wght,SOFT@9..144,400..700,0..100",
+  "Jost:wght@400..700",
+  "DM+Mono:wght@400;500",
 ];
 
 const KEEP_SUBSETS = new Set(["latin", "latin-ext"]);
@@ -63,7 +66,11 @@ async function main() {
     const family = face.match(/font-family:\s*'([^']+)'/)?.[1];
     if (!remoteUrl || !family) continue;
 
-    const filename = `${family.toLowerCase().replace(/\s+/g, "-")}-${subset}.woff2`;
+    // Static (non-variable) families return one block per weight; keep the
+    // weight in the filename so they don't overwrite each other.
+    const weight = face.match(/font-weight:\s*(\d+);/)?.[1];
+    const slug = family.toLowerCase().replace(/\s+/g, "-");
+    const filename = `${slug}${weight ? `-${weight}` : ""}-${subset}.woff2`;
     const bytes = Buffer.from(
       await (await fetch(remoteUrl, { headers: { "User-Agent": UA } })).arrayBuffer(),
     );

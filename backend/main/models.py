@@ -598,8 +598,22 @@ class Event(models.Model):
         (VISIBILITY_PUBLIC, 'Public'),
     ]
 
+    # Event colours (frontend tokens.js EVENT_COLORS): solid fills with white
+    # text, so an event never looks like a course. Exam red, due teal and the
+    # shared marigold are reserved for the app and deliberately not offered.
+    COLOR_COBALT = 'cobalt'
+    COLOR_CHOICES = [
+        (COLOR_COBALT, 'Cobalt'),
+        ('plum', 'Plum'),
+        ('berry', 'Berry'),
+        ('moss', 'Moss'),
+        ('brass', 'Brass'),
+        ('graphite', 'Graphite'),
+    ]
+
     creator = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='events_created')
     name = models.CharField(max_length=100)
+    color = models.CharField(max_length=10, choices=COLOR_CHOICES, default=COLOR_COBALT)
     date = models.DateField()
     start_time = models.TimeField()
     end_time = models.TimeField()

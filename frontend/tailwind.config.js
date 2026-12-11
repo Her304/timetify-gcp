@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+// Overprint brand tokens — mirrored in src/components/shared/brand.jsx (T, FF)
+// and src/index.css (CSS variables). See DESIGN.md.
 export default {
   content: [
     "./index.html",
@@ -7,46 +9,77 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Geist"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
-        serif: ['"Bricolage Grotesque"', '"Inter"', 'sans-serif'],
-        display: ['"Bricolage Grotesque"', '"Inter"', 'sans-serif'],
-        mono: ['"Geist Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
+        sans: ['"Jost"', '"Futura"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+        display: ['"Fraunces"', 'Georgia', 'serif'],
+        mono: ['"DM Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
       },
       colors: {
-        coral: {
-          DEFAULT: '#ED6A4A',
-          dark: '#C04A2E',
-          light: '#F9D9CC',
+        // Hero: you, your timetable, primary buttons, focus.
+        cobalt: {
+          DEFAULT: '#1E48B8',
+          dark: '#17388F',
+          light: '#E3E9FA',
+          line: '#CBD5F4',
         },
-        lilac: {
-          DEFAULT: '#C8B0DF',
-          dark: '#7A5BA0',
+        // Friends' timetables and free slots.
+        friend: '#FF7A5C',
+        // Shared: shared classes, free together, RSVPs, invites (with the lens).
+        marigold: {
+          DEFAULT: '#FFB627',
+          light: '#FFEBC2',
+          dark: '#6B4A10',
         },
-        lime: {
-          DEFAULT: '#C9EE6F',
+        exam: {
+          DEFAULT: '#B4232F',
+          light: '#F7D9DC',
+          dark: '#8E1B26',
+        },
+        due: {
+          DEFAULT: '#0F6A66',
+          light: '#D3ECE9',
         },
         ink: {
-          DEFAULT: '#1F1A22',
-          60: 'rgba(31, 26, 34, 0.6)',
-          40: 'rgba(31, 26, 34, 0.4)',
-          15: 'rgba(31, 26, 34, 0.15)',
-          8: 'rgba(31, 26, 34, 0.08)',
+          DEFAULT: '#17161A',
+          60: '#5D5850', // design "Muted" — solid so small text keeps 4.5:1 on cream
+          40: 'rgba(23, 22, 26, 0.4)',
+          15: '#DDD5C5', // design "Line"
+          8: 'rgba(23, 22, 26, 0.06)',
         },
-        cream: '#F8F4ED',
-        paper: '#FCFAF5',
-        // back-compat — old names point at new palette
-        brand: {
-          DEFAULT: '#ED6A4A',
-          dark: '#C04A2E',
-          light: '#F9D9CC',
+        cream: '#FFFBF3',  // app ground
+        paper: '#FBF9F4',  // design "Surface": cards and panels
+        sand: '#F4EFE4',   // design "Paper": sign-in ground, reversed text
+        chip: '#E9E3D7',   // neutral tag fill
+
+        // Course colours: light, ink text, assigned in order (brand.jsx COURSE_COLORS).
+        course: {
+          cornflower: '#9AA8FF',
+          coral: '#FF9F86',
+          marigold: '#FFCB57',
+          mint: '#86D9BD',
+          lilac: '#C6B4FF',
+          sky: '#93CEF2',
+          pistachio: '#C8E085',
+          pink: '#FFA6CC',
         },
-        'brand-secondary': '#C8B0DF',
-        'brand-accent': '#C9EE6F',
+        // Event colours: solid, white text (brand.jsx EVENT_COLORS).
+        event: {
+          cobalt: '#1E48B8',
+          plum: '#7B3AA6',
+          berry: '#B03A8C',
+          moss: '#4A7A1C',
+          brass: '#8A5A10',
+          graphite: '#45434C',
+        },
+
+      },
+      boxShadow: {
+        float: '0 6px 20px rgba(23, 22, 26, 0.10)',
+        fab: '0 10px 24px rgba(30, 72, 184, 0.35)',
       },
       keyframes: {
         'snap-pulse': {
-          '0%, 100%': { boxShadow: '0 0 0 0 rgba(237, 106, 74, 0.6)' },
-          '50%': { boxShadow: '0 0 0 6px rgba(237, 106, 74, 0)' },
+          '0%, 100%': { boxShadow: '0 0 0 0 rgba(30, 72, 184, 0.6)' },
+          '50%': { boxShadow: '0 0 0 6px rgba(30, 72, 184, 0)' },
         },
       },
       animation: {

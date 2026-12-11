@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { authenticatedFetch } from "../../utils/api";
 import Register from "@/components/register/register";
-import { AppMark, Star, Blob, T, FF, MonoLabel, PillBtn } from "@/components/shared/brand";
+import { AppMark } from "@/components/shared/brand";
+import { AuthLayout, AuthLinkButton } from "@/components/login/auth-ui";
 
 // Landing page for a personal invite link (/invite/<code>). A logged-out visitor
 // gets the normal sign-up flow with an "@user invited you" banner (and is
@@ -56,8 +57,8 @@ export default function InviteLanding({ currentUser, registerUser, registrationE
 
     // ── Logged-out visitor: the sign-up flow, carrying the invite through ──────
     if (!currentUser) {
-        if (loading) return <Splash label="loading invite…" />;
-        if (notFound) return <InviteNotFound />;
+        if (loading) return <AuthLayout title="You’re invited." intro="Loading your invite…" />;
+        if (notFound) return <InviteNotFound signedOut />;
         return (
             <Register
                 registerUser={registerUser}
@@ -68,74 +69,65 @@ export default function InviteLanding({ currentUser, registerUser, registrationE
     }
 
     // ── Logged-in visitor: friend + confirm ───────────────────────────────────
-    if (loading || acceptState === "connecting") return <Splash label="connecting you…" />;
+    if (loading || acceptState === "connecting") return <Shell title="Connecting you…" />;
     if (notFound) return <InviteNotFound />;
 
     const isOwn = inviter?.id === currentUser.id;
+    if (acceptState === "error") {
+        return (
+            <Shell title="Couldn’t connect.">
+                <p className="m-0 text-base text-ink-60">Something went wrong adding this friend. Try the link again in a bit.</p>
+            </Shell>
+        );
+    }
     return (
-        <Shell>
-            {acceptState === "error" ? (
-                <>
-                    <MonoLabel>hmm</MonoLabel>
-                    <h2 className="text-3xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-                        couldn&apos;t connect
-                    </h2>
-                    <p className="text-sm text-ink-60 mt-3">something went wrong adding this friend. try the link again in a bit.</p>
-                </>
-            ) : (
-                <>
-                    <MonoLabel>{isOwn ? "that's you" : "you're connected"}</MonoLabel>
-                    <h2 className="text-3xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-                        {isOwn ? "this is your invite link" : `you & @${inviter?.username} are now friends`}
-                    </h2>
-                    <p className="text-sm text-ink-60 mt-3">
-                        {isOwn
-                            ? "share it with friends so they land straight in your circle."
-                            : "their schedule and snaps will show up in your feed."}
-                    </p>
-                </>
-            )}
-            <div className="mt-6">
-                <PillBtn onClick={() => navigate("/feed")} bg={T.coral} fg="#fff" size="md">go to feed →</PillBtn>
-            </div>
+        <Shell
+            eyebrow={isOwn ? "That’s you" : "You’re connected"}
+            title={isOwn ? "This is your invite link." : `You and @${inviter?.username} are now friends.`}
+        >
+            <p className="m-0 text-base text-ink-60">
+                {isOwn
+                    ? "Share it with friends so they land straight in your circle."
+                    : "Their timetable and snaps will show up in your feed."}
+            </p>
+            <button
+                type="button"
+                onClick={() => navigate("/feed")}
+                className="self-center min-h-[46px] px-5 rounded-full bg-cobalt text-white text-[15px] font-semibold hover:bg-cobalt-dark transition-colors"
+            >
+                Go to feed
+            </button>
         </Shell>
     );
 }
 
-function Shell({ children }) {
+// Signed-in states sit inside the app shell, so a centred card is enough.
+function Shell({ eyebrow, title, children }) {
     return (
-        <div className="min-h-screen flex items-center justify-center py-12 px-4 bg-cream relative overflow-hidden">
-            <Star color={T.lime} size={36} style={{ position: "absolute", top: 60, right: 80, transform: "rotate(-15deg)" }} />
-            <Blob color={T.lilac} size={140} seed={0} style={{ position: "absolute", bottom: -40, left: -40, opacity: 0.7 }} />
-            <div className="max-w-md w-full bg-white p-10 rounded-3xl shadow-sm border border-ink-8 relative text-center flex flex-col items-center">
-                <AppMark size={56} shadow />
-                <div className="mt-5">{children}</div>
+        <div className="min-h-[60vh] flex items-center justify-center py-12 px-4">
+            <div className="max-w-md w-full bg-paper p-10 rounded-[22px] border border-ink-15 text-center flex flex-col items-center gap-4">
+                <AppMark size={56} />
+                {eyebrow && <p className="m-0 font-mono text-xs uppercase tracking-[0.08em] text-ink-60">{eyebrow}</p>}
+                <h1 className="t-display m-0 text-[32px] leading-[1.05]">{title}</h1>
+                {children}
             </div>
         </div>
     );
 }
 
-function Splash({ label }) {
+function InviteNotFound({ signedOut = false }) {
+    const body = "This invite link is invalid or has expired.";
+    if (signedOut) {
+        return (
+            <AuthLayout title="Invite not found." intro={body}>
+                <AuthLinkButton to="/register">Create an account</AuthLinkButton>
+            </AuthLayout>
+        );
+    }
     return (
-        <Shell>
-            <p className="text-sm text-ink-60 lowercase" style={{ fontFamily: FF.mono }}>{label}</p>
-        </Shell>
-    );
-}
-
-function InviteNotFound() {
-    return (
-        <Shell>
-            <MonoLabel>oops</MonoLabel>
-            <h2 className="text-3xl text-ink mt-1 leading-none" style={{ fontFamily: FF.serif, letterSpacing: -0.8 }}>
-                invite not found
-            </h2>
-            <p className="text-sm text-ink-60 mt-3">this invite link is invalid or has expired.</p>
-            <div className="mt-6">
-                <Link to="/register">
-                    <PillBtn bg={T.coral} fg="#fff" size="md">make an account →</PillBtn>
-                </Link>
-            </div>
+        <Shell title="Invite not found.">
+            <p className="m-0 text-base text-ink-60">{body}</p>
+            <Link to="/feed" className="font-semibold text-cobalt hover:text-ink">Go to feed</Link>
         </Shell>
     );
 }
