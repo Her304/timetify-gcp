@@ -175,7 +175,13 @@ text and `role="alert"`.
   Phones open on Day with a course-tinted header, week strip and "Next class"
   hero; desktop opens on Week with a side column (next class, first pending
   invite with inline Yes/No, exam/due/skipped/plan cards). The Today button
-  always shows on desktop; on phones only once you've moved away.
+  always shows on desktop; on phones only once you've moved away. A
+  **Showing** row (`week/FriendFilter.jsx`) sits under the header: a chip-track
+  segmented control (Just me / All friends / Choose friends, the last opening a
+  ticked list in a `Sheet`) and coral avatar chips that show or hide one friend
+  with a tap (on = white with a coral outline, off = faded). It applies to all
+  three views, so friend-only classes (white, coral outline) appear in Day and
+  Month too when friends are shown.
 - **Classes** (`class/`): course cards with tiles, a "Coming up" list, the
   class page (tile, stats, Study session / Export / Edit, Coming up, Topics)
   and the white-card course editor.

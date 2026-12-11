@@ -1,6 +1,6 @@
 # Commands
 
-**Frontend:** `npm run dev` (5173), `npm run build`, `npm run lint`. **Backend:** `python manage.py runserver` (8000), `migrate`, `makemigrations`.
+**Frontend:** `npm run dev` (5173), `npm run build`, `npm run lint`, `npm test` (Node's built-in runner over `src/**/*.test.js`; pure modules only, no extra packages). **Backend:** `python manage.py runserver` (8000), `migrate`, `makemigrations`.
 
 **Tests (committed suite, offline — no API key/Postgres/email needed):** from `backend/`, `DEBUG=True BACK_SENTRY_DSN= python manage.py test main.tests --settings=backend.test_settings`. CI runs the same plus a frontend build (`.github/workflows/ci.yml`).
 

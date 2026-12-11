@@ -17,7 +17,7 @@ const REDACTED_MARKER = {
 function MonthRow({ item, onOpen }) {
   const markerKind = item.kind === "event" && item.invite ? "invite" : item.kind;
   const title =
-    item.kind === "class" ? item.title
+    item.kind === "class" ? (item.mine ? item.title : `${item.friends.join(", ")} · ${item.title}`)
     : item.kind === "exam" || item.kind === "deadline" ? `${item.code} · ${item.title}`
     : item.invite ? `Invite · ${item.title}` : item.title;
   const aside =
@@ -46,7 +46,7 @@ function MonthRow({ item, onOpen }) {
 
 export default function MonthView({ anchor, selected, index, now, onSelect, onOpenItem, title }) {
   const days = monthGridDays(anchor);
-  const items = itemsOn(index, selected);
+  const items = itemsOn(index, selected, { friends: true });
 
   return (
     <div className="flex flex-col gap-4">
