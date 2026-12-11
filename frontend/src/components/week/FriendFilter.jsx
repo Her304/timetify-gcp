@@ -58,7 +58,7 @@ function FriendChip({ friend, on, onToggle }) {
       aria-label={`${on ? "Hide" : "Show"} ${friend.username}'s events`}
       onClick={onToggle}
       className={`shrink-0 min-h-[44px] pl-1.5 pr-3.5 rounded-full inline-flex items-center gap-2 text-[14px] font-semibold border-[1.5px] transition-colors ${
-        on ? "bg-white text-ink border-friend shadow-float" : "bg-transparent text-ink-60 border-ink-15 hover:bg-white/60"
+        on ? "bg-white text-ink border-friend" : "bg-transparent text-ink-60 border-ink-15 hover:bg-white/60"
       }`}
     >
       <ProfileAvatar
